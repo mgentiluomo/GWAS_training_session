@@ -69,12 +69,18 @@ def build_models(root: Path = ROOT, additional: bool = False) -> list[dict]:
                        "source": module["source"], "source_sha256": module["source_sha256"],
                        "setup_code": next((r["setup_code"] for r in steps if r["setup_code"]), ""),
                        "steps": model_steps})
-    for index, model in enumerate(models):
-        following = models[index + 1] if index + 1 < len(models) else None
-        link = lambda m: {"module": m["module"], "title": m["title"], "file": Path(m["source"]).with_suffix(".qmd").name}
-        model["previous"] = link(models[index - 1]) if index else None
+    # Previous, next and end checkpoint chain the numbered modules of the main path only. Additional modules
+    # (letters) stand alone: two of them must never point to each other.
+    main = [m for m in models if isinstance(m["module"], int)]
+    link = lambda m: {"module": m["module"], "title": m["title"], "file": Path(m["source"]).with_suffix(".qmd").name}
+    for index, model in enumerate(main):
+        following = main[index + 1] if index + 1 < len(main) else None
+        model["previous"] = link(main[index - 1]) if index else None
         model["next"] = link(following) if following else None
         model["end_checkpoint"] = following["prerequisites"]["checkpoint"] if following else None
+    for model in models:
+        if not isinstance(model["module"], int):
+            model["previous"] = model["next"] = model["end_checkpoint"] = None
     return models
 
 
@@ -91,7 +97,9 @@ ROOT_CHECK = [
 # copy in the module data, and runs the input check defined in that file.
 # The chunk never downloads: when the data folder is missing it points to the download command of its step.
 ADDITIONAL_HELPERS = {"A": {"file": "imputation.R", "folder": "module_a", "variable": "COURSE_MODULE_A_DIR",
-                            "check": "imputation_check_module()", "download_step": "A.1"}}
+                            "check": "imputation_check_module()", "download_step": "A.1"},
+                      "C": {"file": "postgwas.R", "folder": "module_c", "variable": "COURSE_MODULE_C_DIR",
+                            "check": "postgwas_check_module()", "download_step": "C.1"}}
 
 
 def additional_loader(code: str) -> list[str]:
@@ -120,6 +128,19 @@ def check_chunk(model: dict) -> list[str]:
             "```", ""]
 
 
+# The first lines of a notebook say where its data come from. Module C also uses public summary statistics of
+# real studies, so its sentence differs; every other notebook keeps the sentence below.
+DATA_SENTENCES = {"C": "Steps C.3 and C.4 use the simulated course data. Steps C.5 to C.9 use public summary statistics "
+                       "of real studies. Read each summary, run its chunk and compare your result with the expected result."}
+
+
+def data_sentence(models: list[dict]) -> str:
+    codes = {str(m["module"]) for m in models}
+    if len(codes) == 1 and next(iter(codes)) in DATA_SENTENCES:
+        return DATA_SENTENCES[next(iter(codes))]
+    return "All data are simulated. Read each summary, run its chunk and compare your result with the expected result."
+
+
 def render_rmd(models: list[dict], complete: bool = False) -> str:
     module = models[0]
     number = module["module"]
@@ -128,7 +149,7 @@ def render_rmd(models: list[dict], complete: bool = False) -> str:
         "---", f'title: {json.dumps(title, ensure_ascii=False)}', "output: html_notebook",
         *([] if complete else [f'course_source_sha256: "{module["source_sha256"]}"']), "---", "",
         "Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.",
-        "All data are simulated. Read each summary, run its chunk and compare your result with the expected result.",
+        data_sentence(models),
         "The linked step pages explain the ideas and provide troubleshooting.", "",
     ]
     setup_written = False
@@ -383,7 +404,7 @@ def render_qmd(models: list[dict], complete: bool = False) -> str:
              "editor_options:", "  chunk_output_type: console",
              *([] if complete else [f'course_source_sha256: "{module["source_sha256"]}"']), "---", "",
              "Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.",
-             "All data are simulated. Read each summary, run its chunk and compare your result with the expected result.",
+             data_sentence(models),
              "The linked step pages explain the ideas and provide troubleshooting.", ""]
     used: set[str] = set()
     if complete:
