@@ -6,7 +6,7 @@
   "anchor": "step-c-2",
   "title": "From a GWAS hit to a candidate variant",
   "source": "lessons/module_C_post_gwas.Rmd",
-  "source_sha256": "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4",
+  "source_sha256": "c12f26d00e434a681f775e1dadd3f1c6400a2b3e4097e06e6d8aa100f9106dd1",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Reading, about 2 minutes. You can come back to it later.\n\nUse the results of module 7 to distinguish an association signal from a set of candidate variants. Allow about 8 minutes including the quick check and a look back at the regional plot.",

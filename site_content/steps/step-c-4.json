@@ -6,7 +6,7 @@
   "anchor": "step-c-4",
   "title": "Fine-map the imputed L4 locus (optional)",
   "source": "lessons/module_C_post_gwas.Rmd",
-  "source_sha256": "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4",
+  "source_sha256": "c12f26d00e434a681f775e1dadd3f1c6400a2b3e4097e06e6d8aa100f9106dd1",
   "verification": "unverified",
   "blocks": {
     "what_we_do": "Do this step if you completed module A. Repeat fine-mapping in a region of chromosome 18 with [imputed](docs/glossary.md#imputation) variants, whose genotypes were predicted from measured sites. Allow 15 minutes to work through the example.",

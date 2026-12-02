@@ -6,7 +6,7 @@
   "anchor": "step-c-8",
   "title": "Heritability and genetic correlation",
   "source": "lessons/module_C_post_gwas.Rmd",
-  "source_sha256": "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4",
+  "source_sha256": "c12f26d00e434a681f775e1dadd3f1c6400a2b3e4097e06e6d8aa100f9106dd1",
   "verification": "unverified",
   "blocks": {
     "what_we_do": "Estimate SNP heritability for T2D and BMI. Then estimate their genetic correlation. Allow about 25 minutes to work through the results.\n\nThe statistics come from EPIC-InterAct and the GIANT and UK Biobank BMI study, with European reference LD scores and the HapMap3 SNP list. [Cai et al. 2020](https://doi.org/10.1038/s41597-020-00716-7), [Pulit et al. 2019](https://doi.org/10.1093/hmg/ddy327), [Bulik-Sullivan et al. 2015](https://doi.org/10.1038/ng.3211), [International HapMap 3 Consortium 2010](https://doi.org/10.1038/nature09298).",

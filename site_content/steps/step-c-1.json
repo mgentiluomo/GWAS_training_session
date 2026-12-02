@@ -6,7 +6,7 @@
   "anchor": "step-c-1",
   "title": "Set up Module C",
   "source": "lessons/module_C_post_gwas.Rmd",
-  "source_sha256": "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4",
+  "source_sha256": "c12f26d00e434a681f775e1dadd3f1c6400a2b3e4097e06e6d8aa100f9106dd1",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Install the extra [R packages](docs/glossary.md#r-package), bundles of R functions for these analyses. Then download and verify the data. Allow about 15 minutes for setup.",
