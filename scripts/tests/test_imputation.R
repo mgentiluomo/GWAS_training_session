@@ -200,9 +200,9 @@ local({
     dir.create(dirname(file.path(module_a, f)), recursive = TRUE, showWarnings = FALSE)
     writeLines("x", file.path(module_a, f))
   }
-  # The data are there, the files of step 6.3 are not.
-  expect_error(run_chunk(), "Some saved files from step 6.3 are missing: results/guided/s5-7_state.pgen")
-  expect_error(run_chunk(), 'Or restore them with: restore_checkpoint("6.4") (use an empty folder).')
+  # The data are there, the files of step 6.2 are not.
+  expect_error(run_chunk(), "Some saved files from step 6.2 are missing: results/guided/s5-7_state.pgen")
+  expect_error(run_chunk(), 'Or restore them with: restore_checkpoint("6.3") (use an empty folder).')
   dir.create(file.path(project, "results", "guided"), recursive = TRUE)
   for (f in imputation_module_inputs$output) writeLines("x", file.path(project, "results", "guided", f))
   stopifnot(identical(run_chunk(), "Module A input files are present."))

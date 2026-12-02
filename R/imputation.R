@@ -19,13 +19,13 @@ imputation_data_dir <- function(cfg) {
 
 # Files module A needs. The same list is in module_meta of lessons/module_A_imputation.Rmd: a test checks that
 # they agree. data: under the course data folder. module_a: under the module A data folder. output: the
-# student's saved files of the main path (checkpoint 6.3).
+# student's saved files of the main path (checkpoint 6.2).
 imputation_module_inputs <- list(
-  checkpoint = "6.3", restart_step = "6.4",
+  checkpoint = "6.2", restart_step = "6.3",
   data = "array/sim2026_array_annotation.tsv",
   module_a = c("imputed/chr18.dose.vcf.gz", "imputed/chr22.dose.vcf.gz", "true_genotypes/chr22_true_genotypes.vcf.gz",
     "reference_panel/panel_chr22.vcf.gz"),
-  output = c("s5-7_state.pgen", "s5-7_state.pvar", "s5-7_state.psam", "s6-3_covariates.tsv"))
+  output = c("s5-7_state.pgen", "s5-7_state.pvar", "s5-7_state.psam", "s6-2_covariates.tsv"))
 
 # The input check of module A, run by the first chunk of its notebook. It needs only base R, so it works with the
 # R/guided.R of any course version. The messages follow guided_check_module().
@@ -397,10 +397,10 @@ plot_imputation_quality <- function(x, file, title = "Chromosome 22: reported RÂ
   invisible(file)
 }
 
-# Step A.9: association on the imputed dosages, with the model of the main analysis (step 6.4).
+# Step A.9: association on the imputed dosages, with the model of the main analysis (step 6.3).
 # min_r2 keeps the variants whose Minimac4 R2 is at least this value.
 imputation_association <- function(cfg, dose, state = guided_path(cfg, "5.7"),
-                                   covariates = guided_path(cfg, "6.3", "covariates.tsv"),
+                                   covariates = guided_path(cfg, "6.2", "covariates.tsv"),
                                    out = guided_path(cfg, "A.9", "chr18_assoc"), min_r2 = 0.3) {
   require_files(c(dose, paste0(state, ".psam"), covariates))
   dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE)

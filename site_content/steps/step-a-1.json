@@ -6,7 +6,7 @@
   "anchor": "step-a-1",
   "title": "Why imputation works: haplotypes",
   "source": "lessons/module_A_imputation.Rmd",
-  "source_sha256": "144d2d7bb53df6e969f2959dd45018ca38c9c30b59938a347468201a3bcc97d8",
+  "source_sha256": "992becd1916db8fd0955b7ff566e3145a81403b2d0841227825ad1d9c6958dc6",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Reading, about 4 minutes. You can come back to it later.\n\nLearn the idea behind imputation: long shared stretches of chromosome, called haplotypes.",
