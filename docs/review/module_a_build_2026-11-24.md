@@ -38,7 +38,8 @@ Checks on the real data (Windows 11, R 4.5.2, PLINK 2.0 b.1.4):
 
 - **The data release matters.** The imputed output in `stage-module-a-2026.1` was made from the cohort of
   `data-2026.1` (course 2026.4). The cohort of `data-2026.2` (course 2026.5) has 4 different samples
-  (relatives rule at 3.6): SIM26_0017, 0423, 0678, 1088 against 1264, 1291, 1329, 1636. So the checks
+  (relatives rule at 3.6): SIM26_0017, 0423, 0678, 1264 in 2026.1 only, against 1088, 1291, 1329, 1636 in
+  2026.2 only (corrected on 2 December 2026, see below). So the checks
   below use `release-data-2026.1/payload` (checkpoint 5.7 as `s5-7_state`, `s6-3_covariates.tsv` as
   `s6-2_covariates.tsv`) in the new work folder `codex_work/module-a-build-20261124`. **Open:** module A
   with the 2026.5 course needs its imputed output made again from the 2026.2 cohort.
@@ -195,8 +196,11 @@ Module A adds `step-a-1.json` to `step-a-10.json` and `module-a.json`.
 - Covariates move back to step 6.2 (`s6-2_covariates.tsv`). Prerequisites: checkpoint 6.2, restart 6.3. The
   A.9 default reads `guided_path(cfg, "6.2", "covariates.tsv")`. The text says "step 6.2" for the covariates
   and "step 6.3" for the main analysis. These are the values of `course/module-a-data`.
-- The 2026.5 cohort (`data-2026.2`) differs by 4 samples each way: in 2026.2 only SIM26_0017, SIM26_0423,
-  SIM26_0678, SIM26_1088; in 2026.1 only SIM26_1264, SIM26_1291, SIM26_1329, SIM26_1636. The target VCF, the
+- The 2026.5 cohort (`data-2026.2`) differs by 4 samples each way: in 2026.1 only SIM26_0017, SIM26_0423,
+  SIM26_0678, SIM26_1264; in 2026.2 only SIM26_1088, SIM26_1291, SIM26_1329, SIM26_1636. Corrected on
+  2 December 2026: the earlier text swapped SIM26_1088 and SIM26_1264 between the lists. Checked against the
+  `s5-7` state (`checkpoints/5.7/state.psam`) of `classroom-stage-2026.1-final` and `classroom-stage-2026.2`;
+  the 3.6 removal lists and the 3.8 and 4.6 states agree. The target VCF, the
   imputed output and the truth files of the module A data must be made again from `data-2026.2`. Then every
   number of A.7 to A.9 is checked again: sample count, the A.8 table and figure, the L4 result, the best
   variant of the region and the variant count of A.9.
