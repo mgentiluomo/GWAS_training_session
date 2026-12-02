@@ -6,7 +6,7 @@
   "anchor": "step-c-9",
   "title": "Gene tests with MAGMA (optional)",
   "source": "lessons/module_C_post_gwas.Rmd",
-  "source_sha256": "c12f26d00e434a681f775e1dadd3f1c6400a2b3e4097e06e6d8aa100f9106dd1",
+  "source_sha256": "49d19f5362173e2f2ba1544912c8c6b306673071fb44b1eae8cc5d9558360943",
   "verification": "unverified",
   "blocks": {
     "what_we_do": "Read the supplied gene test results for T2D. Allow about 15 minutes to inspect the table. The optional local run takes about 30 minutes including preparation.\n\nThe supplied MAGMA results use EPIC-InterAct statistics, NCBI gene coordinates and the European 1000 Genomes reference genotypes. [Cai et al. 2020](https://doi.org/10.1038/s41597-020-00716-7), [de Leeuw et al. 2015](https://doi.org/10.1371/journal.pcbi.1004219), [1000 Genomes Project Consortium 2015](https://doi.org/10.1038/nature15393).",

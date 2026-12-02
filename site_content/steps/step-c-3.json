@@ -6,7 +6,7 @@
   "anchor": "step-c-3",
   "title": "Fine-map L1 on chromosome 3",
   "source": "lessons/module_C_post_gwas.Rmd",
-  "source_sha256": "c12f26d00e434a681f775e1dadd3f1c6400a2b3e4097e06e6d8aa100f9106dd1",
+  "source_sha256": "49d19f5362173e2f2ba1544912c8c6b306673071fb44b1eae8cc5d9558360943",
   "verification": "unverified",
   "blocks": {
     "what_we_do": "Run [PLINK 2](docs/glossary.md#plink-2) on the region around the L1 lead from step 7.5. Use SuSiE to rank the variants and find a 95% credible set. Allow about 20 minutes to work through the commands and the result.",
