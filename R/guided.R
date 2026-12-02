@@ -34,9 +34,9 @@ guided_module_inputs <- list(
   data = c("lab_export/sample_sheet.csv", "phenotypes/sim2026_phenotypes.tsv"),
   output = c("s5-7_state.pgen", "s5-7_state.pvar", "s5-7_state.psam", "s5-7_pca.eigenvec")),
 `7` = list(
-  checkpoint = "6.8", restart_step = "7.1",
+  checkpoint = "6.7", restart_step = "7.1",
   data = c("lab_export/sample_sheet.csv", "phenotypes/sim2026_phenotypes.tsv", "checkpoints/2.8/state.pgen", "checkpoints/2.8/state.pvar", "checkpoints/2.8/state.psam"),
-  output = c("s6-4_association.Disease.glm.logistic.hybrid", "s6-8_gwas_summary_statistics.tsv", "s5-7_state.pgen", "s5-7_state.pvar", "s5-7_state.psam", "s6-3_covariates.tsv", "step_counts.tsv", "checkpoints/index.tsv"))
+  output = c("s6-3_association.Disease.glm.logistic.hybrid", "s6-7_gwas_summary_statistics.tsv", "s5-7_state.pgen", "s5-7_state.pvar", "s5-7_state.psam", "s6-2_covariates.tsv", "step_counts.tsv", "checkpoints/index.tsv"))
 )
 guided_check_project_root <- function() {
   if (!file.exists("config.R") || !file.exists("R/guided.R")) {
@@ -84,7 +84,14 @@ guided_init <- function() {
   normalise_course_locale()
   data <- Sys.getenv("COURSE_DATA_DIR", unset = "data/course")
   output <- Sys.getenv("COURSE_OUTPUT_DIR", unset = "results/guided")
-  course_config(".", data_dir = data, output_dir = output)
+  cfg <- course_config(".", data_dir = data, output_dir = output)
+  # Say once for each R session which project version runs, so that a student can compare it with the version of the page.
+  if (!isTRUE(getOption("gwas_course_version_shown"))) {
+    cat("Project version: ", course_project_version, "
+", sep = "")
+    options(gwas_course_version_shown = TRUE)
+  }
+  cfg
 }
 
 guided_path <- function(cfg, step, name = "state") {
@@ -196,15 +203,13 @@ guided_replay_lists <- function(cfg, step, parent, extra = NULL) {
   operations
 }
 
+# The long-range LD regions (GRCh38) come with the course data: pca_reference/highLD_b38.bed.
+# BED files count the start from 0 and do not include the end, so PLINK reads them with the modifier bed0.
 guided_high_ld <- function(cfg) {
-  path <- guided_path(cfg, "3.4", "high_ld.bed1")
-  # GRCh38 intervals, one-based, inclusive. They are excluded from PCA pruning only.
-  intervals <- data.frame(CHROM = c(2, 5, 6, 8, 11, 17),
-    START = c(134000000, 44000000, 25000000, 7000000, 46000000, 45000000),
-    END = c(138000000, 51500000, 34000000, 13000000, 57000000, 48000000))
-  intervals$START <- format(intervals$START, scientific = FALSE, trim = TRUE)
-  intervals$END <- format(intervals$END, scientific = FALSE, trim = TRUE)
-  write.table(intervals, path, sep = "\t", quote = FALSE, row.names = FALSE, col.names = FALSE)
+  source_file <- file.path(cfg$data_dir, "pca_reference", "highLD_b38.bed")
+  if (!file.exists(source_file)) stop("The list of long-range LD regions is missing: ", source_file, ". Download the course data again (step 0.7).", call. = FALSE)
+  path <- guided_path(cfg, "3.4", "high_ld.bed0")
+  if (!file.copy(source_file, path, overwrite = TRUE)) stop("The list of long-range LD regions could not be copied.", call. = FALSE)
   path
 }
 
@@ -227,6 +232,23 @@ guided_summary_columns <- function() {
 # Look up the rs number of variants from the array annotation, by chromosome and GRCh38 position.
 # The array writes some names as "GSA-rs123"; the label is then "rs123". When no rs number exists
 # (for example for "chr1-914572"), the label is the course variant name and a note is printed.
+# Protein-coding genes near the three regional plots (GENCODE release 50, GRCh38). The small table comes with the course data:
+# annotation/genes_gencode_v50_regions.tsv (columns chr, start, end, gene_name, strand). If it is missing, the plots have no gene track.
+guided_genes <- function(cfg) {
+  path <- file.path(cfg$data_dir, "annotation", "genes_gencode_v50_regions.tsv")
+  if (!file.exists(path)) {
+    message("The gene file annotation/genes_gencode_v50_regions.tsv is not in your course data, so the plots are drawn without genes. ",
+            "The rest of the step does not change. Download the course data again (step 0.7) to add the genes.")
+    return(NULL)
+  }
+  genes <- tryCatch(suppressWarnings(read.delim(path, stringsAsFactors = FALSE, colClasses = c(chr = "character"))), error = function(e) NULL)
+  if (is.null(genes) || !all(c("chr", "start", "end", "gene_name", "strand") %in% names(genes))) {
+    message("The gene file could not be read, so the plots are drawn without genes.")
+    return(NULL)
+  }
+  genes
+}
+
 guided_variant_labels <- function(cfg, chromosome, position, variant_id) {
   annotation <- guided_table(file.path(cfg$data_dir, "array", "sim2026_array_annotation.tsv"))
   hit <- match(paste(chromosome, position), paste(annotation$Chr, annotation$Position_GRCh38))
@@ -237,7 +259,7 @@ guided_variant_labels <- function(cfg, chromosome, position, variant_id) {
   label
 }
 
-guided_summary_path <- function(cfg) guided_path(cfg, "6.8", "gwas_summary_statistics.tsv")
+guided_summary_path <- function(cfg) guided_path(cfg, "6.7", "gwas_summary_statistics.tsv")
 
 # Convert a parsed PLINK scan (from guided_association) into the standard summary statistics columns.
 guided_standardise_scan <- function(results) {
@@ -312,16 +334,16 @@ guided_write_summary <- function(x, path) {
   invisible(path)
 }
 
-# Read the summary statistics file made at step 6.8.
+# Read the summary statistics file made at step 6.7.
 guided_summary_stats <- function(cfg) {
   path <- guided_summary_path(cfg)
-  if (!file.exists(path)) stop("The summary statistics file is missing. Run step 6.8 first: ", path, call. = FALSE)
+  if (!file.exists(path)) stop("The summary statistics file is missing. Run step 6.7 first: ", path, call. = FALSE)
   classes <- c(chromosome = "character", base_pair_location = "integer", variant_id = "character",
     effect_allele = "character", other_allele = "character", effect_allele_frequency = "numeric",
     odds_ratio = "numeric", beta = "numeric", standard_error = "numeric", p_value = "numeric", n = "integer")
   x <- read.delim(path, colClasses = classes, na.strings = "NA", quote = "", comment.char = "", check.names = FALSE)
   if (!identical(names(x), guided_summary_columns())) {
-    stop("The summary statistics file has unexpected columns. Run step 6.8 again.", call. = FALSE)
+    stop("The summary statistics file has unexpected columns. Run step 6.7 again.", call. = FALSE)
   }
   x
 }
@@ -398,4 +420,102 @@ guided_liftover <- function(chromosome, position, chain_file) {
     }
   }
   result
+}
+
+# Optional alternatives for the ancestry outlier check of step 5.6 (they never change the main path).
+# ref and study are the score tables of step 5.4. group gives the 1000 Genomes group of each reference sample.
+# The first four PC scores are used, as in the main rule.
+ancestry_outliers <- function(ref, study, group, sd_limit = 6, mcd_quantile = 0.999, n_pcs = 4L) {
+  columns <- paste0("PC", seq_len(n_pcs), "_AVG")
+  r <- sapply(ref[, columns, drop = FALSE], as.numeric)
+  s <- sapply(study[columns], as.numeric)
+  european <- group == "EUR"
+  # Main rule: distance from the European mean, in standard deviations, on each component
+  centre <- colMeans(r[european, , drop = FALSE])
+  spread <- sqrt(colMeans(sweep(r[european, , drop = FALSE], 2, centre, "-")^2))
+  z <- sweep(sweep(s, 2, centre, "-"), 2, spread, "/")
+  # Alternative 1: robust Mahalanobis distance (minimum covariance determinant, package MASS)
+  set.seed(20261117)
+  robust <- MASS::cov.rob(r[european, , drop = FALSE], method = "mcd", nsamp = "best")
+  mahalanobis_d2 <- mahalanobis(s, robust$center, robust$cov)
+  # Alternative 2: assign each study sample to the nearest 1000 Genomes group (smallest Mahalanobis distance to the group centre)
+  groups <- sort(unique(group))
+  distance <- sapply(groups, function(g) mahalanobis(s, colMeans(r[group == g, , drop = FALSE]), cov(r[group == g, , drop = FALSE])))
+  nearest <- groups[max.col(-distance, ties.method = "first")]
+  data.frame(IID = study$IID, PC1 = s[, 1], PC2 = s[, 2], max_abs_z = apply(abs(z), 1, max), mahalanobis_d2 = mahalanobis_d2,
+             nearest_group = nearest,
+             flag_sd = apply(abs(z), 1, max) > sd_limit,
+             flag_mcd = mahalanobis_d2 > qchisq(mcd_quantile, df = n_pcs),
+             flag_reference = nearest != "EUR", stringsAsFactors = FALSE)
+}
+
+# Table of how many samples each method removes and how many they remove together.
+outlier_method_table <- function(result) {
+  flags <- result[c("flag_sd", "flag_mcd", "flag_reference")]
+  names(flags) <- c("6 SD rule (course)", "Robust Mahalanobis (MCD)", "Nearest 1000 Genomes group")
+  both <- crossprod(as.matrix(flags))
+  data.frame(method = names(flags), removed = diag(both), row.names = NULL, check.names = FALSE,
+             `in common with the 6 SD rule` = both[, 1], `only this method` = vapply(seq_along(flags), function(i) sum(flags[[i]] & !flags[[1]]), numeric(1)),
+             `missed by this method` = vapply(seq_along(flags), function(i) sum(!flags[[i]] & flags[[1]]), numeric(1)))
+}
+
+# PCA plot of the study samples. A different symbol marks the samples removed by each method, so colour is not needed.
+plot_outlier_methods <- function(result, file) {
+  png(file, width = 1600, height = 850, res = 140)
+  par(mar = c(5, 4.5, 4, 13))
+  plot(result$PC1, result$PC2, pch = 16, cex = 0.5, col = "#999999", xlab = "Reference PC1 score", ylab = "Reference PC2 score",
+       main = "Study samples removed by each outlier method")
+  with(result[result$flag_sd, ], points(PC1, PC2, pch = 2, cex = 2.2, lwd = 2, col = "#D55E00"))
+  with(result[result$flag_mcd, ], points(PC1, PC2, pch = 0, cex = 1.6, lwd = 2, col = "#0072B2"))
+  with(result[result$flag_reference, ], points(PC1, PC2, pch = 4, cex = 1.1, lwd = 2, col = "#000000"))
+  legend("topright", inset = c(-0.42, 0), xpd = TRUE, bty = "n", cex = 0.8, pch = c(16, 2, 0, 4), pt.lwd = 2,
+         col = c("#999999", "#D55E00", "#0072B2", "#000000"),
+         legend = c("Kept by all", "Removed by 6 SD", "Removed by MCD", "Removed by nearest group"))
+  invisible(dev.off())
+  invisible(file)
+}
+
+# Optional box of step 5.7: how many PCs? The box runs its own 20-component PCA with a separate prefix (alt_), so no file of the
+# main path changes. Each trial repeats the association scan of step 6.3 with the first k PCs.
+guided_pc_trials <- function(cfg, ks = c(0, 1, 2, 3, 5, 10, 15, 20)) {
+  state <- guided_path(cfg, "5.7")
+  prune_in <- paste0(guided_path(cfg, "5.7", "prune"), ".prune.in")
+  pca_prefix <- guided_path(cfg, "5.7", "alt_pca20")
+  run_plink(cfg, c("--pfile", state, "--extract", prune_in, "--pca", "20", "--out", pca_prefix), quiet = TRUE)
+  vectors <- guided_table(paste0(pca_prefix, ".eigenvec"))
+  psam <- guided_table(paste0(state, ".psam"))
+  metadata <- guided_metadata(cfg)
+  rows <- lapply(ks, function(k) {
+    covar <- data.frame(`#FID` = psam$FID, IID = psam$IID, Age = as.numeric(metadata$Age[match(psam$IID, metadata$IID)]), check.names = FALSE)
+    for (i in seq_len(k)) covar[[paste0("PC", i)]] <- as.numeric(vectors[[paste0("PC", i)]][match(psam$IID, vectors$IID)])
+    covar_file <- guided_path(cfg, "5.7", paste0("alt_covar_k", k, ".tsv"))
+    guided_write(covar, covar_file)
+    prefix <- guided_path(cfg, "5.7", paste0("alt_assoc_k", k))
+    names_arg <- if (k == 0) "Age" else if (k == 1) "Age,PC1" else paste0("Age,PC1-PC", k)
+    run_plink(cfg, c("--pfile", state, "--maf", "0.01", "--covar", covar_file, "--covar-name", names_arg, "--covar-variance-standardize",
+                     "--glm", "sex", "hide-covar", "firth-fallback", "--out", prefix), quiet = TRUE)
+    results <- guided_association(prefix)
+    autosomal <- results$P[results$CHROM %in% as.character(1:22)]
+    data.frame(k = k, hits = sum(results$P[valid_p(results$P)] < 5e-8), lambda = round(lambda_gc(autosomal), 4))
+  })
+  list(trials = do.call(rbind, rows), eigenvalues = scan(paste0(pca_prefix, ".eigenval"), quiet = TRUE),
+       outcome_p = vapply(seq_len(20), function(i) {
+         pc <- as.numeric(vectors[[paste0("PC", i)]])
+         summary(glm((as.numeric(psam$Disease[match(vectors$IID, psam$IID)]) == 2) ~ pc, family = binomial))$coefficients[2, 4]
+       }, numeric(1)))
+}
+
+# Optional box of step 7.6: a Bayesian credible set for one region, from the association results only.
+# Wakefield's approximate Bayes factor (ABF) assumes one causal variant in the region. beta is the log odds ratio, se its standard error.
+# prior_sd is the standard deviation of the effect under the alternative (0.2 gives the prior variance W = 0.04).
+credible_set <- function(ids, beta, se, prior_sd = 0.2, level = 0.95) {
+  keep <- is.finite(beta) & is.finite(se) & se > 0
+  ids <- ids[keep]; beta <- beta[keep]; se <- se[keep]
+  w <- prior_sd^2; v <- se^2; z <- beta / se; r <- w / (v + w)
+  log_abf <- 0.5 * (log(1 - r) + r * z^2)          # Bayes factor of "this variant is causal" against "no effect"
+  pip <- exp(log_abf - max(log_abf)); pip <- pip / sum(pip)
+  ordered <- order(pip, decreasing = TRUE)
+  size <- which(cumsum(pip[ordered]) >= level)[1]
+  list(table = data.frame(id = ids[ordered], pip = pip[ordered], cumulative = cumsum(pip[ordered]))[seq_len(size), ],
+       size = size, lead = ids[ordered][1], lead_pip = pip[ordered][1])
 }

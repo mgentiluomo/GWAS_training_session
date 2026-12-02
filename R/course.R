@@ -1,5 +1,18 @@
 # Shared course utilities. Analytical choices remain visible in the notebooks.
 
+# The version of this project. Each page of the course website names the project version that it needs (step 0.3 explains
+# how to download it). A step that uses functions of a newer project starts with requires_course_version().
+course_project_version <- "2026.5"
+
+# Stops with a clear message when this project is older than the step needs. `current` is for tests.
+requires_course_version <- function(required, current = course_project_version) {
+  if (utils::compareVersion(as.character(current), as.character(required)) < 0) {
+    stop("This step needs project version ", required, " or later. Your project is ", current,
+         ". Download the new version at step 0.3.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
 # R stops a download after 60 seconds by default (the "timeout" option). The course archive is large and a slow
 # connection needs longer. The limit is raised for this download only and restored afterwards.
 COURSE_DOWNLOAD_TIMEOUT <- 3600
@@ -493,7 +506,7 @@ course_index_check <- function(step, data_dir, work_dir, quiet = FALSE) {
 
 # The restart id is the first step that you will run again. The five course
 # checkpoints are saved states, not restart steps, so each one has a matching restart id.
-course_checkpoint_restart_ids <- c("2.8" = "3.1", "3.8" = "4.1", "4.6" = "5.1", "5.7" = "6.1", "6.8" = "7.1")
+course_checkpoint_restart_ids <- c("2.8" = "3.1", "3.8" = "4.1", "4.6" = "5.1", "5.7" = "6.1", "6.7" = "7.1")
 
 course_index_restore <- function(step, data_dir, work_dir) {
   order <- course_step_order()
@@ -998,26 +1011,72 @@ plot_manhattan <- function(x, title = "Manhattan plot", suggestive = FALSE, labe
 
 # Regional plot: association strength with the squared correlation (r2) to the lead as a continuous colour scale.
 # region needs base_pair_location and p_value. r2 has one value per row of region (NA when unavailable).
-plot_regional <- function(region, r2, lead_row, chromosome, lead_label, title) {
+plot_regional <- function(region, r2, lead_row, chromosome, lead_label, title, genes = NULL, window = NULL) {
   scale_colours <- hcl.colors(101, "viridis", rev = TRUE)
-  layout(matrix(1:2, nrow = 1), widths = c(6, 1)); on.exit(layout(1), add = TRUE)
-  par(mar = c(5, 4.5, 4, 1))
+  # Genes of this window (chr, start, end, gene_name, strand) are drawn in a second panel when a gene table is given.
+  window_mb <- if (is.null(window)) range(region$base_pair_location) / 1e6 else window / 1e6
+  region_genes <- NULL
+  if (!is.null(genes)) {
+    region_genes <- genes[as.character(genes$chr) == as.character(chromosome) & genes$end / 1e6 >= window_mb[1] & genes$start / 1e6 <= window_mb[2], , drop = FALSE]
+  }
+  with_genes <- !is.null(genes)
+  if (with_genes) {
+    layout(matrix(c(1, 2, 3, 4), nrow = 2, byrow = TRUE), widths = c(6, 1), heights = c(3.2, 1.5))
+  } else {
+    layout(matrix(1:2, nrow = 1), widths = c(6, 1))
+  }
+  on.exit(layout(1), add = TRUE)
+  par(mar = c(if (with_genes) 0.5 else 5, 4.5, 4, 1))
   colour <- ifelse(is.na(r2), "#666666", scale_colours[1 + round(100 * pmin(pmax(r2, 0), 1))])
   draw <- order(!is.na(r2), r2, na.last = FALSE)
   x <- region$base_pair_location / 1e6; y <- -log10(region$p_value)
   plot(x[draw], y[draw], col = colour[draw], pch = ifelse(is.na(r2[draw]), 4, 16), cex = 1.1,
-       xlab = paste0("GRCh38 chromosome ", chromosome, " position (Mb)"), ylab = "-log10(p)", main = title,
-       ylim = c(0, max(y) * 1.2))
+       xlab = if (with_genes) "" else paste0("GRCh38 chromosome ", chromosome, " position (Mb)"), ylab = "-log10(p)", main = title,
+       xlim = window_mb, ylim = c(0, max(y) * 1.2), xaxt = if (with_genes) "n" else "s")
   abline(h = -log10(5e-8), lty = 2, col = "#B91C1C")
   points(x[lead_row], y[lead_row], pch = 18, cex = 2.4, col = "#111111")
   text(x[lead_row], y[lead_row], lead_label, pos = 3, offset = 1, cex = 0.9, font = 2)
   legend("topleft", legend = c("Lead variant", "Genome-wide threshold: 5e-8", if (anyNA(r2)) "LD unavailable"),
          pch = c(18, NA, if (anyNA(r2)) 4), lty = c(NA, 2, if (anyNA(r2)) NA), col = c("#111111", "#B91C1C", if (anyNA(r2)) "#666666"),
          bty = "n", cex = 0.8)
-  par(mar = c(5, 0.5, 4, 4.5))
+  par(mar = c(if (with_genes) 0.5 else 5, 0.5, 4, 4.5))
   image(x = 1, y = seq(0, 1, length.out = 101), z = matrix(seq(0, 1, length.out = 101), nrow = 1), col = scale_colours,
         axes = FALSE, xlab = "", ylab = "")
   axis(4, at = seq(0, 1, 0.2), las = 1); mtext("r2 with the lead", side = 4, line = 3, cex = 0.8); box()
+  if (with_genes) {
+    par(mar = c(5.2, 4.5, 0.5, 1))
+    plot(NA, xlim = window_mb, ylim = c(0, 1), axes = FALSE, xlab = "", ylab = "")
+    axis(1)
+    mtext(paste0("GRCh38 chromosome ", chromosome, " position (Mb)"), side = 1, line = 2.4, cex = 0.9)
+    box()
+    if (nrow(region_genes) == 0L) {
+      text(mean(window_mb), 0.55, "No protein-coding gene in this window", cex = 0.9, col = "#444444")
+    } else {
+      region_genes <- region_genes[order(region_genes$start), , drop = FALSE]
+      from <- pmax(region_genes$start / 1e6, window_mb[1]); to <- pmin(region_genes$end / 1e6, window_mb[2])
+      # Place each gene in the first row where it does not touch another gene or label. Rows are staggered, so no label overlaps.
+      label_width <- strwidth(paste0(region_genes$gene_name, " >"), cex = 0.7, units = "user")
+      left <- pmin(from, (from + to) / 2 - label_width / 2); right <- pmax(to, (from + to) / 2 + label_width / 2)
+      left <- pmax(left, window_mb[1]); right <- pmin(right, window_mb[2])
+      row_end <- numeric(0); row_of <- integer(nrow(region_genes))
+      gap <- diff(window_mb) * 0.01
+      for (i in seq_len(nrow(region_genes))) {
+        free <- which(row_end + gap <= left[i])
+        row_of[i] <- if (length(free)) free[1] else length(row_end) + 1L
+        row_end[row_of[i]] <- right[i]
+      }
+      n_rows <- max(row_of)
+      step <- 1 / (n_rows + 0.3)
+      for (i in seq_len(nrow(region_genes))) {
+        y_gene <- 1 - (row_of[i] - 0.1) * step
+        arrow_char <- if (region_genes$strand[i] == "+") ">" else "<"
+        segments(from[i], y_gene - 0.18 * step, to[i], y_gene - 0.18 * step, lwd = 3, col = "#1D4E89")
+        text((from[i] + to[i]) / 2, y_gene + 0.12 * step, paste0(region_genes$gene_name[i], " ", arrow_char), cex = 0.7, col = "#111111")
+      }
+    }
+    mtext("Gene positions are real. The association signals are simulated, so these genes are not causal.", side = 1, line = 3.9, cex = 0.65, col = "#444444")
+    plot.new()
+  }
 }
 
 # Threshold trials (optional boxes in steps 3.1, 3.2, 3.5, 3.6, 4.1, 4.3 and 4.4).
@@ -1067,9 +1126,15 @@ hwe_counts <- function(hardy, thresholds, course_rule = TRUE) {
 }
 
 # Count the samples that the relatedness rule of step 3.6 removes when the first-degree cutoff changes.
-# kin is the PLINK .kin0 table and metadata is the table from guided_metadata(). Pairs above 0.354 are always treated as repeats.
-kinship_counts <- function(kin, metadata, cutoffs) {
+# kin is the PLINK .kin0 table, metadata is the table from guided_metadata() and sample_missing is the PLINK .smiss table.
+# Pairs above 0.354 are always treated as repeats.
+kinship_counts <- function(kin, metadata, cutoffs, sample_missing) {
   kin <- kin[order(-as.numeric(kin$KINSHIP)), ]
+  # Of two related samples, remove the one with the higher share of missing calls. A tie goes to the alphabetical rule.
+  lower_call_rate <- function(a, b) {
+    fa <- as.numeric(sample_missing$F_MISS[match(a, sample_missing$IID)]); fb <- as.numeric(sample_missing$F_MISS[match(b, sample_missing$IID)])
+    if (fa > fb) a else if (fb > fa) b else max(a, b)
+  }
   vapply(cutoffs, function(cutoff) {
     remove <- character()
     for (i in seq_len(nrow(kin))) {
@@ -1080,9 +1145,9 @@ kinship_counts <- function(kin, metadata, cutoffs) {
         } else {
           ai <- match(a, metadata$IID); bi <- match(b, metadata$IID)
           same <- identical(unname(unlist(metadata[ai, c("SEX", "Age", "Disease")])), unname(unlist(metadata[bi, c("SEX", "Age", "Disease")])))
-          remove <- union(remove, if (same) max(a, b) else c(a, b))
+          remove <- union(remove, if (same) lower_call_rate(a, b) else c(a, b))
         }
-      } else if (value > cutoff && !a %in% remove && !b %in% remove) remove <- union(remove, max(a, b))
+      } else if (value > cutoff && !a %in% remove && !b %in% remove) remove <- union(remove, lower_call_rate(a, b))
     }
     length(remove)
   }, numeric(1))
@@ -1119,6 +1184,49 @@ plot_threshold_trials <- function(trial, ylab = "Removed", log_x = TRUE, course_
     text(x[mark], y[mark], course_label, pos = 3, offset = 1, col = "#B91C1C", cex = 0.9)
   }
   invisible(trial)
+}
+
+
+# More threshold trials (optional boxes of steps 3.3, 3.4, 4.2 and 5.6). Each trial changes one setting and starts from the same input.
+
+# Step 3.3: count the samples that the sex check flags when one limit changes. The other limits keep the course values.
+# input is the PGEN prefix after --split-par. option is "max-female-xf" or "min-male-xf".
+sexcheck_counts <- function(cfg, input, option, values) {
+  course <- c("max-female-xf" = 0.2, "min-male-xf" = 0.8, "max-female-ycount" = 100, "min-male-ycount" = 1000)
+  folder <- tempfile("sexcheck-"); dir.create(folder)
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  rows <- lapply(seq_along(values), function(i) {
+    limits <- course; limits[option] <- values[i]
+    prefix <- file.path(folder, paste0("trial", i))
+    run_plink(cfg, c("--pfile", input, "--check-sex", paste0(names(limits), "=", format(limits, scientific = FALSE, trim = TRUE)), "--out", prefix), quiet = TRUE)
+    report <- read.delim(paste0(prefix, ".sexcheck"), check.names = FALSE, stringsAsFactors = FALSE)
+    data.frame(threshold = values[i], removed = sum(report$STATUS != "OK"))
+  })
+  do.call(rbind, rows)
+}
+
+# Step 4.2: count the variants that the differential missingness test flags below each p-value. missing_table is the PLINK .missing table.
+missing_test_counts <- function(missing_table, thresholds) {
+  p <- as.numeric(missing_table$P)
+  data.frame(threshold = thresholds, removed = vapply(thresholds, function(x) sum(!is.na(p) & p < x), numeric(1)))
+}
+
+# Step 5.6: count the study samples more than k standard deviations away (result comes from ancestry_outliers()).
+outlier_sd_counts <- function(result, limits) data.frame(threshold = limits, removed = vapply(limits, function(k) sum(result$max_abs_z > k), numeric(1)))
+
+# Step 5.6: count the samples that the robust Mahalanobis distance flags at several chi-squared quantiles (four degrees of freedom).
+outlier_mcd_counts <- function(result, quantiles, n_pcs = 4L) {
+  data.frame(threshold = quantiles, removed = vapply(quantiles, function(q) sum(result$mahalanobis_d2 > qchisq(q, df = n_pcs)), numeric(1)))
+}
+
+# Step 3.4: count the variants that LD pruning keeps for an r2 limit and a window (in kb). Only the list of kept variants is written.
+prune_counts <- function(cfg, input, regions, r2 = 0.2, window_kb = 200) {
+  folder <- tempfile("prune-"); dir.create(folder)
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  prefix <- file.path(folder, "trial")
+  run_plink(cfg, c("--pfile", input, "--chr", "1-22", "--maf", "0.05", "--geno", "0.02", "--exclude", "bed0", regions,
+                   "--indep-pairwise", paste0(window_kb, "kb"), format(r2, scientific = FALSE), "--out", prefix), quiet = TRUE)
+  c(kept = length(readLines(paste0(prefix, ".prune.in"))), pruned = length(readLines(paste0(prefix, ".prune.out"))))
 }
 
 save_plot <- function(path, draw, width = 1800, height = 1200) {

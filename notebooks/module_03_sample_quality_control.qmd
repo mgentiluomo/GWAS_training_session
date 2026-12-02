@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "f3a59cdffe0a84259e4b32168975e3c624d279475038b010bb4933b0527819b7"
+course_source_sha256: "d6b8cb97b4732d7ef5e2ea65b9b18cc75bf07c457e835a2a887021e1e9de7ed7"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -125,13 +125,50 @@ bin/plink2 --pfile results/guided/s3-1_samples --geno 0.10 --make-pgen --out res
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The step makes a rough first clean. `--mind` is the largest share of missing calls that a sample may have. `--geno` is the same limit for a variant. A low value is strict and removes more. A high value is generous. At 0.10 only wells and sites that are clearly broken are removed. The finer checks come later, at steps 3.2 and 4.1, so this first clean can be generous. Each trial below starts from the same input as the step and changes one threshold only.
+Each trial changes one limit and starts from the same input as the step.
+
+**Chart: --mind.**
+
+**Why this simulation.** The first clean removes broken wells before the finer checks. How generous should the call rate limit be?
+
+**How to read the chart.** Each point is one value of `--mind`, the largest share of missing calls that a sample may have. The vertical axis counts the samples removed, and the diamond is the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.2**. The count equals the one at the course value.
+- Change it to **0.01**. Many more samples are removed.
+
+**What you should see, and why.** A few wells are so poor that every generous limit removes them. Stricter limits remove good wells too.
+
+**Why it matters for your GWAS.** [step 3.1](../lessons/module_03_sample_quality_control.Rmd#step-3-1) is a rough first clean. Finer checks follow in [step 3.2](../lessons/module_03_sample_quality_control.Rmd#step-3-2) and [step 4.1](../lessons/module_04_variant_quality_control.Rmd#step-4-1), so it can be generous.
+
+**Key idea:** A generous first clean removes only broken wells and leaves the fine decisions to later steps.
+
+**Chart: --geno.**
+
+**Why this simulation.** The same question for variants: how generous should the first variant filter be?
+
+**How to read the chart.** Each point is one value of `--geno`, the largest share of missing calls that a variant may have. The vertical axis counts the variants removed.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.01**. Many more variants are removed.
+- Change it to **0.2**. Fewer variants are removed.
+
+**What you should see, and why.** Many variants have a little missing data, so a strict limit removes many sites. The generous course value removes only the clearly broken ones.
+
+**Why it matters for your GWAS.** [step 4.1](../lessons/module_04_variant_quality_control.Rmd#step-4-1) applies a stricter variant filter after the sample checks, so this one can stay generous.
+
+**Key idea:** Variants can be removed later, so the first filter is generous.
 
 ```{r}
 #| label: s3-1_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. Each trial starts from the same input and changes one threshold only. Your results folder is not changed.
 thresholds <- c(0.01, 0.02, 0.05, 0.10, 0.20)
 samples <- threshold_counts(cfg, guided_path(cfg, "2.8"), "--mind", thresholds)  # <1>
@@ -148,14 +185,13 @@ par(mfrow = c(1, 2)); plot_threshold_trials(samples, "Samples removed"); plot_th
 2. Variants: --geno on the samples that remain after --mind 0.10.
 3. Plot the removed numbers. The course value is the large diamond.
 
-
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
 ```sh
 bin/plink2 --pfile results/guided/s2-8_state --mind 0.05 --make-just-psam --out results/trials/s3-1_trial --threads 2 --memory 2048
 ```
 
-The log file `results/trials/s3-1_trial.log` states how many samples were removed. To repeat the trial, change the number after `--mind` and use a new `--out` name. For variants, use `--geno` and `--make-just-pvar`, and start from `results/guided/s3-1_samples`. PLINK 2 treats a dosage without a hard call as missing by default (the `dosage` modifier changes this). The course data have hard calls only, so this makes no difference here.
+The log file `results/trials/s3-1_trial.log` states how many samples were removed. To repeat the trial, change the number after `--mind` and use a new `--out` name. For variants, use `--geno` and `--make-just-pvar` on `s3-1_samples`.
 
 The expected result of the trials:
 
@@ -178,10 +214,6 @@ Variants removed by `--geno`, after `--mind 0.10`:
 | 0.05 | 735 | 295,775 |
 | **0.1 (course value)** | 150 | 296,360 |
 | 0.2 | 130 | 296,380 |
-
-How to read it. Between 0.05 and 0.20 the same three wells are removed. Those wells are so poor that no limit in this range keeps them. Below 0.05 the limit starts to remove good wells too (45 at 0.02 and 121 at 0.01). For variants, a stricter limit removes many more sites. The course value of 0.10 keeps the rough clean generous on purpose.
-
-Expected plot. For `--geno`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. A red diamond marks the course value (0.1), where 150 variants are removed. For `--mind`, the horizontal axis shows the threshold and the vertical axis shows the number of samples removed. A red diamond marks the course value (0.1), where 3 samples are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
 
 :::
 
@@ -231,13 +263,33 @@ bin/plink2 --pfile results/guided/s3-1_state --mind 0.02 --make-pgen --out resul
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The call rate of a sample is the share of its calls that are not missing. `--mind 0.02` removes samples with more than 2% missing calls, which is a call rate below 98%. A lower limit keeps more samples but lets in samples with poor DNA. A higher limit removes more samples and may throw away good data. A call rate of 95% to 98% is a common choice in genome-wide studies, and 98% is the stricter end of it. Each trial starts from the cohort saved at 3.1 and changes the limit only.
+Each trial starts from the cohort saved at 3.1 and changes the limit only.
+
+**Chart: --mind.**
+
+**Why this simulation.** A sample with many missing calls has poor DNA or a poor genotyping well. Where should the call rate limit be?
+
+**How to read the chart.** Each point is one `--mind` value: samples with more than that share of missing calls are removed. The vertical axis counts the samples removed, and the diamond is the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.05**. The count falls, because poor but not broken wells stay.
+- Change it to **0.01**. Many more samples are removed.
+
+**What you should see, and why.** The course value removes wells that are poor but not broken. A looser limit lets them in. A stricter limit throws away good data.
+
+**Why it matters for your GWAS.** [step 3.2](../lessons/module_03_sample_quality_control.Rmd#step-3-2) decides which samples enter every later step. Poor samples add noise.
+
+**Key idea:** A call rate limit trades sample size against data quality.
 
 ```{r}
 #| label: s3-2_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. Each trial starts from the same input and changes one threshold only.
 thresholds <- c(0.01, 0.02, 0.05, 0.10, 0.20)
 trial <- threshold_counts(cfg, guided_path(cfg, "3.1"), "--mind", thresholds)
@@ -247,7 +299,6 @@ trial
 plot_threshold_trials(trial, "Samples removed")
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
-
 
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
@@ -266,10 +317,6 @@ The expected result of the trials:
 | 0.05 | 0 | 2,013 |
 | 0.1 | 0 | 2,013 |
 | 0.2 | 0 | 2,013 |
-
-How to read it. At 0.02 the course removes 42 wells. At 0.05 none are removed, so all 42 wells have between 2% and 5% missing calls. At 0.01 another 76 wells go (118 in total). The step is a clear case of a choice: the course value removes the wells that are poor but not broken.
-
-Expected plot. For `--mind`, the horizontal axis shows the threshold and the vertical axis shows the number of samples removed. A red diamond marks the course value (0.02), where 42 samples are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
 
 :::
 
@@ -354,6 +401,97 @@ bin/plink2 --pfile results/guided/s3-3_par --remove results/guided/s3-3_remove.t
 
 :::
 
+::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
+
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
+
+Each trial changes one limit of the sex check.
+
+**Chart: max-female-xf.**
+
+**Why this simulation.** The sex check flags samples whose X chromosome does not fit the recorded sex. How strict should the female limit be?
+
+**How to read the chart.** Each point is one value of `max-female-xf`, the highest X inbreeding coefficient (F) that a recorded female may have. Females have F near 0, males near 1. The vertical axis counts the samples removed, and the diamond is the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.1**. More samples are flagged.
+- Change it to **0.4**. The count equals the one at the course value.
+
+**What you should see, and why.** A strict limit flags females whose F is only a little above 0, who may be real females with noisy data. Above the course value, the flagged samples are far from the limit: probably mismatches or swaps.
+
+**Why it matters for your GWAS.** [step 3.3](../lessons/module_03_sample_quality_control.Rmd#step-3-3) removes samples whose X data contradict the recorded sex. A mismatch often means a swapped sample.
+
+**Key idea:** Clear mismatches survive any sensible limit, and only borderline samples depend on it.
+
+**Chart: min-male-xf.**
+
+**Why this simulation.** Same question for males: how low may F be for a recorded male?
+
+**How to read the chart.** Each point is one value of `min-male-xf`, the lowest F that a recorded male may have. Axes and diamond are as above.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.6**. Note the count.
+- Change it to **0.9**. The count is the same.
+
+**What you should see, and why.** The count does not change, so the recorded males lie far from the limit. In this dataset the exact male limit does not matter.
+
+**Why it matters for your GWAS.** In [step 3.3](../lessons/module_03_sample_quality_control.Rmd#step-3-3) you can keep the course limit for males.
+
+**Key idea:** When a limit changes nothing, the exact value does not matter.
+
+```{r}
+#| label: s3-3_thresholds
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Each trial starts from the same input and changes one limit only. Your results folder is not changed.
+females <- sexcheck_counts(cfg, guided_path(cfg, "3.3", "par"), "max-female-xf", c(0.1, 0.2, 0.3, 0.4))  # <1>
+females$course_value <- females$threshold == 0.2
+males <- sexcheck_counts(cfg, guided_path(cfg, "3.3", "par"), "min-male-xf", c(0.6, 0.7, 0.8, 0.9))  # <2>
+males$course_value <- males$threshold == 0.8
+females
+males
+par(mfrow = c(1, 2)); plot_threshold_trials(females, "Samples flagged", log_x = FALSE); plot_threshold_trials(males, "Samples flagged", log_x = FALSE)  # <3>
+# Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
+```
+
+1. Change the female limit, with the other limits at their course values.
+2. Change the male limit.
+3. Plot the flagged samples. The course value is the large diamond.
+
+Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
+
+```sh
+bin/plink2 --pfile results/guided/s3-3_par --check-sex max-female-xf=0.3 min-male-xf=0.8 max-female-ycount=100 min-male-ycount=1000 --out results/trials/s3-3_trial --threads 2 --memory 2048
+```
+
+Count the rows of `results/trials/s3-3_trial.sexcheck` whose `STATUS` is not `OK`. To repeat the trial, change one number and use a new `--out` name.
+
+The expected result of the trials:
+
+Samples flagged when the female limit changes:
+
+| Setting | Samples removed | Samples remaining |
+| --- | --- | --- |
+| 0.1 | 14 | 1,957 |
+| **0.2 (course value)** | 8 | 1,963 |
+| 0.3 | 8 | 1,963 |
+| 0.4 | 8 | 1,963 |
+
+Samples flagged when the male limit changes:
+
+| Setting | Samples removed | Samples remaining |
+| --- | --- | --- |
+| 0.6 | 8 | 1,963 |
+| 0.7 | 8 | 1,963 |
+| **0.8 (course value)** | 8 | 1,963 |
+| 0.9 | 8 | 1,963 |
+
+:::
+
 ## Step 3.4 · LD pruning {#step-3-4}
 
 We select common DNA sites that are less strongly correlated with each other. This stops groups of similar sites from weighing too much in the sample checks. The full dataset is kept for the association scan.
@@ -364,9 +502,9 @@ We select common DNA sites that are less strongly correlated with each other. Th
 #| label: s3-4
 regions <- guided_high_ld(cfg)  # <1>
 run_plink(cfg, c("--pfile", guided_path(cfg, "3.3"), "--chr", "1-22", "--maf", "0.05", "--geno", "0.02",  # <2>
-  "--exclude", "bed1", regions, "--indep-pairwise", "200kb", "0.2", "--out", guided_path(cfg, "3.4", "prune")))
+  "--exclude", "bed0", regions, "--indep-pairwise", "200kb", "0.2", "--out", guided_path(cfg, "3.4", "prune")))
 pruned <- readLines(paste0(guided_path(cfg, "3.4", "prune"), ".prune.in"))  # <3>
-stopifnot(length(pruned) == 69539L)
+stopifnot(length(pruned) == 68800L)
 cat(length(pruned), "variants kept by LD pruning\n")
 # Course bookkeeping: records the counts for the next step. Do not change.
 guided_artifact_checkpoint(cfg, "3.4", c(paste0(guided_path(cfg, "3.4", "prune"), c(".prune.in", ".prune.out")), regions), parent = "3.3")
@@ -385,7 +523,7 @@ guided_artifact_checkpoint(cfg, "3.4", c(paste0(guided_path(cfg, "3.4", "prune")
 | `--maf` | Keeps variants whose less common allele has a frequency of at least 5%. |
 | `--geno` | Keeps variants with no more than 2% missing calls. |
 | `--exclude` | Leaves out variants within the listed DNA regions. |
-| &nbsp;&nbsp;&rarr; `bed1` | Reads DNA regions with positions counted from 1 and includes both ends of each region. |
+| &nbsp;&nbsp;&rarr; `bed0` | Reads DNA regions in the BED way: the start of each region is counted from 0 and its end is not included. |
 | `--indep-pairwise` | Compares genotype patterns at pairs of sites within windows of 200 kb (200,000 DNA bases). It drops one site of every pair with a squared correlation (r²) above 0.2. A larger r² means that the genotypes of the two sites vary together more closely. |
 | `--out` | Sets the shared beginning of the output file names. |
 
@@ -393,7 +531,7 @@ Every command also uses `--threads 2` (PLINK runs at most two tasks at the same 
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-The `.prune.in` file lists 69,539 sites. The complete analysis state still has 296,360 variants.
+The `.prune.in` file lists 68,800 sites. The complete analysis state still has 296,360 variants.
 
 :::
 
@@ -403,8 +541,120 @@ These commands are shown for reference. Run the R chunk above to follow the cour
 R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.exe`.
 
 ```sh
-bin/plink2 --pfile results/guided/s3-3_state --chr 1-22 --maf 0.05 --geno 0.02 --exclude bed1 results/guided/s3-4_high_ld.bed1 --indep-pairwise 200kb 0.2 --out results/guided/s3-4_prune --threads 2 --memory 2048
+bin/plink2 --pfile results/guided/s3-3_state --chr 1-22 --maf 0.05 --geno 0.02 --exclude bed0 results/guided/s3-4_high_ld.bed0 --indep-pairwise 200kb 0.2 --out results/guided/s3-4_prune --threads 2 --memory 2048
 ```
+
+:::
+
+::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
+
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
+
+Each trial changes one setting of LD pruning. Here "removed" means pruned out.
+
+**Chart: r2 limit.**
+
+**Why this simulation.** LD pruning drops one variant of each correlated pair. How strict should the correlation limit be?
+
+**How to read the chart.** Each point is one r2 limit, the squared correlation above which one variant of a pair is dropped. The vertical axis counts the variants pruned out, and the diamond marks the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.1**. More variants are dropped.
+- Change it to **0.5**. Fewer variants are dropped.
+
+**What you should see, and why.** A low limit counts weaker correlations as pairs, so it drops more variants. A high limit keeps pairs of similar variants, which then count twice in the PCA.
+
+**Why it matters for your GWAS.** [step 3.4](../lessons/module_03_sample_quality_control.Rmd#step-3-4) makes the variant list that the next checks and the PCA use. Too many correlated variants overweight some regions, and too few lose information.
+
+**Key idea:** Pruning trades independence against information, and the course takes a middle value.
+
+**Chart: window (kb).**
+
+**Why this simulation.** The window is how far apart two variants may be and still be compared. Does it matter as much?
+
+**How to read the chart.** Each point is one window length in kb. The axes and the diamond are as above.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **50**. Note the count.
+- Change it to **1000**. The count changes less than it did for the r2 limit.
+
+**What you should see, and why.** A wider window finds more pairs, but the count changes much less than for the r2 limit, because correlation fades with distance.
+
+**Why it matters for your GWAS.** In [step 3.4](../lessons/module_03_sample_quality_control.Rmd#step-3-4) you can keep the course window. The r2 limit is the setting that decides how many variants you keep.
+
+**Key idea:** The window matters less than the r2 limit.
+
+```{r}
+#| label: s3-4_thresholds
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Each trial starts from the same input and changes one setting only. It writes no file in your results folder.
+regions <- guided_high_ld(cfg)
+r2_limits <- c(0.1, 0.2, 0.5)  # <1>
+by_r2 <- sapply(r2_limits, function(r) prune_counts(cfg, guided_path(cfg, "3.3"), regions, r2 = r, window_kb = 200))
+windows <- c(50, 200, 1000)  # <2>
+by_window <- sapply(windows, function(w) prune_counts(cfg, guided_path(cfg, "3.3"), regions, r2 = 0.2, window_kb = w))
+data.frame(r2 = r2_limits, kept = by_r2["kept", ], pruned = by_r2["pruned", ])
+data.frame(window_kb = windows, kept = by_window["kept", ], pruned = by_window["pruned", ])
+par(mfrow = c(1, 2))  # <3>
+plot_threshold_trials(data.frame(threshold = r2_limits, removed = by_r2["pruned", ], course_value = r2_limits == 0.2), "Variants pruned out", log_x = FALSE)
+plot_threshold_trials(data.frame(threshold = windows, removed = by_window["pruned", ], course_value = windows == 200), "Variants pruned out")
+# Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
+```
+
+1. Change the r2 limit, with a window of 200 kb.
+2. Change the window, with an r2 limit of 0.2.
+3. Plot the pruned variants. The course value is the large diamond.
+
+Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
+
+```sh
+bin/plink2 --pfile results/guided/s3-3_state --chr 1-22 --maf 0.05 --geno 0.02 --exclude bed0 results/guided/s3-4_high_ld.bed0 --indep-pairwise 200kb 0.5 --out results/trials/s3-4_trial --threads 2 --memory 2048
+```
+
+Count the lines of `results/trials/s3-4_trial.prune.in`: it is the number of variants kept.
+
+The expected result of the trials:
+
+Variants pruned out and kept when the r^2 limit changes (window 200 kb):
+
+| Setting | Variants removed | Variants remaining |
+| --- | --- | --- |
+| 0.1 | 76,459 | 48,602 |
+| **0.2 (course value)** | 56,261 | 68,800 |
+| 0.5 | 24,308 | 100,753 |
+
+Variants pruned out and kept when the window changes (r^2 limit 0.2):
+
+| Setting | Variants removed | Variants remaining |
+| --- | --- | --- |
+| 50 | 46,961 | 78,100 |
+| **200 (course value)** | 56,261 | 68,800 |
+| 1000 | 57,375 | 67,686 |
+
+:::
+
+This optional box is not part of the main path. No later step uses it.
+
+::: {.callout-tip title="Deep dive: what happens if the long-range LD regions stay in?" collapse="true"}
+
+**The idea.** A principal component should describe differences between people across the whole genome. In a region with a long stretch of strongly correlated variants, one pattern repeats over thousands of sites. A PC can then describe that one region instead of the ancestry of the people. This is why this step leaves such regions out before the PCA.
+
+**Where to see it.** You cannot see this effect yet, because the PCs are calculated in module 5. The optional deep dive "Can one region take over a PC?" in step 5.7 does the experiment on your own data. It calculates the PCs with and without the list of regions, and it plots the loadings along the genome. A loading tells how much a variant contributes to a PC.
+
+**Quick check.** Why do we leave the regions out before the PCA, and not only before the association scan?
+
+<details><summary>Show the answer</summary>
+
+The regions disturb the PCs, and the PCs are then used as covariates in the scan. The association scan itself still uses all the variants that pass quality control.
+
+</details>
+
+**Reference.** Price et al. 2008 ([doi:10.1016/j.ajhg.2008.06.005](https://doi.org/10.1016/j.ajhg.2008.06.005)) describe long-range LD that can confound genome scans in admixed populations. Privé et al. 2020 ([doi:10.1093/bioinformatics/btaa520](https://doi.org/10.1093/bioinformatics/btaa520)) report that some PCs capture LD structure and not population structure.
 
 :::
 
@@ -483,13 +733,33 @@ bin/plink2 --pfile results/guided/s3-3_state --remove results/guided/s3-5_remove
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The statistic F compares the homozygosity that we see in a sample with the homozygosity that we expect from the allele frequencies. A very low F means too many heterozygous calls, which can come from contamination. A very high F means too few, which can come from related parents or a different ancestry. The course removes samples with F more than 3 standard deviations (SD) below the mean. It only flags, and keeps, samples with F more than 3 SD above the mean. The trials change the number of SD from 2 to 4. They use the same F values.
+The trials change the number of standard deviations (SD) and use the same F values.
+
+**Chart: F cutoff (standard deviations).**
+
+**Why this simulation.** Samples with too many heterozygous calls may be contaminated. How many SD below the mean should the course remove?
+
+**How to read the chart.** Each point is one SD limit for the F statistic, which compares the homozygosity that we see in a sample with the one that we expect. A very low F means too many heterozygous calls. The vertical axis counts the samples removed, and the diamond marks the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **2**. Note the count.
+- Change it to **4**. The count is the same.
+
+**What you should see, and why.** The same group is removed at every limit from 2 to 4 SD, so it is clearly separate from the rest of the samples.
+
+**Why it matters for your GWAS.** [step 3.5](../lessons/module_03_sample_quality_control.Rmd#step-3-5) removes samples with too many heterozygous calls, a sign of contamination, which would add false genotypes.
+
+**Key idea:** A clear outlier group does not depend on the exact SD limit.
 
 ```{r}
 #| label: s3-5_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. The trials use the table of F values that the step wrote. No PLINK run is needed.
 multipliers <- c(2, 2.5, 3, 3.5, 4)
 trial <- het_counts(guided_table(paste0(guided_path(cfg, "3.5", "het"), ".het")), multipliers)
@@ -500,14 +770,13 @@ plot_threshold_trials(trial, "Samples removed", log_x = FALSE)
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
 
-
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
 ```sh
 bin/plink2 --pfile results/guided/s3-3_state --extract results/guided/s3-4_prune.prune.in --het --out results/trials/s3-5_trial --threads 2 --memory 2048
 ```
 
-This command writes the F table (`results/trials/s3-5_trial.het`). The limit itself is not a PLINK option: the course calculates it in R from the table. To repeat a trial in R, change the number 3 in the rule for `low` and `high` at the step.
+The command writes the F table (`results/trials/s3-5_trial.het`). The course calculates the limit in R from this table.
 
 The expected result of the trials:
 
@@ -519,15 +788,11 @@ The expected result of the trials:
 | 3.5 | 13 | 1,950 | 5 |
 | 4 | 13 | 1,950 | 0 |
 
-How to read the two numbers. "Removed" counts wells with an F value below the mean by more than the chosen number of SD. They have too many heterozygous calls, so the course takes them out of the data. At the course value of 3 SD, 13 wells are removed. "Flagged" counts wells with an F value above the mean by more than the chosen number of SD. They have too few heterozygous calls. The course keeps them in the data and only lists them for review. At the course value, 8 wells are flagged. Now the table. The same 13 wells are removed at every limit from 2 to 4 SD. This group is clearly separate from the rest. The number of flagged wells changes from 13 to 0, so it depends more on the rule than on the data. Flagged wells are kept, so this choice does not change the cohort.
-
-Expected plot. For `F cutoff (standard deviations)`, the horizontal axis shows the threshold and the vertical axis shows the number of samples removed. A red diamond marks the course value (3), where 13 samples are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
-
 :::
 
 ## Step 3.6 · Relatedness and duplicates {#step-3-6}
 
-We compare pairs of samples to find repeated measurements and close relatives. We apply the stated removal rules so that repeated or closely related people do not distort the later association analysis.
+We compare pairs of samples to find repeated measurements and close relatives. We apply the stated removal rules, and keep the person with the better call rate, so that repeated or closely related people do not distort the later association analysis.
 
 [Read step 3.6 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-6).
 
@@ -539,6 +804,12 @@ run_plink(cfg, c("--pfile", guided_path(cfg, "3.5"), "--extract", paste0(guided_
 kin <- guided_table(paste0(report, ".kin0"))  # <3>
 kin <- kin[order(-as.numeric(kin$KINSHIP)), ]
 metadata <- guided_metadata(cfg)  # <4>
+run_plink(cfg, c("--pfile", guided_path(cfg, "3.5"), "--missing", "sample-only", "--out", guided_path(cfg, "3.6", "missing")))
+sample_missing <- guided_table(paste0(guided_path(cfg, "3.6", "missing"), ".smiss"))
+lower_call_rate <- function(a, b) {
+  fa <- as.numeric(sample_missing$F_MISS[match(a, sample_missing$IID)]); fb <- as.numeric(sample_missing$F_MISS[match(b, sample_missing$IID)])
+  if (fa > fb) a else if (fb > fa) b else max(a, b)
+}
 remove <- character()
 for (i in seq_len(nrow(kin))) {  # <5>
   a <- kin$IID1[i]; b <- kin$IID2[i]; value <- as.numeric(kin$KINSHIP[i])
@@ -549,9 +820,9 @@ for (i in seq_len(nrow(kin))) {  # <5>
       ai <- match(a, metadata$IID); bi <- match(b, metadata$IID)  # <8>
       same <- identical(unname(unlist(metadata[ai, c("SEX", "Age", "Disease")])),
                         unname(unlist(metadata[bi, c("SEX", "Age", "Disease")])))
-      remove <- union(remove, if (same) max(a, b) else c(a, b))  # <9>
+      remove <- union(remove, if (same) lower_call_rate(a, b) else c(a, b))  # <9>
     }
-  } else if (value > 0.177 && !a %in% remove && !b %in% remove) remove <- union(remove, max(a, b))  # <10>
+  } else if (value > 0.177 && !a %in% remove && !b %in% remove) remove <- union(remove, lower_call_rate(a, b))  # <10>
 }
 remove_file <- guided_list(remove, guided_path(cfg, "3.6", "remove.txt"), TRUE)  # <11>
 run_plink(cfg, c("--pfile", guided_path(cfg, "3.5"), "--remove", remove_file, "--make-pgen", "--out", guided_path(cfg, "3.6")))  # <12>
@@ -563,7 +834,7 @@ guided_register(cfg, "3.6", "3.5", 1920, 296360, operations = ops)
 1. Choose the name for the report comparing pairs of samples.
 2. Compare pairs using the selected variants.
 3. Read the pairs and put the closest matches first.
-4. Read the sample details and start an empty removal list.
+4. Read the sample details, measure the missing data of every sample and start an empty removal list.
 5. Review each pair to decide which samples to remove.
 6. Treat the closest matches as repeated samples.
 7. Remove the labelled repeat when its name ends in _R2.
@@ -585,7 +856,16 @@ guided_register(cfg, "3.6", "3.5", 1920, 296360, operations = ops)
 | `--king-table-filter` | Writes only pairs whose kinship score is above 0.0442. The kinship score measures how closely two people are related. This value is an approximate boundary for third-degree relatives such as first cousins. |
 | `--out` | Sets the shared beginning of the output file names. |
 
-**Command 2: remove repeated or closely related samples**
+**Command 2: measure the missing data of every sample**
+
+| Option or modifier | What it does |
+| --- | --- |
+| `--pfile` | Reads the PGEN, PVAR and PSAM input files that share the given name prefix. |
+| `--missing` | Measures the share of missing genotype calls and writes a table with one row per sample. |
+| &nbsp;&nbsp;&rarr; `sample-only` | Writes only the sample table, not the variant table. |
+| `--out` | Sets the shared beginning of the output file names. |
+
+**Command 3: remove repeated or closely related samples**
 
 | Option or modifier | What it does |
 | --- | --- |
@@ -609,6 +889,7 @@ R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.e
 
 ```sh
 bin/plink2 --pfile results/guided/s3-5_state --extract results/guided/s3-4_prune.prune.in --make-king-table --king-table-filter 0.0442 --out results/guided/s3-6_king --threads 2 --memory 2048
+bin/plink2 --pfile results/guided/s3-5_state --missing sample-only --out results/guided/s3-6_missing --threads 2 --memory 2048
 bin/plink2 --pfile results/guided/s3-5_state --remove results/guided/s3-6_remove.txt --make-pgen --out results/guided/s3-6_state --threads 2 --memory 2048
 ```
 
@@ -616,17 +897,37 @@ bin/plink2 --pfile results/guided/s3-5_state --remove results/guided/s3-6_remove
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The kinship coefficient estimates how much DNA two samples share. The usual KING cutoffs are 0.354 for repeated samples and identical twins, 0.177 for first-degree relatives, 0.0884 for second-degree relatives and 0.0442 for third-degree relatives (Manichaikul et al. 2010, doi:10.1093/bioinformatics/btq559). This step does not use `--king-cutoff`. It writes the table of pairs with `--make-king-table` and `--king-table-filter 0.0442`, and a rule in R decides who to remove. The trials change the cutoff for relatives. Pairs above 0.354 are always treated as repeats.
+The usual KING cutoffs are 0.354 for repeated samples, 0.177 for first-degree relatives, 0.0884 for second-degree and 0.0442 for third-degree relatives (Manichaikul et al. 2010, [doi:10.1093/bioinformatics/btq559](https://doi.org/10.1093/bioinformatics/btq559)). The trials change the cutoff for relatives.
+
+**Chart: KING kinship cutoff.**
+
+**Why this simulation.** Related people break the assumption that samples are independent. Which kinship cutoff should we use?
+
+**How to read the chart.** Each point is one kinship cutoff for relatives. The vertical axis counts the samples removed, and the diamond is the course value. Pairs above 0.354 are always treated as repeats of one sample.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.0442**. Note the count.
+- Change it to **0.354**. Fewer samples are removed, because close relatives stay.
+
+**What you should see, and why.** In this simulated cohort no pair lies between 0.0442 and 0.177, so the first three cutoffs remove the same samples. Real cohorts have more distant relatives, so their counts would differ.
+
+**Why it matters for your GWAS.** [step 3.6](../lessons/module_03_sample_quality_control.Rmd#step-3-6) removes one sample of each related pair. Close relatives share alleles, and keeping them inflates the tests.
+
+**Key idea:** The cutoff decides which degree of relatedness the cohort accepts.
 
 ```{r}
 #| label: s3-6_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. The trials use the table of pairs that the step wrote. No PLINK run is needed.
 cutoffs <- c(0.0442, 0.0884, 0.177, 0.354)
 kin <- guided_table(paste0(guided_path(cfg, "3.6", "king"), ".kin0"))
-trial <- data.frame(threshold = cutoffs, removed = kinship_counts(kin, guided_metadata(cfg), cutoffs))
+trial <- data.frame(threshold = cutoffs, removed = kinship_counts(kin, guided_metadata(cfg), cutoffs, guided_table(paste0(guided_path(cfg, "3.6", "missing"), ".smiss"))))
 trial$course_value <- trial$threshold == 0.177
 trial
 # Plot the removed samples. The course value is the large diamond.
@@ -634,14 +935,13 @@ plot_threshold_trials(trial, "Samples removed")
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
 
-
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
 ```sh
 bin/plink2 --pfile results/guided/s3-5_state --extract results/guided/s3-4_prune.prune.in --king-cutoff 0.177 --out results/trials/s3-6_trial --threads 2 --memory 2048
 ```
 
-`--king-cutoff` removes one member of each pair above the cutoff with a greedy rule, and it writes two lists of sample IDs (`.king.cutoff.in.id` and `.king.cutoff.out.id`). Its count can differ a little from the course rule, which also treats repeats separately. To repeat the trial, change the number after `--king-cutoff`.
+`--king-cutoff` removes one member of each pair above the cutoff and writes two lists of sample IDs. Its count can differ a little from the course rule, which treats repeats separately.
 
 The expected result of the trials:
 
@@ -651,10 +951,6 @@ The expected result of the trials:
 | 0.0884 | 30 | 1,920 |
 | **0.177 (course value)** | 30 | 1,920 |
 | 0.354 | 20 | 1,930 |
-
-How to read it. The cutoffs 0.0442, 0.0884 and 0.177 give the same 30 removed samples. In this simulated cohort no extra pair lies between 0.0442 and 0.177. At 0.354 only repeated samples are removed (20), and the ten first-degree pairs stay in the data. Real cohorts usually have many more distant relatives, so the counts would then differ.
-
-Expected plot. For `KING kinship cutoff`, the horizontal axis shows the threshold and the vertical axis shows the number of samples removed. A red diamond marks the course value (0.177), where 30 samples are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
 
 :::
 

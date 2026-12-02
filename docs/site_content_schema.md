@@ -32,7 +32,7 @@ images, download data, publish a website or create an encrypted release.
 
 The block keys are `what_we_do`, `why`, `you_need`, `command`,
 `expected_result`, `troubleshooting`, optional `what_this_check_can_reveal`,
-`quick_check`, `files_created`, optional `try_other_thresholds` and optional `under_the_hood`. Preserve this order. Expected results and
+`quick_check`, `files_created`, optional `try_other_thresholds`, optional `another_approach` and optional `under_the_hood`. Preserve this order. Expected results and
 troubleshooting are collapsed by default; quick-check answers retain their
 native `<details>` markup. Keep step numbers visible and provide previous/next
 navigation when the approved website design is implemented.
@@ -167,6 +167,18 @@ It compares integer cross-products to avoid rounding `F_MISS` at boundaries.
 The source report uses PLINK 2.0 b.1.4 (7 November 2026), on the verified Windows
 main-path state. It stays external alongside its PLINK command and log.
 
+## Optional block: Another approach
+
+`blocks.another_approach` is present only for steps with an optional alternative method (5.6, 5.7 and 7.6). It comes after `try_other_thresholds` and before `under_the_hood`. It has the same shape: text, a chunk that is not run by default, the expected result and a reference. Alternatives write to separate prefixes and never change the main path or the checkpoints.
+
+## Optional block: Optional deep dives
+
+`blocks.deep_dive` is present only for steps of module 5 that carry optional deep dives on principal components. It comes after `another_approach` and before `under_the_hood`. It is not part of the main path. The text before the first heading of level 4 is a short introduction. The website and the notebooks show each deep dive as its own closed box. Each deep dive starts with a heading of level 4 ("#### Deep dive: ..." or "#### Debate: ...") and has the parts "The idea", an example, "R code", "What to observe", "Quick check" (with a hidden answer) and "References". The R chunks are not run by default (`eval=FALSE`) and write nothing in the results folder of the main path.
+
+A line that holds only `{{example:ID}}` marks an interactive example. The website replaces the line with the component `PcaExample`. The notebooks drop the line and keep the R chunk.
+
+`site_content/pca_examples/<ID>.json` holds the precomputed frames of one example (schema_version "1.0"). The files are written by `scripts/author/pca_examples.R` from `R/pca_examples.R`, with fixed seeds, and each file is below 300 kB. Optional fields are `tables` (tables of numbers read from the stats of the frame: caption, columns and rows of keys) and `threshold_marker` (a mark on one slider that shows a value from the stats of the frame). Fields: `id`, `title`, `description` (also the accessible description), `axes` (x and y labels), `fixed_bounds` (the same axis range for every frame), `equal_aspect`, `sliders` (name, label, `values` and optional `labels`), `groups` (at most five, shown by shape and colour), `stats` (key, label, digits, percent: the rows of the text table) and `frames`. A frame has `index` (one number per slider), `points` ([x, y, group]), optional `segments` ([x1, y1, x2, y2, style]; style 1 is an emphasised line), optional `labels` ([x, y, text]) and `stats` (the numbers of the table). The number of frames is the product of the numbers of slider values. No number of an example is written by hand in the lesson text: the table is read from the file.
+
 ## Optional block: Try other thresholds
 
 `blocks.try_other_thresholds` is present only for the quality-control steps that carry an optional box with other thresholds
@@ -207,7 +219,7 @@ rejects a step where the block is not last. The block has four to six paragraphs
 student: what the tool computes, why the course uses its values, edge cases and pitfalls, and
 two to four primary references, each with a PMID or DOI checked against PubMed or the DOI
 resolver. It stays between 150 and 350 words and adds no command. It is currently written for
-steps 3.4, 3.5, 3.6, 5.4 and 6.6 only.
+steps 3.4, 3.5, 3.6, 5.4 and 6.5 only.
 
 ## Links in exported text
 

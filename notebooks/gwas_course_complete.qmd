@@ -88,13 +88,12 @@ Every module and step of the main path. Select a name to jump to it.
   - [5.7 Cohort PCs and how many to include](#step-5-7)
 - [Module 6: Association](#module-6)
   - [6.1 One variant by hand](#step-6-1)
-  - [6.2 The additive logistic model](#step-6-2)
-  - [6.3 Prepare covariates](#step-6-3)
-  - [6.4 Run the association scan](#step-6-4)
-  - [6.5 Read association output](#step-6-5)
-  - [6.6 Sparse genotypes and Firth correction](#step-6-6)
-  - [6.7 First look and association checkpoint](#step-6-7)
-  - [6.8 Create the summary statistics file](#step-6-8)
+  - [6.2 Prepare covariates](#step-6-2)
+  - [6.3 Run the association scan](#step-6-3)
+  - [6.4 Read association output](#step-6-4)
+  - [6.5 Sparse genotypes and Firth correction](#step-6-5)
+  - [6.6 First look and association checkpoint](#step-6-6)
+  - [6.7 Create the summary statistics file](#step-6-7)
 - [Module 7: Plots and reporting](#module-7)
   - [7.1 QQ plot](#step-7-1)
   - [7.2 Genomic inflation factor](#step-7-2)
@@ -1195,13 +1194,50 @@ bin/plink2 --pfile results/guided/s3-1_samples --geno 0.10 --make-pgen --out res
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The step makes a rough first clean. `--mind` is the largest share of missing calls that a sample may have. `--geno` is the same limit for a variant. A low value is strict and removes more. A high value is generous. At 0.10 only wells and sites that are clearly broken are removed. The finer checks come later, at steps 3.2 and 4.1, so this first clean can be generous. Each trial below starts from the same input as the step and changes one threshold only.
+Each trial changes one limit and starts from the same input as the step.
+
+**Chart: --mind.**
+
+**Why this simulation.** The first clean removes broken wells before the finer checks. How generous should the call rate limit be?
+
+**How to read the chart.** Each point is one value of `--mind`, the largest share of missing calls that a sample may have. The vertical axis counts the samples removed, and the diamond is the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.2**. The count equals the one at the course value.
+- Change it to **0.01**. Many more samples are removed.
+
+**What you should see, and why.** A few wells are so poor that every generous limit removes them. Stricter limits remove good wells too.
+
+**Why it matters for your GWAS.** [step 3.1](../lessons/module_03_sample_quality_control.Rmd#step-3-1) is a rough first clean. Finer checks follow in [step 3.2](../lessons/module_03_sample_quality_control.Rmd#step-3-2) and [step 4.1](../lessons/module_04_variant_quality_control.Rmd#step-4-1), so it can be generous.
+
+**Key idea:** A generous first clean removes only broken wells and leaves the fine decisions to later steps.
+
+**Chart: --geno.**
+
+**Why this simulation.** The same question for variants: how generous should the first variant filter be?
+
+**How to read the chart.** Each point is one value of `--geno`, the largest share of missing calls that a variant may have. The vertical axis counts the variants removed.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.01**. Many more variants are removed.
+- Change it to **0.2**. Fewer variants are removed.
+
+**What you should see, and why.** Many variants have a little missing data, so a strict limit removes many sites. The generous course value removes only the clearly broken ones.
+
+**Why it matters for your GWAS.** [step 4.1](../lessons/module_04_variant_quality_control.Rmd#step-4-1) applies a stricter variant filter after the sample checks, so this one can stay generous.
+
+**Key idea:** Variants can be removed later, so the first filter is generous.
 
 ```{r}
 #| label: s3-1_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. Each trial starts from the same input and changes one threshold only. Your results folder is not changed.
 thresholds <- c(0.01, 0.02, 0.05, 0.10, 0.20)
 samples <- threshold_counts(cfg, guided_path(cfg, "2.8"), "--mind", thresholds)  # <1>
@@ -1218,14 +1254,13 @@ par(mfrow = c(1, 2)); plot_threshold_trials(samples, "Samples removed"); plot_th
 2. Variants: --geno on the samples that remain after --mind 0.10.
 3. Plot the removed numbers. The course value is the large diamond.
 
-
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
 ```sh
 bin/plink2 --pfile results/guided/s2-8_state --mind 0.05 --make-just-psam --out results/trials/s3-1_trial --threads 2 --memory 2048
 ```
 
-The log file `results/trials/s3-1_trial.log` states how many samples were removed. To repeat the trial, change the number after `--mind` and use a new `--out` name. For variants, use `--geno` and `--make-just-pvar`, and start from `results/guided/s3-1_samples`. PLINK 2 treats a dosage without a hard call as missing by default (the `dosage` modifier changes this). The course data have hard calls only, so this makes no difference here.
+The log file `results/trials/s3-1_trial.log` states how many samples were removed. To repeat the trial, change the number after `--mind` and use a new `--out` name. For variants, use `--geno` and `--make-just-pvar` on `s3-1_samples`.
 
 The expected result of the trials:
 
@@ -1248,10 +1283,6 @@ Variants removed by `--geno`, after `--mind 0.10`:
 | 0.05 | 735 | 295,775 |
 | **0.1 (course value)** | 150 | 296,360 |
 | 0.2 | 130 | 296,380 |
-
-How to read it. Between 0.05 and 0.20 the same three wells are removed. Those wells are so poor that no limit in this range keeps them. Below 0.05 the limit starts to remove good wells too (45 at 0.02 and 121 at 0.01). For variants, a stricter limit removes many more sites. The course value of 0.10 keeps the rough clean generous on purpose.
-
-Expected plot. For `--geno`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. A red diamond marks the course value (0.1), where 150 variants are removed. For `--mind`, the horizontal axis shows the threshold and the vertical axis shows the number of samples removed. A red diamond marks the course value (0.1), where 3 samples are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
 
 :::
 
@@ -1301,13 +1332,33 @@ bin/plink2 --pfile results/guided/s3-1_state --mind 0.02 --make-pgen --out resul
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The call rate of a sample is the share of its calls that are not missing. `--mind 0.02` removes samples with more than 2% missing calls, which is a call rate below 98%. A lower limit keeps more samples but lets in samples with poor DNA. A higher limit removes more samples and may throw away good data. A call rate of 95% to 98% is a common choice in genome-wide studies, and 98% is the stricter end of it. Each trial starts from the cohort saved at 3.1 and changes the limit only.
+Each trial starts from the cohort saved at 3.1 and changes the limit only.
+
+**Chart: --mind.**
+
+**Why this simulation.** A sample with many missing calls has poor DNA or a poor genotyping well. Where should the call rate limit be?
+
+**How to read the chart.** Each point is one `--mind` value: samples with more than that share of missing calls are removed. The vertical axis counts the samples removed, and the diamond is the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.05**. The count falls, because poor but not broken wells stay.
+- Change it to **0.01**. Many more samples are removed.
+
+**What you should see, and why.** The course value removes wells that are poor but not broken. A looser limit lets them in. A stricter limit throws away good data.
+
+**Why it matters for your GWAS.** [step 3.2](../lessons/module_03_sample_quality_control.Rmd#step-3-2) decides which samples enter every later step. Poor samples add noise.
+
+**Key idea:** A call rate limit trades sample size against data quality.
 
 ```{r}
 #| label: s3-2_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. Each trial starts from the same input and changes one threshold only.
 thresholds <- c(0.01, 0.02, 0.05, 0.10, 0.20)
 trial <- threshold_counts(cfg, guided_path(cfg, "3.1"), "--mind", thresholds)
@@ -1317,7 +1368,6 @@ trial
 plot_threshold_trials(trial, "Samples removed")
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
-
 
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
@@ -1336,10 +1386,6 @@ The expected result of the trials:
 | 0.05 | 0 | 2,013 |
 | 0.1 | 0 | 2,013 |
 | 0.2 | 0 | 2,013 |
-
-How to read it. At 0.02 the course removes 42 wells. At 0.05 none are removed, so all 42 wells have between 2% and 5% missing calls. At 0.01 another 76 wells go (118 in total). The step is a clear case of a choice: the course value removes the wells that are poor but not broken.
-
-Expected plot. For `--mind`, the horizontal axis shows the threshold and the vertical axis shows the number of samples removed. A red diamond marks the course value (0.02), where 42 samples are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
 
 :::
 
@@ -1424,6 +1470,97 @@ bin/plink2 --pfile results/guided/s3-3_par --remove results/guided/s3-3_remove.t
 
 :::
 
+::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
+
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
+
+Each trial changes one limit of the sex check.
+
+**Chart: max-female-xf.**
+
+**Why this simulation.** The sex check flags samples whose X chromosome does not fit the recorded sex. How strict should the female limit be?
+
+**How to read the chart.** Each point is one value of `max-female-xf`, the highest X inbreeding coefficient (F) that a recorded female may have. Females have F near 0, males near 1. The vertical axis counts the samples removed, and the diamond is the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.1**. More samples are flagged.
+- Change it to **0.4**. The count equals the one at the course value.
+
+**What you should see, and why.** A strict limit flags females whose F is only a little above 0, who may be real females with noisy data. Above the course value, the flagged samples are far from the limit: probably mismatches or swaps.
+
+**Why it matters for your GWAS.** [step 3.3](../lessons/module_03_sample_quality_control.Rmd#step-3-3) removes samples whose X data contradict the recorded sex. A mismatch often means a swapped sample.
+
+**Key idea:** Clear mismatches survive any sensible limit, and only borderline samples depend on it.
+
+**Chart: min-male-xf.**
+
+**Why this simulation.** Same question for males: how low may F be for a recorded male?
+
+**How to read the chart.** Each point is one value of `min-male-xf`, the lowest F that a recorded male may have. Axes and diamond are as above.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.6**. Note the count.
+- Change it to **0.9**. The count is the same.
+
+**What you should see, and why.** The count does not change, so the recorded males lie far from the limit. In this dataset the exact male limit does not matter.
+
+**Why it matters for your GWAS.** In [step 3.3](../lessons/module_03_sample_quality_control.Rmd#step-3-3) you can keep the course limit for males.
+
+**Key idea:** When a limit changes nothing, the exact value does not matter.
+
+```{r}
+#| label: s3-3_thresholds
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Each trial starts from the same input and changes one limit only. Your results folder is not changed.
+females <- sexcheck_counts(cfg, guided_path(cfg, "3.3", "par"), "max-female-xf", c(0.1, 0.2, 0.3, 0.4))  # <1>
+females$course_value <- females$threshold == 0.2
+males <- sexcheck_counts(cfg, guided_path(cfg, "3.3", "par"), "min-male-xf", c(0.6, 0.7, 0.8, 0.9))  # <2>
+males$course_value <- males$threshold == 0.8
+females
+males
+par(mfrow = c(1, 2)); plot_threshold_trials(females, "Samples flagged", log_x = FALSE); plot_threshold_trials(males, "Samples flagged", log_x = FALSE)  # <3>
+# Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
+```
+
+1. Change the female limit, with the other limits at their course values.
+2. Change the male limit.
+3. Plot the flagged samples. The course value is the large diamond.
+
+Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
+
+```sh
+bin/plink2 --pfile results/guided/s3-3_par --check-sex max-female-xf=0.3 min-male-xf=0.8 max-female-ycount=100 min-male-ycount=1000 --out results/trials/s3-3_trial --threads 2 --memory 2048
+```
+
+Count the rows of `results/trials/s3-3_trial.sexcheck` whose `STATUS` is not `OK`. To repeat the trial, change one number and use a new `--out` name.
+
+The expected result of the trials:
+
+Samples flagged when the female limit changes:
+
+| Setting | Samples removed | Samples remaining |
+| --- | --- | --- |
+| 0.1 | 14 | 1,957 |
+| **0.2 (course value)** | 8 | 1,963 |
+| 0.3 | 8 | 1,963 |
+| 0.4 | 8 | 1,963 |
+
+Samples flagged when the male limit changes:
+
+| Setting | Samples removed | Samples remaining |
+| --- | --- | --- |
+| 0.6 | 8 | 1,963 |
+| 0.7 | 8 | 1,963 |
+| **0.8 (course value)** | 8 | 1,963 |
+| 0.9 | 8 | 1,963 |
+
+:::
+
 ## Step 3.4 · LD pruning {#step-3-4}
 
 We select common DNA sites that are less strongly correlated with each other. This stops groups of similar sites from weighing too much in the sample checks. The full dataset is kept for the association scan.
@@ -1434,9 +1571,9 @@ We select common DNA sites that are less strongly correlated with each other. Th
 #| label: s3-4
 regions <- guided_high_ld(cfg)  # <1>
 run_plink(cfg, c("--pfile", guided_path(cfg, "3.3"), "--chr", "1-22", "--maf", "0.05", "--geno", "0.02",  # <2>
-  "--exclude", "bed1", regions, "--indep-pairwise", "200kb", "0.2", "--out", guided_path(cfg, "3.4", "prune")))
+  "--exclude", "bed0", regions, "--indep-pairwise", "200kb", "0.2", "--out", guided_path(cfg, "3.4", "prune")))
 pruned <- readLines(paste0(guided_path(cfg, "3.4", "prune"), ".prune.in"))  # <3>
-stopifnot(length(pruned) == 69539L)
+stopifnot(length(pruned) == 68800L)
 cat(length(pruned), "variants kept by LD pruning\n")
 # Course bookkeeping: records the counts for the next step. Do not change.
 guided_artifact_checkpoint(cfg, "3.4", c(paste0(guided_path(cfg, "3.4", "prune"), c(".prune.in", ".prune.out")), regions), parent = "3.3")
@@ -1455,7 +1592,7 @@ guided_artifact_checkpoint(cfg, "3.4", c(paste0(guided_path(cfg, "3.4", "prune")
 | `--maf` | Keeps variants whose less common allele has a frequency of at least 5%. |
 | `--geno` | Keeps variants with no more than 2% missing calls. |
 | `--exclude` | Leaves out variants within the listed DNA regions. |
-| &nbsp;&nbsp;&rarr; `bed1` | Reads DNA regions with positions counted from 1 and includes both ends of each region. |
+| &nbsp;&nbsp;&rarr; `bed0` | Reads DNA regions in the BED way: the start of each region is counted from 0 and its end is not included. |
 | `--indep-pairwise` | Compares genotype patterns at pairs of sites within windows of 200 kb (200,000 DNA bases). It drops one site of every pair with a squared correlation (r²) above 0.2. A larger r² means that the genotypes of the two sites vary together more closely. |
 | `--out` | Sets the shared beginning of the output file names. |
 
@@ -1463,7 +1600,7 @@ Every command also uses `--threads 2` (PLINK runs at most two tasks at the same 
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-The `.prune.in` file lists 69,539 sites. The complete analysis state still has 296,360 variants.
+The `.prune.in` file lists 68,800 sites. The complete analysis state still has 296,360 variants.
 
 :::
 
@@ -1473,8 +1610,120 @@ These commands are shown for reference. Run the R chunk above to follow the cour
 R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.exe`.
 
 ```sh
-bin/plink2 --pfile results/guided/s3-3_state --chr 1-22 --maf 0.05 --geno 0.02 --exclude bed1 results/guided/s3-4_high_ld.bed1 --indep-pairwise 200kb 0.2 --out results/guided/s3-4_prune --threads 2 --memory 2048
+bin/plink2 --pfile results/guided/s3-3_state --chr 1-22 --maf 0.05 --geno 0.02 --exclude bed0 results/guided/s3-4_high_ld.bed0 --indep-pairwise 200kb 0.2 --out results/guided/s3-4_prune --threads 2 --memory 2048
 ```
+
+:::
+
+::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
+
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
+
+Each trial changes one setting of LD pruning. Here "removed" means pruned out.
+
+**Chart: r2 limit.**
+
+**Why this simulation.** LD pruning drops one variant of each correlated pair. How strict should the correlation limit be?
+
+**How to read the chart.** Each point is one r2 limit, the squared correlation above which one variant of a pair is dropped. The vertical axis counts the variants pruned out, and the diamond marks the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.1**. More variants are dropped.
+- Change it to **0.5**. Fewer variants are dropped.
+
+**What you should see, and why.** A low limit counts weaker correlations as pairs, so it drops more variants. A high limit keeps pairs of similar variants, which then count twice in the PCA.
+
+**Why it matters for your GWAS.** [step 3.4](../lessons/module_03_sample_quality_control.Rmd#step-3-4) makes the variant list that the next checks and the PCA use. Too many correlated variants overweight some regions, and too few lose information.
+
+**Key idea:** Pruning trades independence against information, and the course takes a middle value.
+
+**Chart: window (kb).**
+
+**Why this simulation.** The window is how far apart two variants may be and still be compared. Does it matter as much?
+
+**How to read the chart.** Each point is one window length in kb. The axes and the diamond are as above.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **50**. Note the count.
+- Change it to **1000**. The count changes less than it did for the r2 limit.
+
+**What you should see, and why.** A wider window finds more pairs, but the count changes much less than for the r2 limit, because correlation fades with distance.
+
+**Why it matters for your GWAS.** In [step 3.4](../lessons/module_03_sample_quality_control.Rmd#step-3-4) you can keep the course window. The r2 limit is the setting that decides how many variants you keep.
+
+**Key idea:** The window matters less than the r2 limit.
+
+```{r}
+#| label: s3-4_thresholds
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Each trial starts from the same input and changes one setting only. It writes no file in your results folder.
+regions <- guided_high_ld(cfg)
+r2_limits <- c(0.1, 0.2, 0.5)  # <1>
+by_r2 <- sapply(r2_limits, function(r) prune_counts(cfg, guided_path(cfg, "3.3"), regions, r2 = r, window_kb = 200))
+windows <- c(50, 200, 1000)  # <2>
+by_window <- sapply(windows, function(w) prune_counts(cfg, guided_path(cfg, "3.3"), regions, r2 = 0.2, window_kb = w))
+data.frame(r2 = r2_limits, kept = by_r2["kept", ], pruned = by_r2["pruned", ])
+data.frame(window_kb = windows, kept = by_window["kept", ], pruned = by_window["pruned", ])
+par(mfrow = c(1, 2))  # <3>
+plot_threshold_trials(data.frame(threshold = r2_limits, removed = by_r2["pruned", ], course_value = r2_limits == 0.2), "Variants pruned out", log_x = FALSE)
+plot_threshold_trials(data.frame(threshold = windows, removed = by_window["pruned", ], course_value = windows == 200), "Variants pruned out")
+# Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
+```
+
+1. Change the r2 limit, with a window of 200 kb.
+2. Change the window, with an r2 limit of 0.2.
+3. Plot the pruned variants. The course value is the large diamond.
+
+Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
+
+```sh
+bin/plink2 --pfile results/guided/s3-3_state --chr 1-22 --maf 0.05 --geno 0.02 --exclude bed0 results/guided/s3-4_high_ld.bed0 --indep-pairwise 200kb 0.5 --out results/trials/s3-4_trial --threads 2 --memory 2048
+```
+
+Count the lines of `results/trials/s3-4_trial.prune.in`: it is the number of variants kept.
+
+The expected result of the trials:
+
+Variants pruned out and kept when the r^2 limit changes (window 200 kb):
+
+| Setting | Variants removed | Variants remaining |
+| --- | --- | --- |
+| 0.1 | 76,459 | 48,602 |
+| **0.2 (course value)** | 56,261 | 68,800 |
+| 0.5 | 24,308 | 100,753 |
+
+Variants pruned out and kept when the window changes (r^2 limit 0.2):
+
+| Setting | Variants removed | Variants remaining |
+| --- | --- | --- |
+| 50 | 46,961 | 78,100 |
+| **200 (course value)** | 56,261 | 68,800 |
+| 1000 | 57,375 | 67,686 |
+
+:::
+
+This optional box is not part of the main path. No later step uses it.
+
+::: {.callout-tip title="Deep dive: what happens if the long-range LD regions stay in?" collapse="true"}
+
+**The idea.** A principal component should describe differences between people across the whole genome. In a region with a long stretch of strongly correlated variants, one pattern repeats over thousands of sites. A PC can then describe that one region instead of the ancestry of the people. This is why this step leaves such regions out before the PCA.
+
+**Where to see it.** You cannot see this effect yet, because the PCs are calculated in module 5. The optional deep dive "Can one region take over a PC?" in step 5.7 does the experiment on your own data. It calculates the PCs with and without the list of regions, and it plots the loadings along the genome. A loading tells how much a variant contributes to a PC.
+
+**Quick check.** Why do we leave the regions out before the PCA, and not only before the association scan?
+
+<details><summary>Show the answer</summary>
+
+The regions disturb the PCs, and the PCs are then used as covariates in the scan. The association scan itself still uses all the variants that pass quality control.
+
+</details>
+
+**Reference.** Price et al. 2008 ([doi:10.1016/j.ajhg.2008.06.005](https://doi.org/10.1016/j.ajhg.2008.06.005)) describe long-range LD that can confound genome scans in admixed populations. Privé et al. 2020 ([doi:10.1093/bioinformatics/btaa520](https://doi.org/10.1093/bioinformatics/btaa520)) report that some PCs capture LD structure and not population structure.
 
 :::
 
@@ -1553,13 +1802,33 @@ bin/plink2 --pfile results/guided/s3-3_state --remove results/guided/s3-5_remove
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The statistic F compares the homozygosity that we see in a sample with the homozygosity that we expect from the allele frequencies. A very low F means too many heterozygous calls, which can come from contamination. A very high F means too few, which can come from related parents or a different ancestry. The course removes samples with F more than 3 standard deviations (SD) below the mean. It only flags, and keeps, samples with F more than 3 SD above the mean. The trials change the number of SD from 2 to 4. They use the same F values.
+The trials change the number of standard deviations (SD) and use the same F values.
+
+**Chart: F cutoff (standard deviations).**
+
+**Why this simulation.** Samples with too many heterozygous calls may be contaminated. How many SD below the mean should the course remove?
+
+**How to read the chart.** Each point is one SD limit for the F statistic, which compares the homozygosity that we see in a sample with the one that we expect. A very low F means too many heterozygous calls. The vertical axis counts the samples removed, and the diamond marks the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **2**. Note the count.
+- Change it to **4**. The count is the same.
+
+**What you should see, and why.** The same group is removed at every limit from 2 to 4 SD, so it is clearly separate from the rest of the samples.
+
+**Why it matters for your GWAS.** [step 3.5](../lessons/module_03_sample_quality_control.Rmd#step-3-5) removes samples with too many heterozygous calls, a sign of contamination, which would add false genotypes.
+
+**Key idea:** A clear outlier group does not depend on the exact SD limit.
 
 ```{r}
 #| label: s3-5_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. The trials use the table of F values that the step wrote. No PLINK run is needed.
 multipliers <- c(2, 2.5, 3, 3.5, 4)
 trial <- het_counts(guided_table(paste0(guided_path(cfg, "3.5", "het"), ".het")), multipliers)
@@ -1570,14 +1839,13 @@ plot_threshold_trials(trial, "Samples removed", log_x = FALSE)
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
 
-
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
 ```sh
 bin/plink2 --pfile results/guided/s3-3_state --extract results/guided/s3-4_prune.prune.in --het --out results/trials/s3-5_trial --threads 2 --memory 2048
 ```
 
-This command writes the F table (`results/trials/s3-5_trial.het`). The limit itself is not a PLINK option: the course calculates it in R from the table. To repeat a trial in R, change the number 3 in the rule for `low` and `high` at the step.
+The command writes the F table (`results/trials/s3-5_trial.het`). The course calculates the limit in R from this table.
 
 The expected result of the trials:
 
@@ -1589,15 +1857,11 @@ The expected result of the trials:
 | 3.5 | 13 | 1,950 | 5 |
 | 4 | 13 | 1,950 | 0 |
 
-How to read the two numbers. "Removed" counts wells with an F value below the mean by more than the chosen number of SD. They have too many heterozygous calls, so the course takes them out of the data. At the course value of 3 SD, 13 wells are removed. "Flagged" counts wells with an F value above the mean by more than the chosen number of SD. They have too few heterozygous calls. The course keeps them in the data and only lists them for review. At the course value, 8 wells are flagged. Now the table. The same 13 wells are removed at every limit from 2 to 4 SD. This group is clearly separate from the rest. The number of flagged wells changes from 13 to 0, so it depends more on the rule than on the data. Flagged wells are kept, so this choice does not change the cohort.
-
-Expected plot. For `F cutoff (standard deviations)`, the horizontal axis shows the threshold and the vertical axis shows the number of samples removed. A red diamond marks the course value (3), where 13 samples are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
-
 :::
 
 ## Step 3.6 · Relatedness and duplicates {#step-3-6}
 
-We compare pairs of samples to find repeated measurements and close relatives. We apply the stated removal rules so that repeated or closely related people do not distort the later association analysis.
+We compare pairs of samples to find repeated measurements and close relatives. We apply the stated removal rules, and keep the person with the better call rate, so that repeated or closely related people do not distort the later association analysis.
 
 [Read step 3.6 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-6).
 
@@ -1609,6 +1873,12 @@ run_plink(cfg, c("--pfile", guided_path(cfg, "3.5"), "--extract", paste0(guided_
 kin <- guided_table(paste0(report, ".kin0"))  # <3>
 kin <- kin[order(-as.numeric(kin$KINSHIP)), ]
 metadata <- guided_metadata(cfg)  # <4>
+run_plink(cfg, c("--pfile", guided_path(cfg, "3.5"), "--missing", "sample-only", "--out", guided_path(cfg, "3.6", "missing")))
+sample_missing <- guided_table(paste0(guided_path(cfg, "3.6", "missing"), ".smiss"))
+lower_call_rate <- function(a, b) {
+  fa <- as.numeric(sample_missing$F_MISS[match(a, sample_missing$IID)]); fb <- as.numeric(sample_missing$F_MISS[match(b, sample_missing$IID)])
+  if (fa > fb) a else if (fb > fa) b else max(a, b)
+}
 remove <- character()
 for (i in seq_len(nrow(kin))) {  # <5>
   a <- kin$IID1[i]; b <- kin$IID2[i]; value <- as.numeric(kin$KINSHIP[i])
@@ -1619,9 +1889,9 @@ for (i in seq_len(nrow(kin))) {  # <5>
       ai <- match(a, metadata$IID); bi <- match(b, metadata$IID)  # <8>
       same <- identical(unname(unlist(metadata[ai, c("SEX", "Age", "Disease")])),
                         unname(unlist(metadata[bi, c("SEX", "Age", "Disease")])))
-      remove <- union(remove, if (same) max(a, b) else c(a, b))  # <9>
+      remove <- union(remove, if (same) lower_call_rate(a, b) else c(a, b))  # <9>
     }
-  } else if (value > 0.177 && !a %in% remove && !b %in% remove) remove <- union(remove, max(a, b))  # <10>
+  } else if (value > 0.177 && !a %in% remove && !b %in% remove) remove <- union(remove, lower_call_rate(a, b))  # <10>
 }
 remove_file <- guided_list(remove, guided_path(cfg, "3.6", "remove.txt"), TRUE)  # <11>
 run_plink(cfg, c("--pfile", guided_path(cfg, "3.5"), "--remove", remove_file, "--make-pgen", "--out", guided_path(cfg, "3.6")))  # <12>
@@ -1633,7 +1903,7 @@ guided_register(cfg, "3.6", "3.5", 1920, 296360, operations = ops)
 1. Choose the name for the report comparing pairs of samples.
 2. Compare pairs using the selected variants.
 3. Read the pairs and put the closest matches first.
-4. Read the sample details and start an empty removal list.
+4. Read the sample details, measure the missing data of every sample and start an empty removal list.
 5. Review each pair to decide which samples to remove.
 6. Treat the closest matches as repeated samples.
 7. Remove the labelled repeat when its name ends in _R2.
@@ -1655,7 +1925,16 @@ guided_register(cfg, "3.6", "3.5", 1920, 296360, operations = ops)
 | `--king-table-filter` | Writes only pairs whose kinship score is above 0.0442. The kinship score measures how closely two people are related. This value is an approximate boundary for third-degree relatives such as first cousins. |
 | `--out` | Sets the shared beginning of the output file names. |
 
-**Command 2: remove repeated or closely related samples**
+**Command 2: measure the missing data of every sample**
+
+| Option or modifier | What it does |
+| --- | --- |
+| `--pfile` | Reads the PGEN, PVAR and PSAM input files that share the given name prefix. |
+| `--missing` | Measures the share of missing genotype calls and writes a table with one row per sample. |
+| &nbsp;&nbsp;&rarr; `sample-only` | Writes only the sample table, not the variant table. |
+| `--out` | Sets the shared beginning of the output file names. |
+
+**Command 3: remove repeated or closely related samples**
 
 | Option or modifier | What it does |
 | --- | --- |
@@ -1679,6 +1958,7 @@ R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.e
 
 ```sh
 bin/plink2 --pfile results/guided/s3-5_state --extract results/guided/s3-4_prune.prune.in --make-king-table --king-table-filter 0.0442 --out results/guided/s3-6_king --threads 2 --memory 2048
+bin/plink2 --pfile results/guided/s3-5_state --missing sample-only --out results/guided/s3-6_missing --threads 2 --memory 2048
 bin/plink2 --pfile results/guided/s3-5_state --remove results/guided/s3-6_remove.txt --make-pgen --out results/guided/s3-6_state --threads 2 --memory 2048
 ```
 
@@ -1686,17 +1966,37 @@ bin/plink2 --pfile results/guided/s3-5_state --remove results/guided/s3-6_remove
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The kinship coefficient estimates how much DNA two samples share. The usual KING cutoffs are 0.354 for repeated samples and identical twins, 0.177 for first-degree relatives, 0.0884 for second-degree relatives and 0.0442 for third-degree relatives (Manichaikul et al. 2010, doi:10.1093/bioinformatics/btq559). This step does not use `--king-cutoff`. It writes the table of pairs with `--make-king-table` and `--king-table-filter 0.0442`, and a rule in R decides who to remove. The trials change the cutoff for relatives. Pairs above 0.354 are always treated as repeats.
+The usual KING cutoffs are 0.354 for repeated samples, 0.177 for first-degree relatives, 0.0884 for second-degree and 0.0442 for third-degree relatives (Manichaikul et al. 2010, [doi:10.1093/bioinformatics/btq559](https://doi.org/10.1093/bioinformatics/btq559)). The trials change the cutoff for relatives.
+
+**Chart: KING kinship cutoff.**
+
+**Why this simulation.** Related people break the assumption that samples are independent. Which kinship cutoff should we use?
+
+**How to read the chart.** Each point is one kinship cutoff for relatives. The vertical axis counts the samples removed, and the diamond is the course value. Pairs above 0.354 are always treated as repeats of one sample.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.0442**. Note the count.
+- Change it to **0.354**. Fewer samples are removed, because close relatives stay.
+
+**What you should see, and why.** In this simulated cohort no pair lies between 0.0442 and 0.177, so the first three cutoffs remove the same samples. Real cohorts have more distant relatives, so their counts would differ.
+
+**Why it matters for your GWAS.** [step 3.6](../lessons/module_03_sample_quality_control.Rmd#step-3-6) removes one sample of each related pair. Close relatives share alleles, and keeping them inflates the tests.
+
+**Key idea:** The cutoff decides which degree of relatedness the cohort accepts.
 
 ```{r}
 #| label: s3-6_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. The trials use the table of pairs that the step wrote. No PLINK run is needed.
 cutoffs <- c(0.0442, 0.0884, 0.177, 0.354)
 kin <- guided_table(paste0(guided_path(cfg, "3.6", "king"), ".kin0"))
-trial <- data.frame(threshold = cutoffs, removed = kinship_counts(kin, guided_metadata(cfg), cutoffs))
+trial <- data.frame(threshold = cutoffs, removed = kinship_counts(kin, guided_metadata(cfg), cutoffs, guided_table(paste0(guided_path(cfg, "3.6", "missing"), ".smiss"))))
 trial$course_value <- trial$threshold == 0.177
 trial
 # Plot the removed samples. The course value is the large diamond.
@@ -1704,14 +2004,13 @@ plot_threshold_trials(trial, "Samples removed")
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
 
-
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
 ```sh
 bin/plink2 --pfile results/guided/s3-5_state --extract results/guided/s3-4_prune.prune.in --king-cutoff 0.177 --out results/trials/s3-6_trial --threads 2 --memory 2048
 ```
 
-`--king-cutoff` removes one member of each pair above the cutoff with a greedy rule, and it writes two lists of sample IDs (`.king.cutoff.in.id` and `.king.cutoff.out.id`). Its count can differ a little from the course rule, which also treats repeats separately. To repeat the trial, change the number after `--king-cutoff`.
+`--king-cutoff` removes one member of each pair above the cutoff and writes two lists of sample IDs. Its count can differ a little from the course rule, which treats repeats separately.
 
 The expected result of the trials:
 
@@ -1721,10 +2020,6 @@ The expected result of the trials:
 | 0.0884 | 30 | 1,920 |
 | **0.177 (course value)** | 30 | 1,920 |
 | 0.354 | 20 | 1,930 |
-
-How to read it. The cutoffs 0.0442, 0.0884 and 0.177 give the same 30 removed samples. In this simulated cohort no extra pair lies between 0.0442 and 0.177. At 0.354 only repeated samples are removed (20), and the ten first-degree pairs stay in the data. Real cohorts usually have many more distant relatives, so the counts would then differ.
-
-Expected plot. For `KING kinship cutoff`, the horizontal axis shows the threshold and the vertical axis shows the number of samples removed. A red diamond marks the course value (0.177), where 30 samples are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
 
 :::
 
@@ -1911,13 +2206,33 @@ bin/plink2 --pfile results/guided/s3-8_state --geno 0.02 --make-pgen --out resul
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-At this step `--geno 0.02` removes variants with more than 2% missing calls in the samples that remain. A strict limit removes more variants, but each variant that stays has more complete data. A generous limit keeps more variants with more missing calls. Missing calls that depend on the disease status can create false associations, which is why a clear limit matters. Each trial starts from the cohort saved at 3.8 and changes the limit only.
+Each trial starts from the cohort saved at 3.8 and changes the limit only.
+
+**Chart: --geno.**
+
+**Why this simulation.** Variants with many missing calls give weak data. How strict should the variant filter be?
+
+**How to read the chart.** Each point is one `--geno` value: variants with more than that share of missing calls are removed. The vertical axis counts the variants removed, and the diamond is the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.2**. No variant is removed, because step 3.1 already removed the worst.
+- Change it to **0.01**. Many more variants are removed.
+
+**What you should see, and why.** Step 3.1 already removed the variants with the most missing calls, so looser limits remove nothing. Stricter limits remove variants with a little missing data.
+
+**Why it matters for your GWAS.** [step 4.1](../lessons/module_04_variant_quality_control.Rmd#step-4-1) cleans variants after the sample checks. Missing calls that depend on disease status can create false associations ([step 4.2](../lessons/module_04_variant_quality_control.Rmd#step-4-2)).
+
+**Key idea:** A variant filter trades the number of variants against the completeness of each.
 
 ```{r}
 #| label: s4-1_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. Each trial starts from the same input and changes one threshold only.
 thresholds <- c(0.01, 0.02, 0.05, 0.10, 0.20)
 trial <- threshold_counts(cfg, guided_path(cfg, "3.8"), "--geno", thresholds)
@@ -1927,7 +2242,6 @@ trial
 plot_threshold_trials(trial, "Variants removed")
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
-
 
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
@@ -1941,15 +2255,11 @@ The expected result of the trials:
 
 | Threshold | Variants removed | Variants remaining |
 | --- | --- | --- |
-| 0.01 | 1,053 | 295,307 |
+| 0.01 | 1,052 | 295,308 |
 | **0.02 (course value)** | 801 | 295,559 |
-| 0.05 | 561 | 295,799 |
+| 0.05 | 560 | 295,800 |
 | 0.1 | 0 | 296,360 |
 | 0.2 | 0 | 296,360 |
-
-How to read it. At 0.10 and 0.20 no variant is removed, because step 3.1 already removed the variants above 10% missing. From 0.05 to 0.01 the number of removed variants grows from 561 to 1,053. The course value of 0.02 removes 801.
-
-Expected plot. For `--geno`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. A red diamond marks the course value (0.02), where 801 variants are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
 
 :::
 
@@ -2015,6 +2325,67 @@ bin/plink2 --pfile results/guided/s4-1_state --exclude results/guided/s4-2_exclu
 
 :::
 
+::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
+
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
+
+Each trial applies a different cutoff to the same test results.
+
+**Chart: test-missing p-value cutoff.**
+
+**Why this simulation.** Variants whose missing calls depend on case or control status can give false associations. How strict should the cutoff be?
+
+**How to read the chart.** Each point is one p-value cutoff for the missingness test, which compares missing calls in cases and controls. The scale is logarithmic. Variants with p below the cutoff are removed. The vertical axis counts them, and the diamond marks the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **1e-03**. Note the count.
+- Change it to **1e-08**. Far fewer variants are removed.
+- Change it to **1e-05**. This is the course value.
+
+**What you should see, and why.** Looser cutoffs add only a few variants, so almost all flagged variants are found at every cutoff except the strictest. A very strict cutoff misses most of them.
+
+**Why it matters for your GWAS.** [step 4.2](../lessons/module_04_variant_quality_control.Rmd#step-4-2) removes variants whose missing calls depend on disease status. Otherwise a variant could look associated only because cases and controls were genotyped differently.
+
+**Key idea:** Variants with strongly status-dependent missing data are found at any reasonable cutoff.
+
+```{r}
+#| label: s4-2_thresholds
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. The trials use the table of tests that the step wrote. No PLINK run is needed.
+missing_table <- guided_table(paste0(guided_path(cfg, "4.2", "missing"), ".missing"))
+cutoffs <- c(1e-3, 1e-4, 1e-5, 1e-6, 1e-8)
+trial <- missing_test_counts(missing_table, cutoffs)
+trial$course_value <- trial$threshold == 1e-5
+trial
+# Plot the removed variants. The course value is the large diamond.
+plot_threshold_trials(trial, "Variants removed")
+# Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
+```
+
+Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
+
+```sh
+bin/plink2 --pfile results/guided/s4-1_state --test-missing --out results/trials/s4-2_trial --threads 2 --memory 2048
+```
+
+The cutoff is not a PLINK option. PLINK writes the table `results/trials/s4-2_trial.missing`, and the cutoff is applied to its column `P`. To repeat a trial, count the rows of the column `P` that are below another number.
+
+The expected result of the trials:
+
+| Setting | Variants removed | Variants remaining |
+| --- | --- | --- |
+| 1e-03 | 126 | 295,433 |
+| 1e-04 | 121 | 295,438 |
+| **1e-05 (course value)** | 120 | 295,439 |
+| 1e-06 | 106 | 295,453 |
+| 1e-08 | 3 | 295,556 |
+
+:::
+
 ## Step 4.3 · Allele frequency {#step-4-3}
 
 We keep variants whose less common DNA version appears in at least 1% of the chromosome copies. This removes variants with too little information for the main disease analysis.
@@ -2026,7 +2397,7 @@ We keep variants whose less common DNA version appears in at least 1% of the chr
 run_plink(cfg, c("--pfile", guided_path(cfg, "4.2"), "--maf", "0.01", "--make-pgen", "--out", guided_path(cfg, "4.3")))  # <1>
 # Course bookkeeping: records the counts for the next step. Do not change.
 ops <- guided_replay_lists(cfg, "4.3", "4.2")
-guided_register(cfg, "4.3", "4.2", 1844, 239019, operations = ops)
+guided_register(cfg, "4.3", "4.2", 1844, 239018, operations = ops)
 ```
 
 1. Remove variants whose less common DNA version occurs in fewer than 1% of copies.
@@ -2044,7 +2415,7 @@ Every command also uses `--threads 2` (PLINK runs at most two tasks at the same 
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-56,420 variants are removed because of their observed frequencies. 239,019 variants remain. The simulation did not plant a special list of rare artefacts (errors caused by the technology).
+56,421 variants are removed because of their observed frequencies. 239,018 variants remain. The simulation did not plant a special list of rare artefacts (errors caused by the technology).
 
 :::
 
@@ -2061,13 +2432,33 @@ bin/plink2 --pfile results/guided/s4-2_state --maf 0.01 --make-pgen --out result
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The minor allele frequency (MAF) is how often the less common version of a variant occurs. `--maf 0.01` removes variants with a MAF below 1%. A rare variant has few carriers, so its test has little power and gives unstable estimates. A higher limit removes more rare variants and keeps a cleaner set. A very high limit also removes real, common signals and shrinks the data a lot. Each trial starts from the cohort saved at 4.2 and changes the limit only.
+The minor allele frequency (MAF) is how often the less common version of a variant occurs. Each trial starts from the cohort saved at 4.2.
+
+**Chart: --maf.**
+
+**Why this simulation.** Rare variants have few carriers, so their tests are weak and unstable. How rare is too rare?
+
+**How to read the chart.** Each point is one `--maf` value: variants whose MAF is below it are removed. The vertical axis counts the variants removed, and the diamond is the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.001**. Fewer variants are removed.
+- Change it to **0.05**. More than half of the variants are removed.
+
+**What you should see, and why.** A higher limit removes many more variants, including common-enough ones. A very low limit keeps many variants with only a handful of carriers.
+
+**Why it matters for your GWAS.** [step 4.3](../lessons/module_04_variant_quality_control.Rmd#step-4-3) sets the lowest frequency that the association scan uses. A limit that is too high hides real signals, and one that is too low adds unstable tests.
+
+**Key idea:** The MAF limit trades power on rare variants against stable estimates.
 
 ```{r}
 #| label: s4-3_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. Each trial starts from the same input and changes one threshold only.
 thresholds <- c(0.001, 0.005, 0.01, 0.02, 0.05)
 trial <- threshold_counts(cfg, guided_path(cfg, "4.2"), "--maf", thresholds)
@@ -2078,28 +2469,23 @@ plot_threshold_trials(trial, "Variants removed")
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
 
-
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
 ```sh
 bin/plink2 --pfile results/guided/s4-2_state --maf 0.02 --make-just-pvar --out results/trials/s4-3_trial --threads 2 --memory 2048
 ```
 
-The log file `results/trials/s4-3_trial.log` states how many variants were removed. To repeat the trial, change the number after `--maf` and use a new `--out` name. PLINK 2 uses the founders to calculate the frequency when the sample table has family information. Our samples are all founders, so this makes no difference here.
+The log file `results/trials/s4-3_trial.log` states how many variants were removed. To repeat the trial, change the number after `--maf` and use a new `--out` name.
 
 The expected result of the trials:
 
 | Threshold | Variants removed | Variants remaining |
 | --- | --- | --- |
-| 0.001 | 33,951 | 261,488 |
-| 0.005 | 47,184 | 248,255 |
-| **0.01 (course value)** | 56,420 | 239,019 |
-| 0.02 | 89,204 | 206,235 |
-| 0.05 | 156,235 | 139,204 |
-
-How to read it. At 0.01 the course removes 56,420 variants. At 0.05 it would remove 156,235, which is more than half of the 295,439 variants that enter this step. Going from 0.01 to 0.001 keeps 22,469 more variants (the difference 56,420 minus 33,951). Many of them have only a handful of carriers.
-
-Expected plot. For `--maf`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. A red diamond marks the course value (0.01), where 56,420 variants are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
+| 0.001 | 33,941 | 261,498 |
+| 0.005 | 47,187 | 248,252 |
+| **0.01 (course value)** | 56,421 | 239,018 |
+| 0.02 | 89,210 | 206,229 |
+| 0.05 | 156,222 | 139,217 |
 
 :::
 
@@ -2161,7 +2547,7 @@ Every command also uses `--threads 2` (PLINK runs at most two tasks at the same 
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-167 variants are excluded, and 238,852 remain. The strong planted errors are not the only failures. Eight unplanted variants and seven altered duplicate copies also fail. Some mild errors still pass. rs4988235, rs12913832 and rs1426654 leave here. They cannot be used as surviving markers in module 5.
+166 variants are excluded, and 238,852 remain. The strong planted errors are not the only failures. Eight unplanted variants and seven altered duplicate copies also fail. Some mild errors still pass. rs4988235, rs12913832 and rs1426654 leave here. They cannot be used as surviving markers in module 5.
 
 :::
 
@@ -2179,13 +2565,33 @@ bin/plink2 --pfile results/guided/s4-3_state --exclude results/guided/s4-4_exclu
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The Hardy-Weinberg test gives a p-value for each variant in the controls. A smaller cutoff removes fewer variants. A larger cutoff removes more variants, including some that are only unusual. The course does not use one fixed cutoff. It uses the rule 10^(-6 - 0.001 * max(0, n_control - 1000)), where n_control is the number of controls tested at that variant. With 1,000 controls or fewer, the cutoff is 0.000001. Here there are 920 controls, so the course rule is the same as the fixed cutoff 1e-6. The trials below compare fixed cutoffs and the course rule.
+The Hardy-Weinberg test compares the genotype counts of a variant in controls with the counts expected from its allele frequency.
+
+**Chart: HWE p-value cutoff.**
+
+**Why this simulation.** Genotyping errors often break Hardy-Weinberg equilibrium. Which cutoff should remove them?
+
+**How to read the chart.** Each point is one fixed p-value cutoff, on a log scale. The dashed line is the course rule, which here equals the cutoff 1e-06. The vertical axis counts the variants removed.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **1e-03**. Many more variants are removed.
+- Change it to **1e-10**. The count falls only a little more.
+
+**What you should see, and why.** The count falls slowly after 1e-06, so the variants that fail even at 1e-10 are the clearest departures. Variants removed only at loose cutoffs may be sound.
+
+**Why it matters for your GWAS.** [step 4.4](../lessons/module_04_variant_quality_control.Rmd#step-4-4) removes variants whose genotype counts look like errors. It tests controls only, so a true disease variant is not removed for its disease effect.
+
+**Key idea:** Strong departures are errors at any cutoff, and loose cutoffs also remove sound variants.
 
 ```{r}
 #| label: s4-4_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. The trials use the table of tests that the step wrote. No PLINK run is needed.
 cutoffs <- c(1e-3, 1e-4, 1e-6, 1e-8, 1e-10)
 trial <- hwe_counts(guided_table(paste0(guided_path(cfg, "4.4", "hardy"), ".hardy")), cutoffs)
@@ -2197,29 +2603,24 @@ plot_threshold_trials(trial, "Variants removed")
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
 
-
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
 ```sh
 bin/plink2 --pfile results/guided/s4-3_state --keep results/guided/s4-4_controls.txt --chr 1-22 --hwe 1e-6 midp --make-just-pvar --out results/trials/s4-4_trial --threads 2 --memory 2048
 ```
 
-The course does not use `--hwe`. It filters the table from `--hardy midp` in R, because its cutoff depends on the number of controls. The terminal command above uses a fixed cutoff. PLINK 2 can stop with an error when a cutoff is very strict for the sample size, unless you add a value `k` or the modifier `keep-fewhet` (read the `--hwe` entry of the PLINK 2 manual). PLINK 2 tests only founders by default.
+The course does not use `--hwe`: it filters the table from `--hardy midp` in R, because its cutoff depends on the number of controls. The command above uses a fixed cutoff.
 
 The expected result of the trials:
 
 | HWE p-value cutoff | Variants removed | Variants remaining |
 | --- | --- | --- |
-| 1e-3 | 700 | 238,319 |
-| 1e-4 | 273 | 238,746 |
-| 1e-6 | 167 | 238,852 |
-| 1e-8 | 150 | 238,869 |
-| 1e-10 | 127 | 238,892 |
-| **course rule (course value)** | 167 | 238,852 |
-
-How to read it. At 1e-3 the number removed is 700, and at 1e-4 it is 273. At 1e-6 it is 167, and at 1e-10 it is 127. The number falls slowly after 1e-6. The variants that fail even at 1e-10 show the strongest departures. The variants removed only at the looser cutoffs are less clear, and some of them may be sound.
-
-Expected plot. For `HWE p-value cutoff`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. A red diamond marks the course value (course rule), where 167 variants are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
+| 1e-3 | 701 | 238,317 |
+| 1e-4 | 274 | 238,744 |
+| 1e-6 | 166 | 238,852 |
+| 1e-8 | 149 | 238,869 |
+| 1e-10 | 124 | 238,894 |
+| **course rule (course value)** | 166 | 238,852 |
 
 :::
 
@@ -2415,9 +2816,216 @@ No PLINK equivalent
 
 :::
 
+These optional boxes are not part of the main path. No later step uses them. They write no file in your results folder. They are four deep dives on principal components: what a component is, why genetic data form clusters, where mixed people lie, and genes and geography.
+
+::: {.callout-tip title="Deep dive: what is a principal component?" collapse="true"}
+
+**Why we use simulations.** The examples in this course use simulated data. In simulated data we know the truth: which populations exist, where each person comes from and which effects are real. So we can check whether a method finds the truth, and see when it fails. In real data we never know the truth for sure.
+
+**Why this simulation.** A principal component (PC) is a direction. This example shows how PCA finds it for two measurements.
+
+**How to read the chart.** Each dot is a person, with height across and arm span up, each minus the average. The thick line is a direction that you choose. Grey lines drop each dot onto it. The table gives the variance of the dropped dots, their spread along the line.
+
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change **Angle of the line (degrees)** to **0**. The line ignores arm span and holds little of the spread.
+- Change it to **45**. The line follows the long direction of the cloud. The share is large.
+- Change it to **135**. The line cuts across the cloud. The share is small.
+
+**What you should see, and why.** Height and arm span rise together, so the cloud is long in one direction. The variance is largest there. That direction is PC1, and the table gives its angle. PC2 is at a right angle to it. With genotypes, each variant is one measurement, and a person's number along a direction is the score.
+
+**Why it matters for your GWAS.** [Step 5.4](../lessons/module_05_population_structure.Rmd#step-5-4) turns thousands of variants into a few scores per person. [Step 6.2](../lessons/module_06_association.Rmd#step-6-2) uses the scores as [covariates](#glossary-covariate).
+
+**Key idea:** A PC is the direction of largest spread, and the data choose it.
+
+**R code.** Change `angle` at the top of the chunk and run it again.
+
+```{r}
+#| label: s5-1_dd_rotation
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Nothing here changes your results folder.
+source("R/pca_examples.R")
+# Change this angle (in degrees) and run the chunk again.
+angle <- 20
+data <- demo_rotation_data()
+angles <- c(angle, 0, 45, 90, 135)
+frames <- lapply(angles, function(a) demo_rotation_frame(data, a))
+# Title of each panel: the angle and the share of the total variance on the line.
+titles <- sprintf("%d degrees: %.0f%%", angles, 100 * vapply(frames, function(f) f$stats$share, numeric(1)))
+demo_plot_panels(frames, titles, "People", "Height (cm, centred)", "Arm span (cm, centred)", equal = TRUE)
+# The angle of PC1, found by PCA.
+demo_rotation_pc1_angle(data)
+```
+
+**Quick check.** Can a turned line ever hold more variance than PC1?
+
+<details><summary>Show the answer</summary>
+
+No. PC1 is defined as the direction with the largest variance. Every other direction holds the same or less.
+
+</details>
+
+**Reference.** Jolliffe IT, Cadima J. 2016. Principal component analysis: a review and recent developments. Philosophical Transactions of the Royal Society A 374:20150202. [doi:10.1098/rsta.2015.0202](https://doi.org/10.1098/rsta.2015.0202).
+
+:::
+
+::: {.callout-tip title="Deep dive: why genetic data form clusters" collapse="true"}
+
+**Why this simulation.** Two populations do not always form two clusters. When does PCA show them?
+
+**How to read the chart.** Each dot is a person: circles are population A, triangles are population B. Fst is how different their allele frequencies are (0 means identical). The table gives the separation of A and B on PC1: above 3 is a clear gap. The mark on the Fst setting is the threshold of Patterson et al. 2006: 1 divided by the square root of the people times the variants.
+
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change **Fst** to **0.001** and **Number of variants** to **1000**. The groups mix.
+- Change **Number of variants** to **100000**. The mark falls below your Fst, and the groups separate.
+- Change **Fst** to **0**. They mix again.
+
+**What you should see, and why.** Each variant differs a little between the populations, and PCA adds these differences up. The groups separate when the Fst is above the mark. More people or variants lower the mark. Near it, the result varies.
+
+**Why it matters for your GWAS.** In [step 5.5](../lessons/module_05_population_structure.Rmd#step-5-5) you look for clusters. One cloud does not prove one ancestry: there may be too little data.
+
+**Key idea:** PCA shows two populations apart only when the Fst, the people and the variants are large enough together.
+
+**R code.** Change `fst` and run the chunk again.
+
+```{r}
+#| label: s5-1_dd_fst
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. This takes about ten seconds.
+source("R/pca_examples.R")
+# Change this value (0, 0.0005, 0.001, 0.005, 0.01 or 0.05) and run the chunk again.
+fst <- 0.005
+snps <- c(1000, 10000, 100000)
+frames <- demo_fst_frames(fst, snps, seed = 1)
+demo_plot_panels(frames, paste(format(snps, big.mark = ","), "variants"), c("Population A", "Population B"))
+# Separation of A and B on PC1: 0 means no separation, and a value above 3 is a clear gap.
+round(vapply(frames, function(f) f$stats$separation, numeric(1)), 2)
+# The Fst at the phase change for each number of variants: 1 divided by the square root of (people times variants).
+signif(vapply(frames, function(f) f$stats$threshold, numeric(1)), 2)
+```
+
+**Quick check.** A study has few variants. PCA shows one cloud for two closely related populations. Does this prove that the populations are the same?
+
+<details><summary>Show the answer</summary>
+
+No. With this amount of data, a small difference cannot be seen. More people or more variants could show two clusters.
+
+</details>
+
+**Reference.** Patterson N, Price AL, Reich D. 2006. Population structure and eigenanalysis. PLoS Genetics 2:e190. [doi:10.1371/journal.pgen.0020190](https://doi.org/10.1371/journal.pgen.0020190).
+
+:::
+
+::: {.callout-tip title="Deep dive: where do mixed people lie?" collapse="true"}
+
+**Why this simulation.** Some people have ancestors from two populations. This example shows where PCA puts them.
+
+**How to read the chart.** Circles are population A, triangles B and squares C. Diamonds are 40 mixed people from A and B. The table gives their mean position on the line from A (0) to B (1), and the position expected from their ancestry.
+
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change **Share of ancestry from A in the mixed people** to **0.5**. The diamonds lie half-way between A and B.
+- Change it to **0.9**. They move towards A.
+- Change it to **0.1**. They move towards B.
+
+**What you should see, and why.** The allele frequencies of a mixed person are a blend of A and B. PCA uses allele counts, so the person lies between the two sources. Population C is not in the mix, so it lies elsewhere.
+
+**Why it matters for your GWAS.** In [step 5.6](../lessons/module_05_population_structure.Rmd#step-5-6) you keep people close to the European group. A mixed person lies between groups, and the distance shows how far from Europeans.
+
+**Key idea:** A mixed person lies between the source populations, in proportion to the mix.
+
+**R code.** Change `shares` and run the chunk again.
+
+```{r}
+#| label: s5-1_dd_admixture
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Each frame takes a few seconds.
+source("R/pca_examples.R")
+# Change these shares of ancestry from A in the mixed people and run the chunk again.
+shares <- c(0.1, 0.25, 0.5, 0.75, 0.9)
+frames <- lapply(shares, function(s) demo_admixture_frame(s, seed = 1))
+demo_plot_panels(frames, paste("Share from A:", shares), c("A", "B", "C", "Mixed A and B"))
+```
+
+**Quick check.** A person lies half-way between A and B on the plot. Give one reason, other than admixture, that could place a person there.
+
+<details><summary>Show the answer</summary>
+
+A person from a third population that is genetically between A and B, but was not sampled, can lie there too. A technical problem with the genotypes can also move a person. A position alone does not show the ancestry.
+
+</details>
+
+:::
+
+::: {.callout-tip title="Deep dive: genes and geography" collapse="true"}
+
+Novembre et al. 2008 ([doi:10.1038/nature07331](https://doi.org/10.1038/nature07331)) found that PC1 and PC2 of 1,387 Europeans look like a map of Europe, once the axes are turned by 16 degrees. They warn that the axes depend on how samples are spread. Novembre and Stephens 2008 ([doi:10.1038/ng.139](https://doi.org/10.1038/ng.139)) show that smooth gradients give wave-like patterns that need not show migrations. This example is our own.
+
+**Why this simulation.** Do genes mirror geography? When does PCA draw a map of populations?
+
+**How to read the chart.** Labels A1 to F6 are the mean positions of 36 populations on a 6 by 6 grid. Lines join neighbours, and small dots are people. The table gives the mean position error in grid steps. Raw PCA has no north, so the turned view uses Procrustes analysis to turn, flip and scale the plot onto the true grid.
+
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change **View** to **Turned onto the true grid (Procrustes)** and **Migration rate between neighbours** to **0.25**. The grid is recovered.
+- Change **Migration rate between neighbours** to **0.8**. The grid blurs. Change it to **0.01**. The populations become islands.
+- Change **Migration rate between neighbours** to **0.25** and **Sampling** to **Corner: many people in A1, B1, A2 and B2**. The sampled corner takes more room.
+
+**What you should see, and why.** With moderate migration, nearby populations share ancestry and lie close, so the grid appears. With very high migration all populations are alike. With very low migration each is an island. PCA has no north, so we turn the plot ourselves. Who is sampled changes the shape.
+
+**Why it matters for your GWAS.** In [step 5.5](../lessons/module_05_population_structure.Rmd#step-5-5) a gradient in your cohort can look like clusters or a map. The PCs used as covariates in [step 5.7](../lessons/module_05_population_structure.Rmd#step-5-7) capture such gradients. Do not read plot shapes as migration history.
+
+**Key idea:** PCA can draw a map of populations, but only when migration and sampling allow it, and we choose its direction.
+
+**R code.** Change `migration` and run the chunk again.
+
+```{r}
+#| label: s5-1_dd_grid
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Nothing here changes your results folder.
+source("R/pca_examples.R")
+# Change this migration rate (try 0.8, 0.25, 0.1 or 0.01) and run the chunk again.
+migration <- 0.25
+uniform <- demo_stepping_stone(migration, "uniform")
+corner <- demo_stepping_stone(migration, "corner")
+frames <- list(demo_stepping_frame(uniform, turned = FALSE), demo_stepping_frame(uniform, turned = TRUE),
+               demo_stepping_frame(corner, turned = TRUE))
+demo_plot_panels(frames, c("Raw PCA, uniform sampling", "Turned onto the grid, uniform sampling", "Turned onto the grid, corner sampling"),
+                 equal = TRUE, xlab = "East-west (grid steps)", ylab = "North-south (grid steps)")
+# Mean error of the population positions, in grid steps: raw, turned, turned with corner sampling.
+round(c(uniform$error_raw, uniform$error_turned, corner$error_turned), 2)
+```
+
+**Quick check.** Can we say that PC1 points north?
+
+<details><summary>Show the answer</summary>
+
+No. PCA chooses its axes by variance, not by geography. The sign and the angle depend on the sample. We turned the plot ourselves, using the true grid.
+
+</details>
+
+:::
+
 ## Step 5.2 · Prepare variants for reference PCA {#step-5-2}
 
-We find and save the 48,614 sites present in both the cleaned study and the reference. We need the same sites to compare genetic patterns in the two groups.
+We find and save the 48,615 sites present in both the cleaned study and the reference. We need the same sites to compare genetic patterns in the two groups.
 
 [Read step 5.2 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-5/step-5-2).
 
@@ -2428,7 +3036,7 @@ study_sites <- guided_table(paste0(guided_path(cfg, "4.6"), ".pvar"))
 reference_sites <- guided_table(paste0(reference, ".pvar"))
 common <- sort(intersect(study_sites$ID, reference_sites$ID))  # <2>
 guided_list(common, guided_path(cfg, "5.2", "common.txt"))  # <3>
-stopifnot(length(common) == 48614L)
+stopifnot(length(common) == 48615L)
 cat(length(common), "shared autosomal sites kept\n")
 # Course bookkeeping: records the counts for the next step. Do not change.
 guided_artifact_checkpoint(cfg, "5.2", guided_path(cfg, "5.2", "common.txt"), parent = "4.6")
@@ -2444,7 +3052,7 @@ No PLINK options are used in this step.
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-48,614 shared sites are kept for the reference PCA and the projection.
+48,615 shared sites are kept for the reference PCA and the projection.
 
 :::
 
@@ -2483,7 +3091,7 @@ No PLINK options are used in this step.
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-All 48,614 shared IDs agree on chromosome, GRCh38 position and allele pair. This checks that the two supplied files are compatible. It is not an independent check against a reference genome sequence file (a FASTA file).
+All 48,615 shared IDs agree on chromosome, GRCh38 position and allele pair. This checks that the two supplied files are compatible. It is not an independent check against a reference genome sequence file (a FASTA file).
 
 :::
 
@@ -2531,7 +3139,7 @@ guided_artifact_checkpoint(cfg, "5.4", c(paste0(fit, c(".afreq", ".eigenvec", ".
 | Option or modifier | What it does |
 | --- | --- |
 | `--pfile` | Reads the reference genotype files pca_reference/ref1000g_grch38.pgen, .pvar and .psam from the course data folder. |
-| `--extract` | Uses only the 48,614 shared sites listed in s5-2_common.txt. |
+| `--extract` | Uses only the 48,615 shared sites listed in s5-2_common.txt. |
 | `--freq` | Saves how common each allele is in the reference to s5-4_reference.afreq. |
 | `--pca` | Calculates ten principal components, each a number per person summarising one pattern of genetic variation. |
 | &nbsp;&nbsp;&rarr; `allele-wts` | Saves how much each allele contributes to each component in s5-4_reference.eigenvec.allele. |
@@ -2542,7 +3150,7 @@ guided_artifact_checkpoint(cfg, "5.4", c(paste0(fit, c(".afreq", ".eigenvec", ".
 | Option or modifier | What it does |
 | --- | --- |
 | `--pfile` | Reads the reference genotype files pca_reference/ref1000g_grch38.pgen, .pvar and .psam from the course data folder. |
-| `--extract` | Uses only the 48,614 shared sites listed in s5-2_common.txt. |
+| `--extract` | Uses only the 48,615 shared sites listed in s5-2_common.txt. |
 | `--read-freq` | Reads the reference allele frequencies from s5-4_reference.afreq so both groups use the same scale. |
 | `--score` | Uses s5-4_reference.eigenvec.allele to calculate reference scores, matching variant names in column 2 and counted alleles in column 5. |
 | &nbsp;&nbsp;&rarr; `header-read` | Reads the first row of the allele weight file as column names. |
@@ -2556,7 +3164,7 @@ guided_artifact_checkpoint(cfg, "5.4", c(paste0(fit, c(".afreq", ".eigenvec", ".
 | Option or modifier | What it does |
 | --- | --- |
 | `--pfile` | Reads the cleaned study genotype files s4-6_state.pgen, .pvar and .psam from the results folder. |
-| `--extract` | Uses only the 48,614 shared sites listed in s5-2_common.txt. |
+| `--extract` | Uses only the 48,615 shared sites listed in s5-2_common.txt. |
 | `--read-freq` | Reads the reference allele frequencies from s5-4_reference.afreq so both groups use the same scale. |
 | `--score` | Uses s5-4_reference.eigenvec.allele to calculate study scores, matching variant names in column 2 and counted alleles in column 5. |
 | &nbsp;&nbsp;&rarr; `header-read` | Reads the first row of the allele weight file as column names. |
@@ -2583,6 +3191,59 @@ bin/plink2 --pfile data/course/pca_reference/ref1000g_grch38 --extract results/g
 bin/plink2 --pfile data/course/pca_reference/ref1000g_grch38 --extract results/guided/s5-2_common.txt --read-freq results/guided/s5-4_reference.afreq --score results/guided/s5-4_reference.eigenvec.allele 2 5 header-read no-mean-imputation variance-standardize --score-col-nums 6-15 --out results/guided/s5-4_ref_scores --threads 2 --memory 2048
 bin/plink2 --pfile results/guided/s4-6_state --extract results/guided/s5-2_common.txt --read-freq results/guided/s5-4_reference.afreq --score results/guided/s5-4_reference.eigenvec.allele 2 5 header-read no-mean-imputation variance-standardize --score-col-nums 6-15 --out results/guided/s5-4_study_scores --threads 2 --memory 2048
 ```
+
+:::
+
+This optional box is not part of the main path. No later step uses it. It writes no file in your results folder. These examples use simulated data, so the true answer is known. The first box of [step 5.1](../lessons/module_05_population_structure.Rmd#step-5-1) explains why.
+
+::: {.callout-tip title="Deep dive: what does projecting mean, and why do projected people shrink?" collapse="true"}
+
+**Why this simulation.** In step 5.4 study people are placed on axes made from a reference. This example asks whether the placement keeps the distances.
+
+**How to read the chart.** Circles and triangles are reference people (populations A and B). Squares and diamonds are study people. The study does not make the axes. The table gives the gap between the study groups on PC1 divided by the gap in the reference: 1 means no shrinkage, which is the pull of study people towards the centre.
+
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change **Reference people in each population** to **10** and **Fst** to **0.01**. The study dots huddle near the centre.
+- Change **Reference people in each population** to **400**. The study dots spread out to match the reference.
+- Change **Fst** to **0.002**. The study dots move towards the centre again.
+
+**What you should see, and why.** The axes are fitted to the reference people, noise included. Study people are not fitted, so they lie nearer the centre. A larger reference has less noise to fit, and more different populations give a stronger signal.
+
+**Why it matters for your GWAS.** [Step 5.4](../lessons/module_05_population_structure.Rmd#step-5-4) projects your study on 1000 Genomes axes. [Step 5.6](../lessons/module_05_population_structure.Rmd#step-5-6) uses the first four PCs to find outliers. Privé et al. 2020 report that shrinkage is large only from PC5 on.
+
+**Key idea:** Projected people are pulled towards the centre, more so when the reference is small.
+
+**R code.** Change `n_ref` and run the chunk again.
+
+```{r}
+#| label: s5-4_dd_projection
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Nothing here changes your results folder. This takes about ten seconds.
+source("R/pca_examples.R")
+# Change this number of reference people in each population (try 10, 25, 100 or 400).
+n_ref <- 25
+sizes <- c(n_ref, 10, 100, 400)
+frames <- lapply(sizes, function(n) demo_projection_frame(n, fst = 0.01))
+demo_plot_panels(frames, paste(sizes, "reference people per population"),
+                 c("Reference, A", "Reference, B", "Study, A", "Study, B"))
+# Shrinkage: the gap between the study groups divided by the gap between the reference groups. 1 means none.
+round(vapply(frames, function(f) f$stats$ratio, numeric(1)), 2)
+```
+
+**Quick check.** Why can the reference people not show shrinkage themselves?
+
+<details><summary>Show the answer</summary>
+
+The axes were fitted to them, noise included. Their positions are the fitted values. New people are not fitted, so they lack this advantage.
+
+</details>
+
+**Reference.** Privé et al. 2020 ([doi:10.1093/bioinformatics/btaa520](https://doi.org/10.1093/bioinformatics/btaa520)) report a shrinkage bias of projected PCs, and they show how to obtain unbiased projections with the R package bigsnpr.
 
 :::
 
@@ -2637,6 +3298,200 @@ A labelled plot of the reference with the projected study. Most study samples fa
 ::: {.callout-note title="PLINK terminal equivalent"}
 
 No PLINK equivalent
+
+:::
+
+These optional boxes are not part of the main path. No later step uses them. They write only files that start with `s5-5_dd_`. The examples use simulated data, so the true answer is known. The first box of [step 5.1](../lessons/module_05_population_structure.Rmd#step-5-1) explains why. They are four deep dives: what a PCA plot is not, a real example with European populations, the colour model, and a debate about what a PCA plot tells us.
+
+::: {.callout-tip title="Deep dive: what a PCA plot is not" collapse="true"}
+
+**Why this simulation.** Are PCA axes a property of populations, or of the sample? Here the sample changes and the populations do not.
+
+**How to read the chart.** Circles are population A, triangles B, 200 people in all. The centre is the mean of the sample. The table gives the first eigenvalue (the variance along PC1) and the mean PC1 score of each population.
+
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change **Share of the sample from B** to **0.5**. The two populations lie on opposite sides of the centre.
+- Change it to **0.9**. The small group A lies far from the centre, and B lies near it.
+- Change it to **0.1**. The positions swap.
+
+**What you should see, and why.** The larger population lies near the centre, because the centre is the sample mean. The first eigenvalue is largest when the sizes are equal. The populations did not change. Only the sample did.
+
+**Why it matters for your GWAS.** The PCs of [step 5.7](../lessons/module_05_population_structure.Rmd#step-5-7) summarise your final cohort. If you add or remove many people, they change, so the course fixes the cohort first.
+
+**Key idea:** A PCA plot describes the sample you give it, so the axes change when the sample changes.
+
+**R code.** Change `share_b` and run the chunk again.
+
+```{r}
+#| label: s5-5_dd_composition
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Nothing here changes your results folder. This takes about ten seconds.
+source("R/pca_examples.R")
+# Change this share of the sample that comes from population B (the other panels use fixed shares).
+share_b <- 0.1
+shares <- c(share_b, 0.25, 0.5, 0.75, 0.9)
+frames <- lapply(shares, function(s) demo_composition_frame(s, seed = 4000))
+demo_plot_panels(frames, paste0(shares * 100, "% from B"), c("Population A", "Population B"))
+# First eigenvalue and mean PC1 score of each population, for each share.
+round(t(vapply(frames, function(f) unlist(f$stats[c("eigenvalue", "mean_a", "mean_b")]), numeric(3))), 3)
+```
+
+**Quick check.** A study doubles the number of people from one population. Does PC1 describe the same difference as before?
+
+<details><summary>Show the answer</summary>
+
+The difference between the populations is the same, but the axes, the eigenvalues and the distances on the plot change. A plot is a summary of one sample. It is not a measurement of the populations.
+
+</details>
+
+**What a cluster is.** A cluster is a summary of allele frequencies, not a sharp biological category. We say genetic ancestry or ancestry group, not race or ethnicity.
+
+**Reference.** McVean G. 2009. A genealogical interpretation of principal components analysis. PLoS Genetics 5:e1000686. [doi:10.1371/journal.pgen.1000686](https://doi.org/10.1371/journal.pgen.1000686).
+
+:::
+
+::: {.callout-tip title="Deep dive: a real example with European populations" collapse="true"}
+
+**The idea.** The examples above use simulated data. The reference of step 5.4 holds real people from the 1000 Genomes project. Some of them come from European populations: GBR (British), CEU (Utah residents with northern and western European ancestry), FIN (Finnish), IBS (Iberian) and TSI (Tuscan). The code keeps these people and calculates new PCs with only them. It uses the shared sites of step 5.2 and common variants. The table printed by the first line shows which of the five populations your reference holds. The step writes only files that start with `s5-5_dd_eur`.
+
+```{r}
+#| label: s5-5_dd_eur
+#| eval: false
+# Optional. This takes about ten seconds. It writes only files that start with s5-5_dd_eur.
+source("R/pca_examples.R")
+reference <- file.path(cfg$data_dir, "pca_reference", "ref1000g_grch38")
+psam <- read.delim(paste0(reference, ".psam"), check.names = FALSE)
+wanted <- c("GBR", "CEU", "FIN", "IBS", "TSI")  # <1>
+people <- psam[psam$Population %in% wanted, c("#IID", "Population")]
+table(people$Population)
+keep <- guided_path(cfg, "5.5", "dd_eur_keep.txt")
+write.table(data.frame(IID = people[["#IID"]]), keep, quote = FALSE, row.names = FALSE, sep = "\t")
+fit <- guided_path(cfg, "5.5", "dd_eur")  # <2>
+run_plink(cfg, c("--pfile", reference, "--extract", guided_path(cfg, "5.2", "common.txt"), "--keep", keep,
+                 "--maf", "0.05", "--freq", "--pca", "4", "--out", fit), quiet = TRUE)
+pcs <- read.delim(paste0(fit, ".eigenvec"), check.names = FALSE)  # <3>
+names(pcs)[1] <- "IID"
+pcs$Population <- people$Population[match(pcs$IID, people[["#IID"]])]
+present <- intersect(wanted, unique(pcs$Population))
+g <- match(pcs$Population, present)
+plot(pcs$PC1, pcs$PC2, pch = demo_marks$shapes[g], col = demo_marks$colours[g], xlab = "PC1", ylab = "PC2",
+     main = "European populations of the 1000 Genomes reference")
+legend("topright", legend = present, pch = demo_marks$shapes[seq_along(present)], col = demo_marks$colours[seq_along(present)], bty = "n")
+aggregate(cbind(PC1, PC2) ~ Population, pcs, mean)  # <4>
+```
+
+1. Keep the people of the European populations that the reference holds.
+2. Calculate four PCs with only these people. PLINK needs common variants for this (--maf 0.05).
+3. Plot PC1 against PC2. Each population has its own shape and colour.
+4. The mean position of each population.
+
+
+**What to observe.** Some populations overlap, and others lie apart. The positions follow the geography of the populations in a loose way, as in the study of Novembre et al. 2008 ([doi:10.1038/nature07331](https://doi.org/10.1038/nature07331)). The sign and the angle of the axes still depend on this sample. These PCs were calculated from European people only, so they are different from the PCs of step 5.4, which come from all the populations of the reference.
+
+**Quick check.** Why do the PCs of this plot differ from the PCs of step 5.4?
+
+<details><summary>Show the answer</summary>
+
+The PCs summarise the people who are in the sample. This sample holds only European people, so the PCs describe the differences among them. The sample of step 5.4 also holds people from other regions of the world, and the largest differences there are between regions.
+
+</details>
+
+:::
+
+::: {.callout-tip title="Debate: the colour model" collapse="true"}
+
+In 2022 Elhaik argued that PCA results can be artefacts of the data and can be manipulated ([doi:10.1038/s41598-022-14395-4](https://doi.org/10.1038/s41598-022-14395-4)). This box uses the idea of its colour model. The code is our own, and we reproduce no figure.
+
+**Why this simulation.** Can the same data give different PCA pictures? Four colours stand for four populations.
+
+**How to read the chart.** A person is three numbers, like three variants: Red (1,0,0), Green (0,1,0), Blue (0,0,1), Black (0,0,0), with a little noise. There are always 50 black people. Each dot is the mean position of a colour. The tables give true distances, distances over all three PCs and distances in the PC1-PC2 plane.
+
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change **Red people** to **50**, **Green people** to **50** and **Blue people** to **50**. Black is equally far from the three colours.
+- Change **Red people** to **25**. Black comes closer to Red.
+- Change it to **100**. Black moves away from Red.
+
+**What you should see, and why.** PCA rotates the data, so distances over all three PCs stay true. The plot keeps two PCs, so it distorts them, and the distortion depends on how many people each colour has. A colour with many people pushes Black away (Elhaik 2022).
+
+**Why it matters for your GWAS.** Plots in [step 5.5](../lessons/module_05_population_structure.Rmd#step-5-5) show two PCs out of many, so their distances are not true genetic distances. Use them to find outliers ([step 5.6](../lessons/module_05_population_structure.Rmd#step-5-6)), not to measure relatedness.
+
+**Key idea:** Keeping only two PCs distorts distances, and how much depends on who is in the sample.
+
+**R code.** Change `n_red` and run the chunk again.
+
+```{r}
+#| label: s5-5_dd_colours
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Nothing here changes your results folder.
+source("R/pca_examples.R")
+# Change this number of red people and run the chunk again (the other colours have 50 people each).
+n_red <- 25
+sizes <- c(n_red, 50, 100)
+frames <- lapply(sizes, function(n) demo_colour_frame(n, 50, 50))
+demo_plot_panels(frames, paste(sizes, "red people"), c("Red", "Green", "Blue", "Black"))
+# Distance from Black to each colour: true, over all three PCs, and in the PC1-PC2 plane.
+distances <- function(f) unlist(f$stats[c("true_red_black", "true_green_black", "true_blue_black",
+                                          "all_red_black", "all_green_black", "all_blue_black",
+                                          "plane_red_black", "plane_green_black", "plane_blue_black")])
+result <- t(vapply(frames, distances, numeric(9)))
+rownames(result) <- paste(sizes, "red people")
+round(result, 2)
+```
+
+
+:::
+
+::: {.callout-tip title="Debate: what does a PCA plot tell us?" collapse="true"}
+
+**Why a debate.** How to read PCA plots of human genetic data is debated. This box separates what the colour model shows from the wider claims of the article.
+
+- **What the model shows.** The plot depends on the sample. This is not new: Novembre et al. 2008, McVean 2009 and Novembre and Stephens 2008 all discuss how PCA patterns depend on sampling, space and ancestry.
+- **The most far-reaching claim.** The article concludes that 32,000 to 216,000 genetic studies should be reevaluated. A model with three variants cannot show this. Judge it against independent replies. We cite none, because we could not verify one.
+- **Two uses of PCA.** One tells a story about origins from a plot. The other uses PCs as covariates to remove confounding, and the article criticises it too. Test it on your data: step 5.7 shows lambda and hits for 0 to 20 PCs.
+
+**Question 1.** Does PCA reconstruct geography, or do we choose it with the rotation?
+
+<details><summary>Note for the instructor</summary>
+
+Both. The structure is in the data, as in the grid example. The direction is not: Novembre et al. 2008 chose the angle that best matched latitude and longitude.
+
+</details>
+
+**Question 2.** What changes if we double the sample of one population?
+
+<details><summary>Note for the instructor</summary>
+
+The axes, eigenvalues and distances change, not the populations. Ask students to predict the plot first. In the colour example, a colour with fewer people comes closer to Black in the plane.
+
+</details>
+
+**Question 3.** Is a person between two clusters necessarily mixed?
+
+<details><summary>Note for the instructor</summary>
+
+No. The person may come from a third population, or from how the sample was chosen, or have a technical problem. Mixed ancestry needs other evidence.
+
+</details>
+
+**Question 4.** Why do these limits weigh less for association studies than for the history of populations?
+
+<details><summary>Note for the instructor</summary>
+
+A scan needs PCs that remove confounding, checked with lambda. It does not need the axes to tell a true story. The limits still matter: outliers can take over axes (step 5.6) and PCs of one region can bias results (Grinde et al. 2024).
+
+</details>
+
+**References.** Elhaik E. 2022. Scientific Reports 12:14683. [doi:10.1038/s41598-022-14395-4](https://doi.org/10.1038/s41598-022-14395-4). Novembre J, et al. 2008. [doi:10.1038/nature07331](https://doi.org/10.1038/nature07331). Novembre J, Stephens M. 2008. [doi:10.1038/ng.139](https://doi.org/10.1038/ng.139). McVean G. 2009. [doi:10.1371/journal.pgen.1000686](https://doi.org/10.1371/journal.pgen.1000686).
 
 :::
 
@@ -2700,6 +3555,242 @@ bin/plink2 --pfile results/guided/s4-6_state --remove results/guided/s5-6_remove
 
 :::
 
+::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
+
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
+
+Each trial starts from the study samples of step 4.6.
+
+**Chart: SD limit.**
+
+**Why this simulation.** Step 5.6 removes people far from the European reference. How many standard deviations (SD) is far?
+
+**How to read the chart.** Each point is one SD limit. A person is removed when they are farther than that many SD from the European mean on any of the first four PCs. The vertical axis counts the people removed, and the diamond marks the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **4**. One more person is removed.
+- Change it to **8**. The count equals the course value.
+
+**What you should see, and why.** The real outliers are far from the European group, so any sensible limit finds them. Only the strictest limit adds a person.
+
+**Why it matters for your GWAS.** [step 5.6](../lessons/module_05_population_structure.Rmd#step-5-6) defines your ancestry-matched cohort. The limit hardly changes who is removed, so you can fix it before you see association results.
+
+**Key idea:** Real outliers are far away, so the exact SD limit changes little.
+
+**Chart: MCD chi-squared quantile.**
+
+**Why this simulation.** Another method uses a robust distance. How does its cutoff change who is removed?
+
+**How to read the chart.** Each point is one cutoff of the robust Mahalanobis distance, given as a chi-squared quantile (a probability level: a higher level is stricter). The vertical axis counts the people removed. There is no course value, because this is an alternative method.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.99**. Many more people are removed.
+- Change it to **0.9999**. The count comes close to the course rule.
+
+**What you should see, and why.** About 1 in 100 people of a perfectly normal group lies beyond the 0.99 point, so this cutoff flags normal Europeans. Stricter cutoffs keep mainly the distant people.
+
+**Why it matters for your GWAS.** If you prefer a distance method, choose its cutoff before you see results and report it.
+
+**Key idea:** A statistical cutoff flags some normal people, so check who is flagged.
+
+```{r}
+#| label: s5-6_thresholds
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Nothing here changes the files of step 5.6. The package MASS comes with R.
+metadata <- guided_table(file.path(cfg$data_dir, "pca_reference", "ref1000g_grch38.psam"))  # <1>
+ref <- guided_table(paste0(guided_path(cfg, "5.4", "ref_scores"), ".sscore"))
+study <- guided_table(paste0(guided_path(cfg, "5.4", "study_scores"), ".sscore"))
+result <- ancestry_outliers(ref, study, metadata$SuperPop[match(ref$IID, metadata$IID)])
+sd_trial <- outlier_sd_counts(result, c(4, 5, 6, 7, 8))  # <2>
+sd_trial$course_value <- sd_trial$threshold == 6
+mcd_trial <- outlier_mcd_counts(result, c(0.99, 0.999, 0.9999))  # <3>
+mcd_trial$course_value <- FALSE
+sd_trial
+mcd_trial
+par(mfrow = c(1, 2)); plot_threshold_trials(sd_trial, "Samples removed", log_x = FALSE); plot_threshold_trials(mcd_trial, "Samples removed", log_x = FALSE)  # <4>
+# Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
+```
+
+1. Read the scores of step 5.4 and apply the methods to the same samples.
+2. Change the number of SD of the course rule.
+3. Change the chi-squared quantile of the robust Mahalanobis distance.
+4. Plot the removed samples.
+
+Plain PLINK 2 command: not applicable. R reads the score tables and calculates the distances.
+
+The expected result of the trials:
+
+Study samples removed by the course rule when the number of SD changes:
+
+| Setting | Samples removed | Samples remaining |
+| --- | --- | --- |
+| 4 | 34 | 1,810 |
+| 5 | 33 | 1,811 |
+| **6 (course value)** | 33 | 1,811 |
+| 7 | 33 | 1,811 |
+| 8 | 33 | 1,811 |
+
+Study samples removed by the robust Mahalanobis distance (alternative method):
+
+| Setting | Samples removed | Samples remaining |
+| --- | --- | --- |
+| 0.99 | 86 | 1,758 |
+| 0.999 | 39 | 1,805 |
+| 0.9999 | 34 | 1,810 |
+
+:::
+
+::: {.callout-tip title="Another approach (optional)" collapse="true"}
+
+This optional box is not part of the main path. No later step uses it. It writes only to files that start with `s5-6_alt_`, so the files and checkpoints of the main path do not change.
+
+The course rule is simple: a sample is an outlier when it lies more than six standard deviations from the European mean on any of the first four PCs. This box compares it with two other methods on the same samples.
+
+**Robust Mahalanobis distance (MCD).** The Mahalanobis distance measures how far a sample is from the centre of a group, and it takes the shape of the group into account. The minimum covariance determinant (MCD) finds the centre and the shape from the most compact part of the group, so outliers cannot move them. A sample is an outlier when its squared distance is above the 99.9% point of a chi-squared distribution with four degrees of freedom (one for each PC), which is 18.47. We use `cov.rob` of the package MASS.
+
+**Nearest 1000 Genomes group.** This method assigns each study sample to the nearest of the four reference groups (AFR, EAS, EUR and SAS) by Mahalanobis distance. A sample is an outlier when its nearest group is not EUR. It also tells where each outlier comes from.
+
+```{r}
+#| label: s5-6_alternatives
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Nothing here changes the files of step 5.6. The package MASS comes with R.
+metadata <- guided_table(file.path(cfg$data_dir, "pca_reference", "ref1000g_grch38.psam"))  # <1>
+ref <- guided_table(paste0(guided_path(cfg, "5.4", "ref_scores"), ".sscore"))
+study <- guided_table(paste0(guided_path(cfg, "5.4", "study_scores"), ".sscore"))
+group <- metadata$SuperPop[match(ref$IID, metadata$IID)]
+result <- ancestry_outliers(ref, study, group)  # <2>
+outlier_method_table(result)
+plot_outlier_methods(result, guided_path(cfg, "5.6", "alt_methods.png"))  # <3>
+```
+
+1. Read the scores of step 5.4 and the group of each reference sample.
+2. Apply the three methods to the same samples and compare them.
+3. Save a plot with a different symbol for the samples that each method removes.
+
+Plain PLINK 2 command: not applicable. R reads the score tables and calculates the distances. It does not change the genotype files.
+
+Expected result. The table has one row for each method.
+
+| Method | Samples removed | In common with the 6 SD rule | Only this method | Missed by this method |
+| --- | --- | --- | --- | --- |
+| 6 SD rule (course) | 33 | 33 | 0 | 0 |
+| Robust Mahalanobis (MCD) | 39 | 33 | 6 | 0 |
+| Nearest 1000 Genomes group | 33 | 33 | 0 | 0 |
+
+The plot marks the samples that each method removes. The samples that all three methods remove form small groups far from the European cluster. The extra samples of the MCD method lie at the edge of the European cluster, so they are not ancestry outliers. With a cutoff at the 99.9% point, about 0.1% of a perfectly normal group is flagged, and the method flags more than that here. This is why the course keeps the six-SD rule. The nearest-group method gives the same samples as the course rule and adds a label.
+
+References. Six standard deviations on the first PCs: Price et al. 2006, [doi:10.1038/ng1847](https://doi.org/10.1038/ng1847). The MCD estimator: Rousseeuw and Van Driessen 1999, [doi:10.1080/00401706.1999.10485670](https://doi.org/10.1080/00401706.1999.10485670). Outlier detection in PCA of genetic data: Privé et al. 2020, [doi:10.1093/bioinformatics/btaa520](https://doi.org/10.1093/bioinformatics/btaa520). Assigning people to ancestry groups with a reference: Privé et al. 2022, [doi:10.1016/j.ajhg.2021.11.008](https://doi.org/10.1016/j.ajhg.2021.11.008).
+
+:::
+
+These optional boxes are not part of the main path. No later step uses them. They write no file in your results folder. The examples use simulated data, so the true answer is known. The first box of [step 5.1](../lessons/module_05_population_structure.Rmd#step-5-1) explains why. They explain why the course removes ancestry outliers instead of only correcting for them. They do not repeat the boxes "Try other thresholds" and "Another approach" above.
+
+::: {.callout-tip title="Deep dive: why ancestry can confound the test" collapse="true"}
+
+**Why this simulation.** Why correct for ancestry in a case-control study? Here cases and controls come from different subpopulations.
+
+**How to read the chart.** Circles are controls, triangles are cases, from subpopulations A and B. No variant has a true effect, so every small p-value is false. Lambda ([Lambda GC](#glossary-lambda-gc)) is 1 when tests are well calibrated and above 1 when p-values are too small. The table also gives the share of tests with p below 0.05 (about 5% is right).
+
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change **Share of cases from B** to **0.5**. Cases and controls have the same mix, and lambda is close to 1.
+- Change it to **0.9**. Lambda without PCs is high. With PC1 as a covariate it stays close to 1.
+- Change it to **0.7**. The inflation is in between.
+
+**What you should see, and why.** Allele frequencies differ between A and B. If cases come more often from B, a variant that marks B looks linked to the disease. PC1 carries the A-B difference, so as a covariate it removes the false link.
+
+**Why it matters for your GWAS.** [Step 6.2](../lessons/module_06_association.Rmd#step-6-2) adds PCs as covariates. [Step 7.1](../lessons/module_07_plots_and_reporting.Rmd#step-7-1) checks lambda of your scan, and [step 7.7](../lessons/module_07_plots_and_reporting.Rmd#step-7-7) compares it with and without PCs.
+
+**Key idea:** If ancestry differs between cases and controls, tests give false signals, and PCs that carry ancestry remove them.
+
+**R code.** Change `case_share_b` and run the chunk again.
+
+```{r}
+#| label: s5-6_dd_confounding
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Nothing here changes your results folder. This takes about ten seconds.
+source("R/pca_examples.R")
+# Change this share of the cases that come from subpopulation B (half of the controls come from B).
+case_share_b <- 0.5
+shares <- c(case_share_b, 0.6, 0.7, 0.8, 0.9)
+frames <- lapply(shares, function(s) demo_confounding_frame(s, seed = 5000))
+demo_plot_panels(frames, paste0(shares * 100, "% of cases from B"), c("Controls", "Cases"))
+# Lambda and the share of tests with p below 0.05, without PCs and with PC1 as a covariate.
+round(t(vapply(frames, function(f) unlist(f$stats[c("lambda_none", "lambda_pc1", "false_none", "false_pc1")]), numeric(4))), 3)
+```
+
+**Quick check.** Why does PC1 as a covariate remove the inflation here?
+
+<details><summary>Show the answer</summary>
+
+PC1 carries the difference between A and B. That difference is what links the disease status to the allele frequencies. Once the model knows it, the link disappears.
+
+</details>
+
+**Reference.** Price AL, et al. 2006. Principal components analysis corrects for stratification in genome-wide association studies. Nature Genetics 38:904-909. [doi:10.1038/ng1847](https://doi.org/10.1038/ng1847).
+
+:::
+
+::: {.callout-tip title="Deep dive: why a few far-away people matter" collapse="true"}
+
+**Why this simulation.** What does a handful of far-away people do to the axes?
+
+**How to read the chart.** Circles and triangles are two close subpopulations, A and B. Squares are distant people. The table gives how well PC1 and PC2 separate A from B (above 3 is clear) and the share of variance on PC1.
+
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change **Number of distant people** to **0**. PC1 separates A from B.
+- Change it to **5**. PC1 still separates them.
+- Change it to **10**. PC1 now describes only the distant people, and the split between A and B has moved to PC2.
+
+**What you should see, and why.** PC1 is the direction of largest variance. Enough distant people carry more variance than the difference between A and B, so PC1 turns towards them. The difference between A and B moves to PC2.
+
+**Why it matters for your GWAS.** [Step 5.6](../lessons/module_05_population_structure.Rmd#step-5-6) removes people far from the European group before [step 5.7](../lessons/module_05_population_structure.Rmd#step-5-7) computes the cohort PCs. Otherwise outliers could use up a PC. A far-away person may also be an error, such as a swapped sample.
+
+**Key idea:** A few distant people can turn an axis, so we remove them before we compute the PCs that we keep.
+
+**R code.** Change `outliers` and run the chunk again.
+
+```{r}
+#| label: s5-6_dd_outliers
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Nothing here changes your results folder. This takes about twenty seconds.
+source("R/pca_examples.R")
+# Change this number of distant people and run the chunk again (the other panels use fixed numbers).
+outliers <- 1
+counts <- c(0, outliers, 5, 10)
+frames <- lapply(counts, function(k) demo_outlier_frame(k, seed = 6000))
+demo_plot_panels(frames, paste(counts, "distant people"), c("Population A", "Population B", "Distant people"))
+# How well PC1 and PC2 separate A from B. A value above 3 is a clear separation.
+round(t(vapply(frames, function(f) unlist(f$stats[c("outliers", "separation_pc1", "separation_pc2")]), numeric(3))), 2)
+```
+
+**Quick check.** Why not keep the distant people and add more PCs?
+
+<details><summary>Show the answer</summary>
+
+Extra PCs would be used up to describe a handful of people, and the ancestry differences in the main group would still have to be captured. A linear model with a few PCs also describes a few very distant people badly.
+
+</details>
+
+:::
+
 ## Step 5.7 · Cohort PCs and how many to include {#step-5-7}
 
 We select common sites with weaker correlations and calculate ten principal components, each a number summarising one pattern of genetic variation within the retained study group. We plot the variation each explains and save a complete checked starting point for module 6.
@@ -2710,7 +3801,7 @@ We select common sites with weaker correlations and calculate ten principal comp
 #| label: s5-7
 regions <- guided_high_ld(cfg)  # <1>
 prune <- guided_path(cfg, "5.7", "prune")
-run_plink(cfg, c("--pfile", guided_path(cfg, "5.6"), "--chr", "1-22", "--maf", "0.05", "--exclude", "bed1", regions,  # <2>
+run_plink(cfg, c("--pfile", guided_path(cfg, "5.6"), "--chr", "1-22", "--maf", "0.05", "--exclude", "bed0", regions,  # <2>
   "--indep-pairwise", "200kb", "0.2", "--out", prune))
 report <- guided_path(cfg, "5.7", "pca")  # <3>
 run_plink(cfg, c("--pfile", guided_path(cfg, "5.6"), "--extract", paste0(prune, ".prune.in"), "--pca", "10", "--out", report))
@@ -2740,8 +3831,8 @@ check_step("5.7", data_dir = cfg$out, work_dir = cfg$out)
 | `--pfile` | Reads the retained study genotype files s5-6_state.pgen, .pvar and .psam from the results folder. |
 | `--chr` | Uses only chromosomes 1 to 22, the autosomes. |
 | `--maf` | Keeps sites whose less common allele has a frequency of at least 5%. |
-| `--exclude` | Leaves out sites within the regions listed in s3-4_high_ld.bed1, where distant sites can carry similar genetic information. |
-| &nbsp;&nbsp;&rarr; `bed1` | Reads region positions counted from 1 and includes both ends of each region. |
+| `--exclude` | Leaves out sites within the regions listed in s3-4_high_ld.bed0, where distant sites can carry similar genetic information. |
+| &nbsp;&nbsp;&rarr; `bed0` | Reads DNA regions in the BED way: the start of each region is counted from 0 and its end is not included. |
 | `--indep-pairwise` | Selects sites with weaker correlations within windows of 200 kb (200,000 DNA bases). It drops one site of every pair with a squared correlation (r²) above 0.2. The value r² runs from 0 to 1, and a larger value means that the genotypes of the two sites vary together more closely. |
 | `--out` | Starts the site selection output file names with s5-7_prune. |
 
@@ -2768,9 +3859,194 @@ These commands are shown for reference. Run the R chunk above to follow the cour
 R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.exe`.
 
 ```sh
-bin/plink2 --pfile results/guided/s5-6_state --chr 1-22 --maf 0.05 --exclude bed1 results/guided/s3-4_high_ld.bed1 --indep-pairwise 200kb 0.2 --out results/guided/s5-7_prune --threads 2 --memory 2048
+bin/plink2 --pfile results/guided/s5-6_state --chr 1-22 --maf 0.05 --exclude bed0 results/guided/s3-4_high_ld.bed0 --indep-pairwise 200kb 0.2 --out results/guided/s5-7_prune --threads 2 --memory 2048
 bin/plink2 --pfile results/guided/s5-6_state --extract results/guided/s5-7_prune.prune.in --pca 10 --out results/guided/s5-7_pca --threads 2 --memory 2048
 ```
+
+:::
+
+::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
+
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)). The box runs the association scan again with other numbers of PCs. It writes only files that start with `s5-7_alt_`, and it takes about three minutes.
+
+**Chart: Number of PCs.**
+
+**Why this simulation.** The course keeps ten PCs. Is that the right number?
+
+**How to read the chart.** Each point is one number of PCs used as covariates. The left plot shows lambda and the right plot shows the hits below 5e-8. The diamond marks the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0**. Lambda is high, and there are more hits than at the course value.
+- Change it to **1**. Lambda falls to near 1, and the hits fall to the course value.
+- Change it to **20**. Lambda rises a little.
+
+**What you should see, and why.** Without PCs, the ancestry difference inflates the tests and gives false hits. In this dataset one PC carries all of it, so later PCs only add a little noise.
+
+**Why it matters for your GWAS.** [step 5.7](../lessons/module_05_population_structure.Rmd#step-5-7) fixes the number of PCs before you see association results, and [step 6.2](../lessons/module_06_association.Rmd#step-6-2) uses them. Fix the number first. Do not choose it to get attractive p-values.
+
+**Key idea:** Choose the number of PCs before you look at results, because here one PC already does the job.
+
+```{r}
+#| label: s5-7_thresholds
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Nothing here changes the files of step 5.7. This takes about three minutes.
+trials <- guided_pc_trials(cfg)
+trials$trials
+# Plot lambda and the number of hits against the number of PCs.
+par(mfrow = c(1, 2))
+plot(trials$trials$k, trials$trials$lambda, type = "b", pch = 16, xlab = "Number of PCs", ylab = "Lambda", main = "Lambda"); abline(h = 1, lty = 2)
+plot(trials$trials$k, trials$trials$hits, type = "b", pch = 16, xlab = "Number of PCs", ylab = "Hits below 5e-8", main = "Hits")
+```
+
+Plain PLINK 2 command: the function runs `--pca 20` on the pruned list of step 5.7, and then `--glm sex hide-covar firth-fallback` once for each number of PCs, with the same options as step 6.3.
+
+The expected result of the trials:
+
+| Number of PCs | Hits below 5e-8 | Lambda |
+| --- | --- | --- |
+| 0 | 17 | 1.5273 |
+| 1 | 8 | 1.0101 |
+| 2 | 8 | 1.0136 |
+| 3 | 8 | 1.0137 |
+| 5 | 8 | 1.0150 |
+| **10 (course value)** | 8 | 1.0157 |
+| 15 | 8 | 1.0185 |
+| 20 | 8 | 1.0183 |
+
+:::
+
+::: {.callout-tip title="Another approach (optional)" collapse="true"}
+
+This optional box is not part of the main path. No later step uses it. It runs its own PCA with 20 components and its own association scans, and it writes only to files that start with `s5-7_alt_`. It takes about three minutes.
+
+The course keeps ten PCs. Three ideas help to decide how many a study needs.
+
+- **The scree plot.** PCs that carry real structure stand above a flat tail. The elbow between the two parts suggests how many to keep.
+- **PCs associated with the outcome.** A PC that differs between cases and controls can confound the test. We test each PC against the disease. A PC with no association adds little.
+- **The inflation factor.** We repeat the scan with 0, 1, 2, 3, 5, 10, 15 and 20 PCs and read lambda and the hits. Lambda should be close to 1.
+
+A formal test also exists: the Tracy-Widom test asks whether an eigenvalue is larger than expected from noise (Patterson et al. 2006, [doi:10.1371/journal.pgen.0020190](https://doi.org/10.1371/journal.pgen.0020190)). We do not run it here.
+
+Leaving out long-range LD regions before the PCA does not remove every problem. Grinde et al. 2024 ([doi:10.1371/journal.pgen.1011242](https://doi.org/10.1371/journal.pgen.1011242)) studied people of mixed ancestry. Later PCs described small parts of the genome instead of ancestry, and adjusting for them gave false links through collider bias. A collider is a variable that two other things both influence. Adjusting for it can make those two look related. Excluding known regions did not solve it there, and LD pruning worked better. In our cohort the risk is smaller, because only PC1 carries ancestry. Still, check what each PC describes before you use it.
+
+```{r}
+#| label: s5-7_pc_number
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. Nothing here changes the files of step 5.7. This takes about three minutes.
+trials <- guided_pc_trials(cfg)  # <1>
+trials$trials  # <2>
+round(trials$eigenvalues[1:5], 3)  # <3>
+signif(trials$outcome_p[1:5], 3)
+par(mfrow = c(1, 2))  # <4>
+plot(1:20, trials$eigenvalues, type = "b", pch = 16, xlab = "PC number", ylab = "Eigenvalue", main = "Scree plot")
+plot(trials$trials$k, trials$trials$lambda, type = "b", pch = 16, xlab = "Number of PCs", ylab = "Lambda", main = "Lambda")
+abline(h = 1, lty = 2)
+```
+
+1. Run a 20-component PCA and the association scans for 0, 1, 2, 3, 5, 10, 15 and 20 PCs.
+2. Show hits and lambda for each number of PCs.
+3. Show the first eigenvalues and the p-values of the first PCs against the outcome.
+4. Plot the eigenvalues (scree plot) and lambda against the number of PCs.
+
+Plain PLINK 2 command: the function runs `--pca 20` on the pruned list of step 5.7, and then `--glm sex hide-covar firth-fallback` once for each number of PCs, with the same options as step 6.3. The covariates are Age and the first k PCs (`--covar-name Age,PC1-PC10` for ten).
+
+Expected result.
+
+| Number of PCs | Hits below 5e-8 | Lambda |
+| --- | --- | --- |
+| 0 | 17 | 1.5273 |
+| 1 | 8 | 1.0101 |
+| 2 | 8 | 1.0136 |
+| 3 | 8 | 1.0137 |
+| 5 | 8 | 1.0150 |
+| **10 (course value)** | 8 | 1.0157 |
+| 15 | 8 | 1.0185 |
+| 20 | 8 | 1.0183 |
+
+Only PC1 stands out. Its eigenvalue is far above the rest, and it is the only PC clearly associated with the outcome. Extra PCs do not help and add a little noise. The course keeps ten PCs as a safe default. For a real study, choose the number from the scree plot and lambda, and report it.
+
+:::
+
+These optional boxes are not part of the main path. No later step uses them. They write only files that start with `s5-7_dd_`. The files and the checkpoint of the main path do not change.
+
+::: {.callout-tip title="Deep dive: from eigenvalues to the scree plot" collapse="true"}
+
+**The idea.** In the first deep dive of step 5.1, the variance on a line was largest for PC1. That variance is the [eigenvalue](#glossary-eigenvalue) of PC1. The next PC has the largest variance that is left, and so on. A [scree plot](#glossary-scree-plot) lists these eigenvalues in order. PCs that carry real structure stand above a flat tail. The tail looks like noise. The box "Another approach" in this step uses this idea, and it also tests the PCs against the outcome and repeats the scan with other numbers of PCs. This deep dive only connects the numbers to the idea of variance explained.
+
+**R code.** The chunk reads the eigenvalues that step 5.7 wrote and prints the share of each PC among the ten.
+
+```{r}
+#| label: s5-7_dd_eigenvalues
+#| eval: false
+# Optional. Nothing here changes your results folder.
+eigenvalues <- scan(paste0(guided_path(cfg, "5.7", "pca"), ".eigenval"), quiet = TRUE)
+# PLINK writes only the eigenvalues of the PCs that it computed, so these shares are shares among the ten PCs.
+round(100 * eigenvalues / sum(eigenvalues), 1)
+```
+
+
+**What to observe.** One PC stands well above the others, and the rest are close to each other. The flat tail is what noise looks like. The share that each PC holds is the variance explained, in the sense of the first deep dive.
+
+**Quick check.** Why are these shares shares among the ten PCs, not shares of all variation?
+
+<details><summary>Show the answer</summary>
+
+PLINK reports only the eigenvalues of the PCs that it computes. The share of the total variance needs all the eigenvalues, which the course does not compute.
+
+</details>
+
+:::
+
+::: {.callout-tip title="Deep dive: can one region take over a PC?" collapse="true"}
+
+**The idea.** A PC should describe differences between people across the whole genome. Sometimes it describes one region instead, where long stretches of variants are strongly correlated. Step 3.4 leaves out a list of such regions. Here you calculate the PCs twice, without and with the list. A loading tells how much a variant contributes to a PC. The plot shows the absolute loadings of one PC along the genome. The code picks the PC for which most of the 200 largest loadings fall in one window of 5 million bases.
+
+```{r}
+#| label: s5-7_dd_loadings
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. This takes about two minutes. It writes only files that start with s5-7_dd_.
+source("R/pca_examples.R")
+state <- guided_path(cfg, "5.6")
+without_list <- guided_path(cfg, "5.7", "dd_without_list")  # <1>
+run_plink(cfg, c("--pfile", state, "--chr", "1-22", "--maf", "0.05", "--indep-pairwise", "200kb", "0.2", "--out", without_list), quiet = TRUE)
+run_plink(cfg, c("--pfile", state, "--extract", paste0(without_list, ".prune.in"), "--pca", "10", "allele-wts", "--out", paste0(without_list, "_pca")), quiet = TRUE)  # <2>
+with_list <- guided_path(cfg, "5.7", "dd_with_list")  # <3>
+run_plink(cfg, c("--pfile", state, "--extract", paste0(guided_path(cfg, "5.7", "prune"), ".prune.in"), "--pca", "10", "allele-wts", "--out", with_list), quiet = TRUE)
+first <- pca_read_loadings(paste0(without_list, "_pca.eigenvec.allele"))  # <4>
+second <- pca_read_loadings(paste0(with_list, ".eigenvec.allele"))
+pca_plot_loadings(first, second, c("Without leaving out the long-range LD regions", "With the list (the main path)"))
+# For each PC: the busiest window of 5 million bases among its 200 largest loadings, and how many loadings fall in it.
+pca_local_peaks(first)
+```
+
+1. Select weakly correlated sites without leaving out the long-range LD regions.
+2. Calculate ten PCs and the loading of every site, first without the list.
+3. Calculate them again with the sites of the main path, which leave the list out.
+4. Plot the absolute loadings of the PC with the busiest window.
+
+**Where the block comes from.** The simulated people are mosaics of real phased haplotypes from the 1000 Genomes project. The simulator does not add a block of strong LD on purpose. The block is inherited from the real haplotypes, and real genomes have long LD in the region of chromosome 6 that holds the major histocompatibility complex (MHC). So this is not a discovery. It shows what real genomes do, and why the list exists. The list of step 3.4 covers this region of chromosome 6.
+
+**What to observe.** Without the list, one PC has a tall block of loadings in one place, which is drawn as orange triangles. With the list, the block is gone. The table shows the chromosome, the start of the window in millions of bases, and the number of the 200 largest loadings in it. A PC like this describes one region, not the ancestry of the people. This is why the course leaves the regions out in steps 3.4 and 5.7.
+
+**Quick check.** Leaving out the list removes the block in this example. Does it solve the problem in every study?
+
+<details><summary>Show the answer</summary>
+
+No. Grinde et al. 2024 ([doi:10.1371/journal.pgen.1011242](https://doi.org/10.1371/journal.pgen.1011242)) found that leaving out regions found in earlier studies did not remove the problem in samples of mixed ancestry, and that LD pruning worked better there. The habit to keep is to look at what each PC describes before you use it.
+
+</details>
+
+**References.** Privé et al. 2020 ([doi:10.1093/bioinformatics/btaa520](https://doi.org/10.1093/bioinformatics/btaa520)) found that some PCs of the UK Biobank describe complex LD structure and not population structure. Novembre et al. 2008 ([doi:10.1038/nature07331](https://doi.org/10.1038/nature07331)) describe how they removed regions with long-range LD, such as the inversions on 8p23 and 17q21.31, before the PCA.
 
 :::
 
@@ -2790,15 +4066,14 @@ bin/plink2 --pfile results/guided/s5-6_state --extract results/guided/s5-7_prune
 **Steps.**
 
 - [6.1 One variant by hand](#step-6-1)
-- [6.2 The additive logistic model](#step-6-2)
-- [6.3 Prepare covariates](#step-6-3)
-- [6.4 Run the association scan](#step-6-4)
-- [6.5 Read association output](#step-6-5)
-- [6.6 Sparse genotypes and Firth correction](#step-6-6)
-- [6.7 First look and association checkpoint](#step-6-7)
-- [6.8 Create the summary statistics file](#step-6-8)
+- [6.2 Prepare covariates](#step-6-2)
+- [6.3 Run the association scan](#step-6-3)
+- [6.4 Read association output](#step-6-4)
+- [6.5 Sparse genotypes and Firth correction](#step-6-5)
+- [6.6 First look and association checkpoint](#step-6-6)
+- [6.7 Create the summary statistics file](#step-6-7)
 
-**Where the module ends.** The checkpoint at step 6.8.
+**Where the module ends.** The checkpoint at step 6.7.
 
 :::
 
@@ -2810,7 +4085,7 @@ source("R/guided.R"); guided_check_module(6)
 
 ## Step 6.1 · One variant by hand {#step-6-1}
 
-We count cases and controls who carry at least one copy of a chosen DNA letter at one variant. We compare their odds of disease with those of non-carriers; odds are the number of cases divided by the number of controls.
+We count cases and controls who carry at least one copy of a chosen DNA letter at one variant. We compare their odds of disease with those of non-carriers; odds are the number of cases divided by the number of controls. Then we fit the additive logistic model that the rest of the module uses, and connect its odds ratio to the carrier odds ratio.
 
 [Read step 6.1 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-1).
 
@@ -2826,6 +4101,10 @@ tab <- table(case = case, carrier = dose > 0)  # <3>
 print(tab)
 carrier_or <- tab["TRUE", "TRUE"] * tab["FALSE", "FALSE"] / (tab["FALSE", "TRUE"] * tab["TRUE", "FALSE"])
 print(c(counted_allele_column = names(x)[7], carrier_odds_ratio = carrier_or))
+example <- data.frame(case = as.numeric(case), dosage = dose)  # <4>
+fit <- glm(case ~ dosage, data = example, family = binomial())
+print(summary(fit))  # <5>
+print(exp(coef(fit)["dosage"]))
 # Course bookkeeping: records the counts for the next step. Do not change.
 guided_artifact_checkpoint(cfg, "6.1", paste0(report, ".raw"), parent = "5.7")
 ```
@@ -2833,6 +4112,8 @@ guided_artifact_checkpoint(cfg, "6.1", paste0(report, ".raw"), parent = "5.7")
 1. Export the number of copies of one DNA letter at the chosen variant.
 2. Match the exported samples to their case or control status.
 3. Count carriers and non-carriers and compare their odds of disease.
+4. Fit the additive logistic model with the number of copies as the predictor.
+5. Show the coefficients and the odds ratio per extra copy of the allele.
 
 ### What each option does
 
@@ -2848,7 +4129,7 @@ Every command also uses `--threads 2` (PLINK runs at most two tasks at the same 
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-A table of carriers and non-carriers in the retained cohort, and a finite odds ratio. Read the direction of the odds ratio with the allele in the exported column. This allele is not always the one that raises risk.
+A table of carriers and non-carriers in the retained cohort, and a finite odds ratio. Read the direction of the odds ratio with the allele in the exported column. This allele is not always the one that raises risk. The model summary shows an intercept and a dosage coefficient, each with a standard error and a [p-value](#glossary-p-value). The odds ratio per copy and the carrier odds ratio need not be equal.
 
 :::
 
@@ -2863,49 +4144,14 @@ bin/plink2 --pfile results/guided/s5-7_state --snp 9:96426973:A:G --export A --o
 
 :::
 
-## Step 6.2 · The additive logistic model {#step-6-2}
+## Step 6.2 · Prepare covariates {#step-6-2}
 
-We fit a logistic model, which describes the probability of being a case, using the number of copies of one DNA letter. The model estimates how many times each extra copy of the allele multiplies the odds of disease, the chance of having the disease divided by the chance of not having it. This multiplier is the odds ratio.
+We prepare covariates, extra factors used to adjust the disease comparison: age and ten numbers describing patterns of genetic variation. We match them to sample IDs and check for missing values and columns that repeat information from other columns.
 
 [Read step 6.2 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-2).
 
 ```{r}
 #| label: s6-2
-x <- read.table(paste0(guided_path(cfg, "6.1", "example"), ".raw"), header = TRUE, check.names = FALSE)  # <1>
-psam <- guided_table(paste0(guided_path(cfg, "5.7"), ".psam"))
-example <- data.frame(case = as.numeric(psam$Disease[match(x$IID, psam$IID)] == "2"), dosage = as.numeric(x[[7]]))
-fit <- glm(case ~ dosage, data = example, family = binomial())  # <2>
-summary(fit)
-exp(coef(fit)["dosage"])
-```
-
-1. Read the exported variant and match each sample to its case or control status.
-2. Fit the model and show how each extra copy changes the odds of disease.
-
-### What each option does
-
-No PLINK options are used in this step.
-
-::: {.callout-tip title="Expected result" collapse="true"}
-
-An intercept and a dosage coefficient, each with a standard error and a [p-value](#glossary-p-value). The odds ratio per allele and the carrier odds ratio need not be equal.
-
-:::
-
-::: {.callout-note title="PLINK terminal equivalent"}
-
-No PLINK equivalent
-
-:::
-
-## Step 6.3 · Prepare covariates {#step-6-3}
-
-We prepare covariates, extra factors used to adjust the disease comparison: age and ten numbers describing patterns of genetic variation. We match them to sample IDs and check for missing values and columns that repeat information from other columns.
-
-[Read step 6.3 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-3).
-
-```{r}
-#| label: s6-3
 psam <- guided_table(paste0(guided_path(cfg, "5.7"), ".psam"))  # <1>
 pcs <- guided_table(paste0(guided_path(cfg, "5.7", "pca"), ".eigenvec"))
 metadata <- guided_metadata(cfg)
@@ -2917,10 +4163,10 @@ stopifnot(!anyNA(covar))
 design <- model.matrix(~ ., data = data.frame(SEX = as.numeric(psam$SEX), covar[, -(1:2)]))  # <3>
 stopifnot(qr(design)$rank == ncol(design))
 names(covar)[1] <- "#FID"
-guided_write(covar, guided_path(cfg, "6.3", "covariates.tsv"))  # <4>
+guided_write(covar, guided_path(cfg, "6.2", "covariates.tsv"))  # <4>
 cat(nrow(covar), "complete covariate rows written\n")
 # Course bookkeeping: records the counts for the next step. Do not change.
-guided_artifact_checkpoint(cfg, "6.3", guided_path(cfg, "6.3", "covariates.tsv"), parent = "6.1")
+guided_artifact_checkpoint(cfg, "6.2", guided_path(cfg, "6.2", "covariates.tsv"), parent = "6.1")
 ```
 
 1. Read sample details, genetic component scores and age records.
@@ -2944,23 +4190,23 @@ No PLINK equivalent
 
 :::
 
-## Step 6.4 · Run the association scan {#step-6-4}
+## Step 6.3 · Run the association scan {#step-6-3}
 
 We test variants whose less common DNA version occurs at a frequency of at least 1% in the final study group. We adjust for age, sex and ten numbers describing genetic variation, then check and save the results.
 
-[Read step 6.4 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-4).
+[Read step 6.3 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-3).
 
 ```{r}
-#| label: s6-4
-out <- guided_path(cfg, "6.4", "association")  # <1>
-run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--maf", "0.01", "--covar", guided_path(cfg, "6.3", "covariates.tsv"),
+#| label: s6-3
+out <- guided_path(cfg, "6.3", "association")  # <1>
+run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--maf", "0.01", "--covar", guided_path(cfg, "6.2", "covariates.tsv"),
   "--covar-name", "Age,PC1-PC10", "--covar-variance-standardize", "--glm", "sex", "hide-covar", "firth-fallback", "--out", out))
 results <- guided_association(out)
 valid <- valid_p(results$P)  # <2>
-stopifnot(sum(valid) == 236815L, sum(results$P[valid] < 5e-8) == 8L)
-guided_write(results, guided_path(cfg, "6.4", "results.tsv"))  # <3>
+stopifnot(sum(valid) == 236820L, sum(results$P[valid] < 5e-8) == 8L)
+guided_write(results, guided_path(cfg, "6.3", "results.tsv"))  # <3>
 # Course bookkeeping: records the counts for the next step. Do not change.
-guided_artifact_checkpoint(cfg, "6.4", c(paste0(out, ".Disease.glm.logistic.hybrid"), guided_path(cfg, "6.4", "results.tsv")), parent = "6.3")
+guided_artifact_checkpoint(cfg, "6.3", c(paste0(out, ".Disease.glm.logistic.hybrid"), guided_path(cfg, "6.3", "results.tsv")), parent = "6.2")
 ```
 
 1. Test variants with the frequency rule and the chosen adjustment factors.
@@ -2973,20 +4219,20 @@ guided_artifact_checkpoint(cfg, "6.4", c(paste0(out, ".Disease.glm.logistic.hybr
 | --- | --- |
 | `--pfile` | Reads s5-7_state.pgen, .pvar and .psam, which hold the final study genotypes and sample details. |
 | `--maf` | Keeps variants whose less common allele (DNA version) has a frequency of at least 1% in the final study group. |
-| `--covar` | Reads s6-3_covariates.tsv, matching age and genetic component scores to samples by their IDs. |
+| `--covar` | Reads s6-2_covariates.tsv, matching age and genetic component scores to samples by their IDs. |
 | `--covar-name` | Selects Age and PC1 to PC10 as extra factors to adjust the disease comparison; each PC describes one pattern of genetic variation. |
 | `--covar-variance-standardize` | Rescales the numerical adjustment factors to mean zero and variance one, a common scale that helps the model calculation remain stable. |
 | `--glm` | Fits a logistic model at each variant to estimate how each extra copy of the tested DNA version changes the odds of disease. The odds of disease are the chance of having the disease divided by the chance of not having it. |
 | &nbsp;&nbsp;&rarr; `sex` | Adds the recorded sex from s5-7_state.psam as an adjustment factor in the model. |
 | &nbsp;&nbsp;&rarr; `hide-covar` | Reports the genetic tests without separate rows for the effects of age, sex and genetic component scores. |
 | &nbsp;&nbsp;&rarr; `firth-fallback` | Uses Firth correction, which gives usable estimates when very few people carry the allele, when the ordinary model calculation fails. |
-| `--out` | Starts output file names with s6-4_association, including s6-4_association.Disease.glm.logistic.hybrid. |
+| `--out` | Starts output file names with s6-3_association, including s6-3_association.Disease.glm.logistic.hybrid. |
 
 Every command also uses `--threads 2` (PLINK runs at most two tasks at the same time) and `--memory 2048` (PLINK uses at most about 2 GB of memory).
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-The frequency check in the final cohort removes another 1,698 variants. This leaves 236,815 additive p-values that are finite numbers. Eight of them are below 0.00000005. A variant kept before the scan can still fail the frequency check after the cohort changes. Read the output and the log. Never replace a missing result with zero.
+The frequency check in the final cohort removes another 1,693 variants. This leaves 236,820 additive p-values that are finite numbers. Eight of them are below 0.00000005. A variant kept before the scan can still fail the frequency check after the cohort changes. Read the output and the log. Never replace a missing result with zero.
 
 :::
 
@@ -2996,29 +4242,29 @@ These commands are shown for reference. Run the R chunk above to follow the cour
 R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.exe`.
 
 ```sh
-bin/plink2 --pfile results/guided/s5-7_state --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm sex hide-covar firth-fallback --out results/guided/s6-4_association --threads 2 --memory 2048
+bin/plink2 --pfile results/guided/s5-7_state --maf 0.01 --covar results/guided/s6-2_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm sex hide-covar firth-fallback --out results/guided/s6-3_association --threads 2 --memory 2048
 ```
 
 :::
 
-## Step 6.5 · Read association output {#step-6-5}
+## Step 6.4 · Read association output {#step-6-4}
 
 We check model failure codes and calculate intervals that describe uncertainty in the estimated effects. We sort valid results by p-value, the chance of a result at least this extreme if the variant had no effect, and save the first 20 with their tested DNA letters and sample counts.
 
-[Read step 6.5 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-5).
+[Read step 6.4 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-4).
 
 ```{r}
-#| label: s6-5
-results <- guided_association(guided_path(cfg, "6.4", "association"))  # <1>
+#| label: s6-4
+results <- guided_association(guided_path(cfg, "6.3", "association"))  # <1>
 print(table(results$ERRCODE, useNA = "ifany"))
 valid <- results[valid_p(results$P), ]  # <2>
 valid$CI_LOW <- exp(log(valid$OR) - 1.96 * valid[["LOG(OR)_SE"]])
 valid$CI_HIGH <- exp(log(valid$OR) + 1.96 * valid[["LOG(OR)_SE"]])
 top <- valid[order(valid$P), c("CHROM", "POS", "ID", "A1", "OBS_CT", "OR", "CI_LOW", "CI_HIGH", "P")]  # <3>
 print(head(top, 10))
-guided_write(head(top, 20), guided_path(cfg, "6.5", "top20.tsv"))  # <4>
+guided_write(head(top, 20), guided_path(cfg, "6.4", "top20.tsv"))  # <4>
 # Course bookkeeping: records the counts for the next step. Do not change.
-guided_artifact_checkpoint(cfg, "6.5", guided_path(cfg, "6.5", "top20.tsv"), parent = "6.4")
+guided_artifact_checkpoint(cfg, "6.4", guided_path(cfg, "6.4", "top20.tsv"), parent = "6.3")
 ```
 
 1. Read the scan results and count the model status codes.
@@ -3042,22 +4288,22 @@ No PLINK equivalent
 
 :::
 
-## Step 6.6 · Sparse genotypes and Firth correction {#step-6-6}
+## Step 6.5 · Sparse genotypes and Firth correction {#step-6-5}
 
 We choose the variant with the lowest frequency of its less common DNA version among the valid tests on chromosomes 1 to 22 and compare its ordinary model result with a forced Firth result. Firth correction gives usable estimates when very few people carry the allele, but it does not add information.
 
-[Read step 6.6 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-6).
+[Read step 6.5 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-5).
 
 ```{r}
-#| label: s6-6
-results <- guided_association(guided_path(cfg, "6.4", "association"))  # <1>
+#| label: s6-5
+results <- guided_association(guided_path(cfg, "6.3", "association"))  # <1>
 minor <- pmin(results$A1_FREQ, 1 - results$A1_FREQ)
 candidates <- which(results$CHROM %in% as.character(1:22) & valid_p(results$P) & minor > 0)
 chosen <- results$ID[candidates[which.min(minor[candidates])]]
-guided_list(chosen, guided_path(cfg, "6.6", "variant.txt"))  # <2>
-run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--snp", chosen, "--covar", guided_path(cfg, "6.3", "covariates.tsv"),
-  "--covar-name", "Age,PC1-PC10", "--covar-variance-standardize", "--glm", "firth", "sex", "hide-covar", "--out", guided_path(cfg, "6.6", "firth")))
-comparison <- guided_association(guided_path(cfg, "6.6", "firth"))  # <3>
+guided_list(chosen, guided_path(cfg, "6.5", "variant.txt"))  # <2>
+run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--snp", chosen, "--covar", guided_path(cfg, "6.2", "covariates.tsv"),
+  "--covar-name", "Age,PC1-PC10", "--covar-variance-standardize", "--glm", "firth", "sex", "hide-covar", "--out", guided_path(cfg, "6.5", "firth")))
+comparison <- guided_association(guided_path(cfg, "6.5", "firth"))  # <3>
 print(results[results$ID == chosen, c("ID", "A1", "OR", "P")])
 print(comparison[, c("ID", "A1", "OR", "P")])
 stopifnot(nrow(comparison) == 1L, valid_p(comparison$P))
@@ -3072,15 +4318,15 @@ stopifnot(nrow(comparison) == 1L, valid_p(comparison$P))
 | Option or modifier | What it does |
 | --- | --- |
 | `--pfile` | Reads s5-7_state.pgen, .pvar and .psam, which hold the final study genotypes and sample details. |
-| `--snp` | Selects the one variant that R chose from the valid tests on chromosomes 1 to 22: the variant with the lowest frequency of its less common DNA version. R saves its ID in s6-6_variant.txt. In a terminal, type that ID instead of VARIANT_ID. |
-| `--covar` | Reads s6-3_covariates.tsv, matching age and genetic component scores to samples by their IDs. |
+| `--snp` | Selects the one variant that R chose from the valid tests on chromosomes 1 to 22: the variant with the lowest frequency of its less common DNA version. R saves its ID in s6-5_variant.txt. In a terminal, type that ID instead of VARIANT_ID. |
+| `--covar` | Reads s6-2_covariates.tsv, matching age and genetic component scores to samples by their IDs. |
 | `--covar-name` | Selects Age and PC1 to PC10 as extra factors to adjust the disease comparison; each PC describes one pattern of genetic variation. |
 | `--covar-variance-standardize` | Rescales the numerical adjustment factors to mean zero and variance one, a common scale that helps the model calculation remain stable. |
 | `--glm` | Fits a logistic model at the selected variant to estimate how each extra copy of the tested DNA version changes the odds of disease. The odds of disease are the chance of having the disease divided by the chance of not having it. |
 | &nbsp;&nbsp;&rarr; `firth` | Always uses Firth correction, which gives usable estimates when very few people carry the allele, rather than waiting for the ordinary model calculation to fail. |
 | &nbsp;&nbsp;&rarr; `sex` | Adds the recorded sex from s5-7_state.psam as an adjustment factor in the model. |
 | &nbsp;&nbsp;&rarr; `hide-covar` | Reports the genetic test without separate rows for the effects of age, sex and genetic component scores. |
-| `--out` | Starts output file names with s6-6_firth for the forced Firth result. |
+| `--out` | Starts output file names with s6-5_firth for the forced Firth result. |
 
 Every command also uses `--threads 2` (PLINK runs at most two tasks at the same time) and `--memory 2048` (PLINK uses at most about 2 GB of memory).
 
@@ -3096,30 +4342,30 @@ These commands are shown for reference. Run the R chunk above to follow the cour
 R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.exe`.
 
 ```sh
-bin/plink2 --pfile results/guided/s5-7_state --snp VARIANT_ID --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm firth sex hide-covar --out results/guided/s6-6_firth --threads 2 --memory 2048
+bin/plink2 --pfile results/guided/s5-7_state --snp VARIANT_ID --covar results/guided/s6-2_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm firth sex hide-covar --out results/guided/s6-5_firth --threads 2 --memory 2048
 ```
 
 :::
 
-## Step 6.7 · First look and association checkpoint {#step-6-7}
+## Step 6.6 · First look and association checkpoint {#step-6-6}
 
 We summarise the sample and variant counts, valid tests and results below the course significance threshold of 5 × 10⁻⁸ (0.00000005). We also measure whether test values are generally larger than expected without effects and save the key files in a checked checkpoint for restarting.
 
-[Read step 6.7 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-7).
+[Read step 6.6 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-6).
 
 ```{r}
-#| label: s6-7
-results <- guided_association(guided_path(cfg, "6.4", "association"))  # <1>
+#| label: s6-6
+results <- guided_association(guided_path(cfg, "6.3", "association"))  # <1>
 summary <- data.frame(samples = 1811, retained_variants = 238513, finite_tests = sum(valid_p(results$P)),
   genome_wide = sum(results$P[valid_p(results$P)] < 5e-8),
   lambda_autosomes = lambda_gc(results$P[results$CHROM %in% as.character(1:22)]))
-guided_write(summary, guided_path(cfg, "6.7", "summary.tsv"))  # <2>
+guided_write(summary, guided_path(cfg, "6.6", "summary.tsv"))  # <2>
 print(summary)
 # Course bookkeeping: records the counts for the next step. Do not change.
-files <- c(paste0(guided_path(cfg, "6.4", "association"), ".Disease.glm.logistic.hybrid"),
-  guided_path(cfg, "6.3", "covariates.tsv"), guided_path(cfg, "6.5", "top20.tsv"), guided_path(cfg, "6.7", "summary.tsv"))
-guided_artifact_checkpoint(cfg, "6.7", files)
-check_step("6.7", data_dir = cfg$out, work_dir = cfg$out)
+files <- c(paste0(guided_path(cfg, "6.3", "association"), ".Disease.glm.logistic.hybrid"),
+  guided_path(cfg, "6.2", "covariates.tsv"), guided_path(cfg, "6.4", "top20.tsv"), guided_path(cfg, "6.6", "summary.tsv"))
+guided_artifact_checkpoint(cfg, "6.6", files)
+check_step("6.6", data_dir = cfg$out, work_dir = cfg$out)
 ```
 
 1. Read the results and summarise the study size and test values.
@@ -3131,7 +4377,7 @@ No PLINK options are used in this step.
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-1,811 retained samples, 238,513 retained variants and 236,815 tests with finite p-values. Eight variants are genome-wide significant. The autosomal [lambda](#glossary-lambda-gc) is about 1.016. The key analysis files get a manifest: a list of files with their [SHA-256](#glossary-sha-256) checksums.
+1,811 retained samples, 238,513 retained variants and 236,820 tests with finite p-values. Eight variants are genome-wide significant. The autosomal [lambda](#glossary-lambda-gc) is about 1.016. The key analysis files get a manifest: a list of files with their [SHA-256](#glossary-sha-256) checksums.
 
 :::
 
@@ -3141,34 +4387,34 @@ No PLINK equivalent
 
 :::
 
-## Step 6.8 · Create the summary statistics file {#step-6-8}
+## Step 6.7 · Create the summary statistics file {#step-6-7}
 
 We save the scan results in a standard table with one row per tested variant and a separate file explaining its columns. We read the saved table back and check its values and counts so the next plots use a verified file.
 
-[Read step 6.8 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-8).
+[Read step 6.7 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-7).
 
 ```{r}
-#| label: s6-8
-results <- guided_association(guided_path(cfg, "6.4", "association"))  # <1>
+#| label: s6-7
+results <- guided_association(guided_path(cfg, "6.3", "association"))  # <1>
 stats <- guided_standardise_scan(results)
 guided_check_summary(stats, rows = nrow(results))  # <2>
 stats_file <- guided_summary_path(cfg)
 guided_write_summary(stats, stats_file)  # <3>
-dictionary_file <- guided_path(cfg, "6.8", "gwas_summary_statistics_columns.tsv")
+dictionary_file <- guided_path(cfg, "6.7", "gwas_summary_statistics_columns.tsv")
 guided_write(guided_summary_dictionary(), dictionary_file)
 # Read the file back, as the plots will, and check that nothing was lost.
 saved <- guided_summary_stats(cfg)  # <4>
 guided_check_summary(saved, rows = nrow(results))
 stopifnot(isTRUE(all.equal(saved, stats)))
-first_summary <- read.delim(guided_path(cfg, "6.7", "summary.tsv"))  # <5>
+first_summary <- read.delim(guided_path(cfg, "6.6", "summary.tsv"))  # <5>
 finite <- valid_p(saved$p_value)
 stopifnot(sum(finite) == first_summary$finite_tests, sum(saved$p_value[finite] < 5e-8) == first_summary$genome_wide)
 print(head(saved, 5))
 print(c(rows = nrow(saved), finite_tests = sum(finite), missing_p_values = sum(is.na(saved$p_value)),
   genome_wide = sum(saved$p_value[finite] < 5e-8)))
 # Course bookkeeping: records the counts for the next step. Do not change.
-guided_artifact_checkpoint(cfg, "6.8", c(stats_file, dictionary_file), parent = "6.7")
-check_step("6.8", data_dir = cfg$out, work_dir = cfg$out)
+guided_artifact_checkpoint(cfg, "6.7", c(stats_file, dictionary_file), parent = "6.6")
+check_step("6.7", data_dir = cfg$out, work_dir = cfg$out)
 ```
 
 1. Read the scan and arrange its results in the standard columns.
@@ -3183,7 +4429,7 @@ No PLINK options are used in this step.
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-The summary statistics file has 236,815 rows, one for each tested variant. It has the eleven columns in the order of the table above. The checks stop the step with an error if a column name, a p-value or an odds ratio breaks the rules. The first row is `1:858952:G:A`, with effect allele `A`, other allele `G`, odds ratio 1.03471, `beta` about 0.034 and n = 1807. `beta` is calculated from the odds ratio that PLINK writes, so it is the logarithm of that rounded value. No p-value is missing in this dataset. Eight p-values are below 0.00000005, as at 6.7. The file is about 22 MB. The column file has one row for each of the eleven columns. The last table shows `matches` for both files in the 6.8 checkpoint.
+The summary statistics file has 236,820 rows, one for each tested variant. It has the eleven columns in the order of the table above. The checks stop the step with an error if a column name, a p-value or an odds ratio breaks the rules. The first row is `1:858952:G:A`, with effect allele `A`, other allele `G`, odds ratio 1.03471, `beta` about 0.034 and n = 1807. `beta` is calculated from the odds ratio that PLINK writes, so it is the logarithm of that rounded value. No p-value is missing in this dataset. Eight p-values are below 0.00000005, as at 6.6. The file is about 22 MB. The column file has one row for each of the eleven columns. The last table shows `matches` for both files in the 6.7 checkpoint.
 
 If PLINK could not calculate a p-value, the file would show `NA`. It would never show 0 or 1.
 
@@ -3206,7 +4452,7 @@ No PLINK equivalent
 
 **Time.** About 75 minutes.
 
-**Before you start.** You need the full [checkpoint at step 6.8](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-8). The first code chunk checks the files that this module needs.
+**Before you start.** You need the full [checkpoint at step 6.7](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-7). The first code chunk checks the files that this module needs.
 
 **Steps.**
 
@@ -3307,6 +4553,9 @@ We draw a Manhattan plot, which shows the strength of each result at its positio
 
 ```{r}
 #| label: s7-3
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 stats <- guided_summary_stats(cfg)  # <1>
 plot_data <- data.frame(CHROM = suppressWarnings(as.numeric(stats$chromosome)),  # <2>
   POS = stats$base_pair_location, P = stats$p_value)
@@ -3373,7 +4622,7 @@ No PLINK options are used in this step.
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-There are 236,815 finite tests, so the Bonferroni threshold for this scan is approximately 2.11e-7. The usual threshold gives eight discoveries. BH answers a different question about errors, so it can return more.
+There are 236,820 finite tests, so the Bonferroni threshold for this scan is approximately 2.11e-7. The usual threshold gives eight discoveries. BH answers a different question about errors, so it can return more.
 
 :::
 
@@ -3392,7 +4641,7 @@ We group nearby variants whose DNA patterns are correlated, meaning they tend to
 ```{r}
 #| label: s7-5
 report <- guided_path(cfg, "7.5", "clump")  # <1>
-run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--clump", paste0(guided_path(cfg, "6.4", "association"), ".Disease.glm.logistic.hybrid"),  # <2>
+run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--clump", paste0(guided_path(cfg, "6.3", "association"), ".Disease.glm.logistic.hybrid"),  # <2>
   "--clump-id-field", "ID", "--clump-p-field", "P", "--clump-p1", "5e-8", "--clump-p2", "1e-5",
   "--clump-r2", "0.1", "--clump-kb", "250", "--clump-unphased", "--out", report))
 clumps <- guided_table(paste0(report, ".clumps"))  # <3>
@@ -3409,7 +4658,7 @@ stopifnot(nrow(clumps) == 3L)
 | Option or modifier | What it does |
 | --- | --- |
 | `--pfile` | Reads s5-7_state.pgen, s5-7_state.pvar and s5-7_state.psam, which hold the final cohort's DNA calls, variant information and sample information. |
-| `--clump` | Reads s6-4_association.Disease.glm.logistic.hybrid and groups nearby association results whose DNA patterns are correlated across samples. |
+| `--clump` | Reads s6-3_association.Disease.glm.logistic.hybrid and groups nearby association results whose DNA patterns are correlated across samples. |
 | `--clump-id-field` | Uses the ID column of the association report to identify variants. |
 | `--clump-p-field` | Uses the P column of the association report for p-values, which measure how unusual each result would be without an effect. |
 | `--clump-p1` | Allows a variant to lead a group when its p-value is at most 5 × 10⁻⁸ (0.00000005). |
@@ -3433,7 +4682,7 @@ These commands are shown for reference. Run the R chunk above to follow the cour
 R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.exe`.
 
 ```sh
-bin/plink2 --pfile results/guided/s5-7_state --clump results/guided/s6-4_association.Disease.glm.logistic.hybrid --clump-id-field ID --clump-p-field P --clump-p1 5e-8 --clump-p2 1e-5 --clump-r2 0.1 --clump-kb 250 --clump-unphased --out results/guided/s7-5_clump --threads 2 --memory 2048
+bin/plink2 --pfile results/guided/s5-7_state --clump results/guided/s6-3_association.Disease.glm.logistic.hybrid --clump-id-field ID --clump-p-field P --clump-p1 5e-8 --clump-p2 1e-5 --clump-r2 0.1 --clump-kb 250 --clump-unphased --out results/guided/s7-5_clump --threads 2 --memory 2048
 ```
 
 :::
@@ -3446,12 +4695,17 @@ We draw three detailed regional plots, one for each region with genome-wide sign
 
 ```{r}
 #| label: s7-6
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 regions <- data.frame(label = c("L1", "L2", "L3"), chromosome = c("3", "9", "12"),  # <1>
   position = c(163224115, 96426973, 120965921), lead = c("3:163224115:T:C", "9:96426973:A:G", "12:120965921:G:A"),
   ld = c("ld_chr3", "ld", "ld_chr12"), picture = c("regional_chr3.png", "regional.png", "regional_chr12.png"),
   expected = c(1L, 4L, 3L), stringsAsFactors = FALSE)
 stats <- guided_summary_stats(cfg)  # <2>
 regions$rs <- guided_variant_labels(cfg, regions$chromosome, regions$position, regions$lead)
+# 2b. Read the protein-coding genes of the three regions. Without the gene file the plots have no gene track.
+genes <- guided_genes(cfg)
 for (i in seq_len(nrow(regions))) {  # <3>
   report <- guided_path(cfg, "7.6", regions$ld[i])
   run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--chr", regions$chromosome[i],
@@ -3463,15 +4717,16 @@ for (i in seq_len(nrow(regions))) {  # <3>
   stopifnot(length(r2_column) == 1L)
   r2 <- as.numeric(ld[[r2_column]][match(region$variant_id, ld$ID_B)])  # <6>
   r2[region$variant_id == regions$lead[i]] <- 1
-  png(guided_path(cfg, "7.6", regions$picture[i]), width = 1500, height = 900, res = 150)  # <7>
+  png(guided_path(cfg, "7.6", regions$picture[i]), width = 1500, height = if (is.null(genes)) 900 else 1150, res = 150)  # <7>
   plot_regional(region, r2, match(regions$lead[i], region$variant_id), regions$chromosome[i], regions$rs[i],
-    paste0(regions$label[i], ": association and LD to the lead"))
+    paste0(regions$label[i], ": association and LD to the lead"), genes = genes,
+    window = regions$position[i] + c(-500000, 500000))
   invisible(dev.off())
   cat("The plot was saved to ", guided_path(cfg, "7.6", regions$picture[i]), "\n", sep = "")
   stopifnot(sum(region$p_value < 5e-8) == regions$expected[i])  # <8>
 }
 # Course bookkeeping: records the counts for the next step. Do not change.
-guided_artifact_checkpoint(cfg, "7.6", c(paste0(guided_path(cfg, "7.6", "ld"), ".vcor"), guided_path(cfg, "7.6", "regional.png")), parent = "6.8")
+guided_artifact_checkpoint(cfg, "7.6", c(paste0(guided_path(cfg, "7.6", "ld"), ".vcor"), guided_path(cfg, "7.6", "regional.png")), parent = "6.7")
 ```
 
 1. List the three regions, their lead variants, output names and the expected number of genome-wide significant variants.
@@ -3531,7 +4786,7 @@ Every command also uses `--threads 2` (PLINK runs at most two tasks at the same 
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-L2 has four genome-wide significant variants. L1 has one and L3 has three. Together they are the eight variants that we found at step 7.3. Each plot shows LD as a continuous colour from pale yellow (r^2 of 0) to dark purple (r^2 of 1). The lead variant is a labelled black diamond: rs1994750 for L1, rs10820598 for L2 and rs7953249 for L3. If an LD value is missing, the legend says "LD unavailable". The value is not silently set to zero. R saves three pictures as PNG files and prints the path of each one. It does not show the pictures in the console. To see them, open the files from the Files pane of RStudio (click the file name, then choose "View File").
+L2 has four genome-wide significant variants. L1 has one and L3 has three. Together they are the eight variants that we found at step 7.3. Each plot shows LD as a continuous colour from pale yellow (r^2 of 0) to dark purple (r^2 of 1). The lead variant is a labelled black diamond: rs1994750 for L1, rs10820598 for L2 and rs7953249 for L3. If an LD value is missing, the legend says "LD unavailable". The value is not silently set to zero. R saves three pictures as PNG files and prints the path of each one. Under each plot, the gene track names the protein-coding genes of the window. Genes that would overlap are placed on separate rows, so no label covers another. The track of L1 reads "No protein-coding gene in this window". The gene positions come from GENCODE release 50 (GRCh38, basic annotation, https://www.gencodegenes.org/human/). The small table is part of the course data (`annotation/genes_gencode_v50_regions.tsv`). If the table is missing, R prints a message and draws the plots without the track. It does not show the pictures in the console. To see them, open the files from the Files pane of RStudio (click the file name, then choose "View File").
 
 :::
 
@@ -3548,6 +4803,51 @@ bin/plink2 --pfile results/guided/s5-7_state --chr 12 --from-bp 120465921 --to-b
 
 :::
 
+::: {.callout-tip title="Another approach (optional)" collapse="true"}
+
+This box is not part of the main path. No later step uses it. It reads the association results only and writes nothing to disk.
+
+A lead variant is the variant with the smallest p-value in a region. It is not always the causal variant, because nearby variants are correlated. Fine-mapping asks which variants could be causal. A 95% credible set is a group of variants that holds the causal variant with a probability of 95%, under the assumptions of the method. The set is not a list of certain causes.
+
+The method here is Wakefield's approximate Bayes factor (ABF). For each variant, it uses the estimate of the effect (the log odds ratio) and its standard error. It compares two ideas: this variant has an effect, or it has none. The effect under the first idea comes from a prior. The prior is a normal distribution with mean 0 and a standard deviation of 0.2 on the log odds ratio. Its variance W is 0.04. This means that most true effects are small, and an odds ratio of about 1.5 (log 0.4, two standard deviations) is already large. The Bayes factors of all variants in a region are then scaled to add up to 1. Each scaled value is the posterior inclusion probability (PIP) of the variant. We add the variants from the highest PIP down until the sum reaches 95%.
+
+There is one important limit. The method assumes that the region holds exactly one causal variant. If a region has two or more, the PIPs are not valid. The method SuSiE removes this limit, because it can fit several causal variants in one region (Wang et al. 2020, [doi:10.1111/rssb.12388](https://doi.org/10.1111/rssb.12388)). We do not run it here.
+
+```{r}
+#| label: s7-6_credible_sets
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. This reads the objects `regions` and `stats` made in the chunk of this step. It writes no file.
+credible <- lapply(seq_len(nrow(regions)), function(i) {  # <1>
+  region <- stats[stats$chromosome == regions$chromosome[i] & abs(stats$base_pair_location - regions$position[i]) <= 500000 & valid_p(stats$p_value), ]
+  c(list(variants = nrow(region)), credible_set(region$variant_id, region$beta, region$standard_error, prior_sd = 0.2, level = 0.95))  # <2>
+})
+data.frame(region = regions$label, lead = regions$rs, variants_in_region = sapply(credible, function(x) x$variants),  # <3>
+           set_size = sapply(credible, function(x) x$size), lead_pip = round(sapply(credible, function(x) x$lead_pip), 3))
+```
+
+1. For each region, take the variants within 500,000 DNA positions of the lead variant.
+2. Calculate the credible set with a prior standard deviation of 0.2 on the log odds ratio (W = 0.04).
+3. Show one row for each region: the size of the set and the PIP of the lead variant.
+
+Plain PLINK 2 command: not applicable. R calculates the Bayes factors from the summary statistics.
+
+Expected result.
+
+| Region | Lead variant | Variants in the region | Variants in the 95% set | PIP of the lead variant |
+| --- | --- | --- | --- | --- |
+| L1 (chromosome 3) | rs1994750 | 42 | 1 | 1.000 |
+| L2 (chromosome 9) | rs10820598 | 66 | 1 | 0.994 |
+| L3 (chromosome 12) | rs7953249 | 94 | 2 | 0.918 |
+
+How to read it. In L1 and L2 the set holds only the lead variant. The lead variant has a much smaller p-value than its neighbours, so the method gives it almost all the probability. In L3 the set holds two variants, and the lead variant has a PIP of 0.918. A small set does not prove that the variant is causal. It depends on the prior, on the single-variant assumption and on the variants that the array measured. The causal variant may not be on the array at all. Do not read the set as a gene or a mechanism. The data are simulated, so the loci carry no biology.
+
+References. The approximate Bayes factor: Wakefield 2009, [doi:10.1002/gepi.20359](https://doi.org/10.1002/gepi.20359). Credible sets from Bayes factors in a region: Maller et al. 2012, [doi:10.1038/ng.2435](https://doi.org/10.1038/ng.2435). SuSiE: Wang et al. 2020, [doi:10.1111/rssb.12388](https://doi.org/10.1111/rssb.12388).
+
+:::
+
 ## Step 7.7 · Compare without PCs and without QC {#step-7-7}
 
 We repeat the association tests without genetic components, the numbers that summarise ancestry, and then without sample and variant quality checks as well. We compare counts and plots to see how these choices change the results.
@@ -3556,8 +4856,11 @@ We repeat the association tests without genetic components, the numbers that sum
 
 ```{r}
 #| label: s7-7
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 no_pc <- guided_path(cfg, "7.7", "no_pcs")  # <1>
-run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--maf", "0.01", "--covar", guided_path(cfg, "6.3", "covariates.tsv"),
+run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--maf", "0.01", "--covar", guided_path(cfg, "6.2", "covariates.tsv"),
   "--covar-name", "Age", "--covar-variance-standardize", "--glm", "sex", "hide-covar", "firth-fallback", "--out", no_pc))
 metadata <- guided_metadata(cfg)  # <2>
 all_covar <- metadata[c("FID", "IID", "Age")]; names(all_covar)[1] <- "#FID"
@@ -3577,7 +4880,7 @@ summarise <- function(x) c(finite_tests = sum(valid_p(x$p_value)), hits = sum(x$
   lambda = lambda_gc(autosomal_p(x)))
 comparison <- rbind(main = summarise(main), no_PCs = summarise(a), no_sample_or_variant_QC_no_PCs = summarise(b))
 print(comparison)
-stopifnot(comparison[2, "hits"] == 15L, comparison[3, "hits"] == 19L)
+stopifnot(comparison[2, "hits"] == 17L, comparison[3, "hits"] == 19L)
 guided_write(data.frame(model = rownames(comparison), comparison, row.names = NULL), guided_path(cfg, "7.7", "comparison.tsv"))  # <8>
 # The order goes from the least adjusted analysis to the most adjusted one.
 save_plot(guided_path(cfg, "7.7", "qq_comparison.png"), function() {  # <9>
@@ -3626,7 +4929,7 @@ save_plot(guided_path(cfg, "7.7", "manhattan_comparison.png"), function() {  # <
 | --- | --- |
 | `--pfile` | Reads s5-7_state.pgen, s5-7_state.pvar and s5-7_state.psam, which hold the final cohort's DNA calls, variant information and sample information. |
 | `--maf` | Tests only variants whose less common DNA version has a frequency of at least 0.01, or 1%, in the input cohort. |
-| `--covar` | Reads s6-3_covariates.tsv and matches adjustment values to samples by their identifiers. |
+| `--covar` | Reads s6-2_covariates.tsv and matches adjustment values to samples by their identifiers. |
 | `--covar-name` | Selects only Age from the adjustment table, leaving out genetic component scores that summarise ancestry. |
 | `--covar-variance-standardize` | Rescales age to have a mean of zero and a variance of one so the model calculation remains stable. |
 | `--glm` | Fits a logistic model at each variant to estimate how each extra copy of the tested DNA version changes the odds of disease. The odds of disease are the chance of having the disease divided by the chance of not having it. |
@@ -3654,14 +4957,14 @@ Every command also uses `--threads 2` (PLINK runs at most two tasks at the same 
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-Main analysis: 236,815 tests, eight hits, lambda about 1.016. Without PCs after QC: 236,815 tests, 15 hits, lambda about 1.546. Without sample or variant QC and without PCs: 239,647 tests, 19 hits, lambda about 1.655. The extra peaks do not show that worse QC finds more true causes.
+Main analysis: 236,820 tests, eight hits, lambda about 1.016. Without PCs after QC: 236,820 tests, 17 hits, lambda about 1.527. Without sample or variant QC and without PCs: 239,647 tests, 19 hits, lambda about 1.655. The extra peaks do not show that worse QC finds more true causes.
 
 The plots follow the order from the least adjusted analysis to the most adjusted one. All QQ plots share one vertical scale. All three Manhattan plots also share one vertical scale, so you can compare the heights of the peaks. Each plot has the genome-wide line at 5e-8, and the labels show the rs number of the lead variant of each region. The table below summarises the same numbers in that order.
 
 | Analysis | Hits below 5e-8 | Lambda |
 | --- | --- | --- |
 | No sample or variant QC, no PCs | 19 | about 1.655 |
-| QC, no PCs | 15 | about 1.546 |
+| QC, no PCs | 17 | about 1.527 |
 | QC and ten PCs (main analysis) | 8 | about 1.016 |
 
 Without PCs, the same three peaks stay and some points reach a little higher. Without any QC, the plot also shows peaks on chromosomes 2 and 15 just above the line, and the lead variant on chromosome 12 changes to rs7310409. The label exm2265352 is an array name, because that variant has no rs number. A lead variant that appears only in the weaker analyses is a warning sign, not a discovery.
@@ -3674,7 +4977,7 @@ These commands are shown for reference. Run the R chunk above to follow the cour
 R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.exe`.
 
 ```sh
-bin/plink2 --pfile results/guided/s5-7_state --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age --covar-variance-standardize --glm sex hide-covar firth-fallback --out results/guided/s7-7_no_pcs --threads 2 --memory 2048
+bin/plink2 --pfile results/guided/s5-7_state --maf 0.01 --covar results/guided/s6-2_covariates.tsv --covar-name Age --covar-variance-standardize --glm sex hide-covar firth-fallback --out results/guided/s7-7_no_pcs --threads 2 --memory 2048
 bin/plink2 --pfile results/guided/s2-8_state --maf 0.01 --covar results/guided/s7-7_all_ages.tsv --covar-name Age --covar-variance-standardize --glm sex hide-covar firth-fallback --out results/guided/s7-7_no_qc_no_pcs --threads 2 --memory 2048
 ```
 
@@ -3700,12 +5003,12 @@ summary <- c("# Simulated GWAS: main-path summary", "", "Genome assembly: GRCh38
   paste("Software:", paste(cfg$version, collapse = "; ")),
   "Initial: 2,016 measured wells, 2,000 people, 299,523 variant entries.",
   paste("Final cohort:", nrow(psam), "samples; cases:", sum(psam$Disease == "2"), "; controls:", sum(psam$Disease == "1")),
-  "After QC: 238,513 variants; 236,815 finite additive association tests.",
+  "After QC: 238,513 variants; 236,820 finite additive association tests.",
   "Model: additive logistic regression, adjusted for age, recorded sex and ten within-cohort PCs; Firth fallback enabled.",
   "Eight variants pass p < 5e-8 in three LD clumps. Autosomal lambda is approximately 1.016.",
   "Report the effect allele, odds ratio, 95% interval, p-value and per-variant sample count n from s7-8_leads.tsv.",
   "Interpretation: the three simulated regions with very small p-values are recovered; the moderate region is subthreshold. No causal gene is established.",
-  "Sensitivity: omitting PCs increases lambda to approximately 1.546; omitting sample/variant QC as well gives approximately 1.655.",
+  "Sensitivity: omitting PCs increases lambda to approximately 1.527; omitting sample/variant QC as well gives approximately 1.655.",
   "Limitations: simulated design, selected array sites, finite power, provisional imported REF labels, study-specific QC and ancestry rules.",
   "Three named ancestry markers left at HWE step 4.4; comparisons must not pretend they survived to module 5.",
   "Figures: s7-1_qq.png, s7-3_manhattan.png, s7-6_regional.png and s7-7_qq_comparison.png.",
@@ -3717,7 +5020,7 @@ files <- c(guided_path(cfg, "7.8", "summary.md"), guided_path(cfg, "7.8", "leads
   guided_path(cfg, "7.6", "regional.png"), guided_path(cfg, "7.7", "qq_comparison.png"),
   guided_path(cfg, "7.7", "comparison.tsv"), paste0(guided_path(cfg, "7.5", "clump"), ".clumps"),
   file.path(cfg$out, "step_counts.tsv"), file.path(cfg$out, "software_versions.txt"))
-guided_artifact_checkpoint(cfg, "7.8", files, parent = "6.8")
+guided_artifact_checkpoint(cfg, "7.8", files, parent = "6.7")
 check_step("7.8", data_dir = cfg$out, work_dir = cfg$out)
 cat(paste(summary, collapse = "\n"), "\n")  # <6>
 ```
@@ -3754,6 +5057,14 @@ No PLINK equivalent
 
 These entries repeat the course glossary so that every link in this notebook works offline.
 
+## Covariate {#glossary-covariate .unlisted}
+
+An additional model predictor, such as age or a PC.
+
+## Eigenvalue {#glossary-eigenvalue .unlisted}
+
+A number that tells how much variation one principal component explains. A large eigenvalue means that the component is important.
+
 ## FID / IID {#glossary-fid-iid .unlisted}
 
 The identifier pair used to match samples between files.
@@ -3777,6 +5088,10 @@ One of the two strands of the DNA double helix, used as the common reference for
 ## Reference allele {#glossary-reference-allele .unlisted}
 
 The allele that matches the reference genome at a site. It is often written REF. The other allele is often written ALT.
+
+## Scree plot {#glossary-scree-plot .unlisted}
+
+A plot of the eigenvalues in order, from the largest to the smallest. It shows how quickly the importance of the components falls.
 
 ## SHA-256 {#glossary-sha-256 .unlisted}
 

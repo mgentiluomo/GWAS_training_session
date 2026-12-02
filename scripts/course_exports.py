@@ -38,14 +38,17 @@ BLOCKS = [
     ("quick_check", "### Quick check"), ("files_created", "### Files created"),
     # Optional block for readers who want to see what other thresholds would do. It comes after "Files created".
     ("try_other_thresholds", "<details><summary>Try other thresholds (optional)</summary>"),
-    # Optional alternative methods (for example another imputation server). Output goes to separate prefixes, never to the main path.
+    # Optional alternative methods (for example another outlier rule or another imputation server). Output goes to separate prefixes, never to the main path.
     ("another_approach", "<details><summary>Another approach (optional)</summary>"),
+    # Optional deep dives (module 5). One block per step. Each deep dive inside it starts with "#### Deep dive: ..." or "#### Debate: ...".
+    # A line {{example:ID}} marks a precomputed interactive example (site_content/pca_examples/ID.json). Notebooks drop that line.
+    ("deep_dive", "<details><summary>Optional: deep dives</summary>"),
     # Optional last block for readers who want the statistics and the literature behind a step.
     # It must come last, after "Files created", so the beginner path ends where it always did.
     ("under_the_hood", "<details><summary>Under the hood & literature</summary>"),
 ]
-OPTIONAL_BLOCKS = {"what_this_check_can_reveal", "try_other_thresholds", "another_approach", "under_the_hood"}
-COLLAPSED_BLOCKS = {"expected_result", "troubleshooting", "try_other_thresholds", "another_approach", "under_the_hood"}
+OPTIONAL_BLOCKS = {"what_this_check_can_reveal", "try_other_thresholds", "another_approach", "deep_dive", "under_the_hood"}
+COLLAPSED_BLOCKS = {"expected_result", "troubleshooting", "try_other_thresholds", "another_approach", "deep_dive", "under_the_hood"}
 FENCE = re.compile(r"^```.*?^```\s*$", re.M | re.S)
 MD_LINK = re.compile(r"(\]\()([^)\s]+)((?:\s+\"[^\"]*\")?\))")
 HTML_HREF = re.compile(r"(\bhref=\")([^\"]+)(\")")
@@ -221,7 +224,7 @@ PLINK_MODIFIERS = {
     "--glm": {"sex", "hide-covar", "firth", "firth-fallback", "no-firth"},
     "--pca": {"allele-wts"},
     "--score": {"header-read", "no-mean-imputation", "variance-standardize"},
-    "--exclude": {"bed1"}, "--missing": {"sample-only"},
+    "--exclude": {"bed0"}, "--missing": {"sample-only"},
     "--hardy": {"midp"}, "--export": {"A", "vcf-4.2", "bgz"}, "--extract": {"bed1"},
     "--rm-dup": {"exclude-mismatch", "list"},
 }
@@ -388,8 +391,8 @@ def export_steps(root: Path = ROOT) -> list[dict]:
     records = []
     for path in notebook_paths(root):
         records.extend(lesson_steps(path, root, STEP))
-    if len(records) != 64 or len({r["id"] for r in records}) != 64:
-        raise ValueError("The main path must have 64 unique steps.")
+    if len(records) != 63 or len({r["id"] for r in records}) != 63:
+        raise ValueError("The main path must have 63 unique steps.")
     return records
 
 

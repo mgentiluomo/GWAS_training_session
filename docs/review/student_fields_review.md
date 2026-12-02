@@ -1,5 +1,268 @@
 # Review of the student fields for modules 0 to 7
 
+## Function check and version check, 18 November
+
+Written for the author. Read only on everything that is published. The branches are `course/2026.5-pca` and `course/2026.5-pca-preview`. Nothing was merged into `main`. There is no branch `course/2026.5-stats` (checked on both remotes).
+
+### 1. Is the published project 2026.4 consistent with the site in `main`? Yes.
+
+- The public ZIP `GWAS_course-2026.4.zip` was downloaded into `C:\GWAS_trials\check-2026.4` (read only). Its SHA-256 is `dba5184b686cd841a1a9d93559819671aaf845577015541f22d87c5e5e0facaa`, the same as in the published `.sha256` file and in the release notes of the night of 17 November.
+- All R code of the site in `main` (commit 9c6abb9: the step JSON files and the nine notebooks) was extracted: 328 snippets in 66 steps. Every function that these snippets call is defined in `R/` of the 2026.4 ZIP, or is in base R, or is in a declared package. **No function is missing, so the published 2026.4 has no bug of this kind.** The checker was tested on a case that must fail (see below), so a clean result means something.
+- **The cause of the student's error.** The student has project 2026.3.3, and the site in `main` shows the code of 2026.4. Against the 2026.3.3 ZIP (SHA-256 `34e7444eca8aec25f44e8b0450f790a9b652e04044873c02302ad756aaf8064e`, also downloaded read only) the site in `main` needs eight functions that 2026.3.3 lacks: `guided_variant_labels` (steps 7.3, 7.6, 7.7), `region_leads` (7.3, 7.7), `plot_regional` (7.6), `threshold_counts` (3.1, 3.2, 4.1, 4.3), `plot_threshold_trials` (3.1, 3.2, 3.5, 3.6, 4.1, 4.3, 4.4), `het_counts` (3.5), `kinship_counts` (3.6) and `hwe_counts` (4.4). The first two are the ones that the student reported. So the release and the site agree with each other. The student used a project that is older than the page. The safest fix is the version note on every page and the version guard in the steps (point 3). No new release and no change of the published release is needed.
+- **Preview against the published project.** The code of the preview `course/2026.5-pca-preview` (383 snippets) against the 2026.4 ZIP needs 27 functions that 2026.4 lacks, as expected for an unpublished version: the `demo_*` and `pca_*` functions of the PCA examples (5.1, 5.4, 5.5, 5.6, 5.7), `ancestry_outliers`, `outlier_*`, `plot_outlier_methods` (5.6), `guided_pc_trials` (5.7), `sexcheck_counts` (3.3), `prune_counts` (3.4), `missing_test_counts` (4.2), `credible_set` and `guided_genes` (7.6). This is why the 2026.5 pages must say that they need project 2026.5. The same code against the project of the same branch: no function is missing.
+
+### 2. Permanent test
+
+`scripts/author/extract_course_code.py` writes the R snippets of the step JSON and the notebooks to files (it can also read a site repository from a git ref without a checkout). `scripts/author/check_function_coverage.R` reads them and the `R/` folder of a project, and lists every called function that is not defined there (not in base R, not in a declared package, not defined by the step itself). `scripts/tests/test_function_coverage.py` runs both on this project at every build. It fails with the function and the step. A second test feeds a fake snippet with an unknown function and checks that the function and the step are reported, and that a function that the step defines for itself is not reported. The site sync (`npm run sync:gwas`) runs the same check against the course folder (set `GWAS_SKIP_FUNCTION_CHECK=1` to skip it, `RSCRIPT` to give the path of Rscript), so a site that is out of step with its project does not sync.
+
+### 3. Version check for students
+
+- **Version.** `R/course.R` has `course_project_version <- "2026.5"`. `guided_init()` prints "Project version: 2026.5" once for each R session.
+- **Message.** `requires_course_version("2026.5")` stops with: "This step needs project version 2026.5 or later. Your project is 2026.3.3. Download the new version at step 0.3."
+- **The guard in the steps.** I chose a guard at the top of each R chunk that calls a function that project 2026.3.3 lacks (28 chunks: the optional boxes of steps 3.1 to 5.7, the PCA deep dives and steps 7.3, 7.6, 7.7). It has two comment and code lines that use only base R before it calls the new function: `if (!exists("requires_course_version")) stop(...)` and then `requires_course_version("2026.5")`. A project that is too old does not have the function at all, so the plain call would give "could not find function". The guard gives the clear message instead ("Your project is older"). `scripts/author/add_version_guards.py` adds the guard and can be run again.
+- **Why not every step.** Module 3 and 4 command chunks must not change in code (a test compares them with HEAD). They do not call new functions, so they have no guard.
+- **Pages.** Every course page (the course index, the module pages and the step pages) shows at the top, in small type, "Needs project version 2026.5 or later. Check your version and download the new one at step 0.3." with a link to step 0.3. The version comes from `R/course.R` at sync time. Step 0.3 has a new sentence that says how to see the version.
+- **Tests.** `scripts/tests/test_course_version.R`: with a fake older version (2026.3.3, 2026.4) the message appears word for word; the same version and a newer one pass; the guard line gives the message in an environment that has no `requires_course_version`; `guided_init()` prints the version. `test_function_coverage.py` checks that every guard names the project version.
+- **Limits.** The data release is a different thing: data-2026.2 is not yet published, and step 0.3 still links the 2026.4 ZIP until the 2026.5 release is made. At release time update the link of step 0.3. A project of 2026.4 or older prints no version (the older `guided_init()` does not know it), which the step 0.3 text says.
+
+Checks: Python and R tests all pass; `run_main_path.R` exit 0 with `step_counts.tsv`, summary, leads, comparison, clumps and the association table byte for byte equal to the earlier runs (the only new output is the line "Project version"); the 13 deep dive chunks run with the guard in them; the notebook with execution renders (exit 0, 0 errors, the same 10 cosmetic warnings) and the nine notebooks render with `--no-execute`; `sync:gwas` (with the function check), `tsc`, lint and the two builds pass; axe 4.14.1 on the course index, modules 0, 5 and 7, and steps 0.3, 3.4, 5.1, 7.3, 7.6 and 7.7 (40 runs, light and dark, 360 and 1280 px): 0 violations, and the note does not make the page wider at 360 px.
+
+## PCA deep dives, 18 November
+
+Written for the author. Branches: course `course/2026.5-pca` (from `course/2026.5`) and site `course/2026.5-pca-preview` (from `course/2026.5-preview`). Both are pushed. Nothing was merged into `course/2026.5` or `main`, and no release was made. The staging `classroom-stage-2026.2` and the instructor key were not touched (reading only). No password was asked for, read or written. No encrypted archive was made. No force, rebase, reset, stash, clean, restore or amend was used.
+
+### Guided explanations
+
+Every dynamic example now has the same guided text, in this order: **Why this simulation**, **How to read the chart**, **Try this** (two to four actions with exact slider values), **What you should see, and why**, **Why it matters for your GWAS** (with links to steps of the main path) and **Key idea:**. The first box of step 5.1 opens with a short note on why the course uses simulations (the truth is known). The other boxes with examples carry a one-line pointer to it. In the notebooks, "Try this" says "change the value in the R chunk and run it again", and the slider names become setting names.
+
+- **Numbers.** The text names only slider settings. It gives no result of an example, so no result is written by hand. The only numbers that remain are the older expected-result tables of the threshold boxes (they were already tested against `threshold_sweeps.json`).
+- **Tests.** `scripts/tests/test_guided_examples.py`: every `{{example:ID}}` has the five sections and the key idea in order; every slider name and value that "Try this" cites exists in the JSON of the example; every guided threshold chart (3.3, 3.4, 4.2, 5.6, 5.7) cites settings that exist in `threshold_sweeps.json`; no box is above 400 words and no example is above 260 words (the labels of some sliders are long).
+- **Boxes that I split to respect the 400 words.** Step 5.1: "where do mixed people lie?" is now its own box (four boxes in all). Step 5.5: the debate is two boxes ("the colour model" and "what does a PCA plot tell us?"), so there are four boxes. Step 5.6: two boxes ("why ancestry can confound the test" and "why a few far-away people matter"). Step 5.7 is unchanged (two boxes). The loadings box of 5.7 and the "Another approach" boxes of 5.6 and 5.7 were cut to below 400 words.
+- **Where I cut.** The long "From two measurements to 100,000 variants" and "What clusters are" paragraphs became one or two sentences. The Debate lost its second long list. The "Expected plot" and "How to read it" paragraphs of the guided threshold boxes were replaced by the new sections (the expected-result tables stay).
+- **First-reading check.** Terms that appeared before they were explained now have an explanation in the text or a glossary link: centred (now "minus the average"), shrinkage, lambda, covariate, the chi-squared quantile and the missingness test.
+- **All threshold charts are now guided.** The charts of steps 3.1 (two), 3.2, 3.5, 3.6, 4.1, 4.3 and 4.4 got the same scheme, so all 17 charts of the course and the 9 PCA examples (26 dynamic examples) follow it. Words of the new ones: 3.1 --mind 147, 3.1 --geno 129, 3.2 144, 3.5 158, 3.6 146, 4.1 147, 4.3 150, 4.4 153. Every box is at most 399 words. The test `test_guided_examples.py` now also checks that the guided steps are exactly the steps that have a sweep in `threshold_sweeps.json`, so a new chart without the scheme fails the test. The old "How to read it" paragraphs with typed results were replaced; the expected-result tables stay. The paragraphs after the PLINK command were shortened in 3.1, 3.5, 3.6, 4.3 and 4.4 (the notes on `dosage`, founders and `--hwe` with `k` were cut to one sentence or removed, because the 400 words did not allow more).
+
+Words of each example (from "Why this simulation" to "Key idea:", with the bold slider labels): 3.3 max-female-xf 170, 3.3 min-male-xf 119, 3.4 r2 limit 153, 3.4 window 131, 4.2 missingness cutoff 176, 5.1 PC rotation 220, 5.1 Fst 213, 5.1 mixed people 184, 5.1 grid 258, 5.4 projection 230, 5.5 composition 196, 5.5 colour model 212, 5.6 confounding 212, 5.6 distant people 200, 5.6 SD limit 156, 5.6 MCD 152, 5.7 number of PCs 176. Words of the whole box: all are at most 399 (3.3 and 3.4 boxes 399, 5.6 try box 394, 5.1 grid box 374).
+
+The two examples that are still the hardest to understand, in my view: the **grid of populations** (the Procrustes step and three sliders with long labels) and the **colour model** (three distances for each pair, and the idea that two PCs distort distances that three PCs keep). The grid example is the longest and the only one above 250 words.
+
+Checks (repeated after the last change, 17 steps: 3.1 to 3.6, 4.1 to 4.4 and 5.1 to 5.7; axe 68 runs, 32 of 32 sliders move with Right, Left, End and Home): Python tests all pass; R tests all pass; `run_main_path.R` exit 0 with `step_counts.tsv`, summary, leads, comparison, clumps and the association table byte for byte equal to the earlier run; notebook with execution renders (exit 0, 0 errors, the same 10 cosmetic warnings); `sync:gwas`, `tsc`, lint and the two builds pass; axe 4.14.1 on steps 3.3, 3.4, 4.2 and 5.1 to 5.7 (40 runs, light and dark, 360 and 1280 px): 0 violations; all 25 sliders of these pages move with Right, Left, End and Home; the boxes open from the keyboard and load their file only then.
+
+### Corrections after your review (same day)
+
+1. **Colour model (D7).** I read the full text of Elhaik 2022 (open access, PMC9424212). The direction is as you said: Black moves towards the colour with fewer people in the PC1-PC2 plane. The article says that the overrepresentation of a colour shifts Black away from (0,0), "the most common allele repelling Black", and its Box 1 reduces the Blue sample so that Black comes closer to Blue. The figure panels are not readable in the text that I could access, so I checked Figure 4 only through your description and through my own numbers.
+   - **Method.** My implementation follows the article: each person is a colour vector plus a noise of 0.01, and the PCA centres the data (the article uses the Matlab PCA function, which uses singular value decomposition; I use `prcomp` with centring and no scaling). With 50 people of each colour I get the same two numbers as the article: a distance of 0.82 in the PC1-PC2 plane (it is 1 in three dimensions) and 88.9% of the variance on the first two PCs (article: 88%). With 25 red and 50 green and 50 blue people, Black is at 0.71 from Red and at 0.86 from Green and Blue.
+   - **Differences.** My sample sizes are 25, 50 and 100 (50 black people), not the sizes of the article's figures. I plot the mean position of each colour, not each person. I did not reproduce the admixed (Cyan) cases or the human data. The 10 black people of the first version were changed to 50.
+   - **Tables.** The example now has a table for each pair of colours with the true distance (RGB space), the distance over all three PCs and the distance in the PC1-PC2 plane. The text says in simple words that PCA only rotates the data, so all three PCs keep the true distances, and that the distortion comes from keeping two PCs, depending on who is in the sample. The text now states the direction, and the observations and the discussion notes were updated.
+2. **The block on chromosome 6 (5.7).** The simulator does not add it on purpose. The simulated people are mosaics of real phased 1000 Genomes haplotypes (see the header of `scripts/author/make_sim2026.py`: "allele frequencies and linkage disequilibrium look real"). The block is the real long LD of the MHC region, inherited from the donors. The text now says so and says that it is not a discovery. Exact numbers (cohort state of step 5.6, GRCh38): the window is chr6 30,000,000 to 35,000,000; the long-range LD list has the region chr6:23,691,793-38,924,246 (BED, start counted from 0), and it covers all 2,603 variants of the cohort in the window. Without the list, pruning keeps 213 variants of the window. Of the 200 largest loadings of PC3, 30 are in the window (positions 30,243,978 to 32,227,077), and all 30 lie inside the list region.
+3. **One closed box for each deep dive.** In step 5.1 there are three boxes (D1, D2 with the admixture example, D2-bis). In the other steps, one box for each deep dive: 3.4 one; 5.4 one; 5.5 three (what a PCA plot is not, the real European example, the debate); 5.6 one; 5.7 two (eigenvalues, one region and a PC). The notebooks have one closed callout for each deep dive.
+4. **Page weight.** The JSON files are no longer in the page bundle. They are static files in `public/gwas/pca_examples/`, fetched only when the box that holds the example is opened. A loading message (`role=status`) shows while the file loads. If it fails, the box shows an error message (`role=alert`) and an empty table, and the page still works. Measured on the review build with Chrome, cache disabled, 1280 px, until the network is idle, boxes closed (compressed transfer, kB):
+
+   | Page | Before | After |
+   | --- | --- | --- |
+   | 5.1 | 747 | 486 |
+   | 5.4 | 716 | 476 |
+   | 5.5 | 723 | 481 |
+   | 5.6 | 740 | 482 |
+   | 5.3 (no deep dive) | 702 | 465 |
+
+   The weight of every page of the course dropped, because the JSON files were in a chunk that all pages shared. An example now costs 9 to 109 kB (uncompressed) when its box is opened. No file is requested before a box is opened (tested).
+5. **Phase change (Patterson 2006).** The formula is explicit in the full text (read in the JATS XML of Europe PMC): "For two subpopulations of equal sample size, the phase change threshold is reached when 1/FST is equal to the square root of the data size D", with D the number of samples times the number of SNPs. So the threshold is Fst = 1/sqrt(n x m). It is in the text of the deep dive (D2) and in the example: the mark on the Fst slider shows 1/sqrt(people x variants) for the current number of variants, and the table has a row with its value. The Fst of the slider is now the Fst between the two populations. In the first version each population drifted by the slider value, and the realised Fst between them was half of it (checked on the simulated frequencies), so the code now drifts each population by twice the slider value. A test checks that the groups do not separate well below the threshold and do separate well above it. Near the threshold the result varies, as in the article.
+
+### Where each block is, and why
+
+The deep dives are in one collapsed box "Optional: deep dives" for each step. It is a new optional block `deep_dive` of the existing steps (after "Another approach", before "Under the hood"). There is no new step and no renumbering. The main text of the steps was not changed.
+
+| Step | Deep dives | Why here |
+| --- | --- | --- |
+| 5.1 | D1 what a PC is; D2 why genetic data form clusters, with the admixture example; D2-bis genes and geography | 5.1 is the first step of the module and explains why ancestry matters. The ideas of score, loading, eigenvalue and drift are needed before the PCA of 5.4. |
+| 5.4 | D4 projection and shrinkage | 5.4 is where the study is projected on the 1000 Genomes axes. |
+| 5.5 | D3 what a PCA plot is not (composition of the sample, the word "ancestry"); a real example with European populations of the reference; D7 debate on the colour model | 5.5 is where the student first reads a PCA plot. The debate follows D3 and uses the same lesson (the plot depends on the sample). |
+| 5.6 | D5 why we remove outliers (confounding, far-away people turn the axes, outliers can be errors) | 5.6 removes the outliers. The two boxes that were already there (thresholds and "Another approach") are not repeated. |
+| 5.7 | D6 eigenvalues and the scree plot; can one region take over a PC (loadings with and without the long-range LD list) | 5.7 has the scree plot and the PCs of the cohort. The loadings experiment needs the cohort state of step 5.6. |
+| 3.4 | A short pointer to the experiment of 5.7 | 3.4 leaves the long-range LD regions out, but the PCs do not exist yet in module 3, so the experiment cannot run there. Decision: the experiment lives in 5.7 and 3.4 points to it. |
+
+Each deep dive has the idea in simple words, an example, R code to run again with the parameter at the top, what to observe, a quick check with a hidden answer and the references. D6 and the LD experiment have no JSON example: they use the student's own results.
+
+### Interactive examples
+
+- `R/pca_examples.R` (base R, fixed seeds) holds the simulations. `scripts/author/pca_examples.R` writes `site_content/pca_examples/*.json`. The numbers in the lesson text are never typed by hand: the table of each example is read from its JSON. Parameters of the design (for example 100 people in each population) are in the text, results are not.
+- Nine examples, with the size of the JSON file: `pc-rotation` 106.8 kB, `fst-snps` 62.5 kB, `admixture` 14.9 kB, `stepping-stone` 84.0 kB, `composition` 18.4 kB, `confounding` 51.7 kB, `outliers` 15.0 kB, `colour-model` 9.4 kB, `projection` 109.2 kB. All are below 300 kB (the total is 472 kB).
+- Site: the component `PcaExample` (SVG, no library). It has one slider for each parameter (native `input[type=range]`, usable from the keyboard), groups by shape and colour (Okabe-Ito colours), a table with the numbers of the current setting, a live text line, no animation (so `prefers-reduced-motion` is respected). The sync script validates the files (number of frames, groups, size). The JSON files are in the page bundle of the step pages that use them.
+- Notebooks: the same R code with the parameter at the top and a panel plot of four or five values. The marker line `{{example:ID}}` is dropped from the notebooks.
+
+### Tests
+
+- `scripts/tests/test_pca_examples.R` (behaviour): the largest variance of the rotating line is at the angle of PC1; with Fst 0 PC1 does not separate the groups, with Fst 0.05 it does, and more variants help near the threshold; the position of mixed people follows their ancestry share; low migration gives a smaller Procrustes error than very high or very low migration, and the turned view is better than the raw view; corner sampling deforms the map; the first eigenvalue is largest for a 50/50 sample; lambda grows with the share of cases from one subpopulation and PC1 as a covariate brings it back; ten distant people take over PC1; shrinkage falls as the reference grows; a call is reproducible; the loadings helper finds a planted peak.
+- `scripts/tests/test_pca_examples.py`: the files exist, are below 300 kB, have the expected structure and are rebuilt byte for byte by the R script.
+
+### Checks
+
+- Python tests: all pass. R tests: all pass with the data of the staging (including `test_main_path_recovery.R` and `scripts/author/test_checkpoint_restarts.R` for the five checkpoints).
+- **The numbers of the main path did not change.** A complete run of `scripts/run_main_path.R` (exit 0) gave a `step_counts.tsv` identical to the run of the morning, and the final summary, the leads, the comparison, the clumps and the association table are byte for byte the same. The deep dive chunks are not in the main script (they are `eval=FALSE`), and they write only into files and folders with their own prefixes (`s5-5_dd_`, `s5-7_dd_`).
+- All 11 R chunks of the deep dives were executed on the staging data (no error). The notebook of the whole course renders in Quarto 1.10.18 with execution (exit 0, 0 errors, the same 10 cosmetic warnings of module 7 as before). The nine notebooks render with `--no-execute`.
+- Site: `sync:gwas`, `tsc`, lint (0 errors, 10 old warnings), review build and production build pass. axe-core 4.14.1 on steps 3.4, 5.1, 5.4, 5.5, 5.6 and 5.7, light and dark, 360 and 1280 px (24 runs): 0 violations and no horizontal overflow. Keyboard test: every slider of every PCA example changes with the arrow keys, the live text changes and the table has its rows (5.1: 4 examples, 7 sliders; 5.4: 1 example, 2 sliders; 5.5: 2 examples, 4 sliders; 5.6: 2 examples, 2 sliders).
+
+### Decisions and findings that you should know
+
+1. **Superseded.** The first version of this note said that the colour model did not reproduce the brief. The brief was wrong and the model agrees with the article (see Corrections, point 1).
+2. **No verified reply to Elhaik 2022.** I searched PubMed and Crossref and found none, so the debate cites none and names none. It says so and asks students to ask the instructor. See `references_checked.md`.
+3. **Superseded.** The formula of the phase change is now in the text and in the example (see Corrections, point 5).
+4. **"Contested" claims.** The article's claim about 32,000 to 216,000 studies is described as the most far-reaching claim, to be judged against independent replies. I did not write that it is "disputed" as a fact, because I could not verify a source.
+5. **The grid example is not a real stepping-stone model fitted to data.** It is a forward simulation of drift and migration between four neighbours on a 6 by 6 grid (1,000 variants, 100 generations). Very high migration gives a blur, moderate migration gives a map, very low migration gives islands. Corner sampling deforms the map. The labels are neutral (A1 to F6). No map of Europe and nothing that imitates the figure of Novembre et al. 2008.
+6. **Real data example (EUR).** The staging reference holds CEU, GBR, IBS and TSI but no FIN. The code uses the populations that exist, and the text does not say how many there are. `--maf 0.05` is needed because PLINK refuses PCA with rarer variants for 212 people.
+7. **The simulated data have a locus that takes over a PC.** It is the real long LD of the MHC region, inherited from the real haplotypes used by the simulator. See Corrections, point 2.
+8. **Commits.** The blocks for 3.4, 5.4, 5.5, 5.6 and 5.7 are in one commit because they share the same lesson files and the generated files (the tool cannot stage parts of a file). The other changes are one per commit.
+9. **Bundle size.** Solved. The files are fetched when a box is opened (see Corrections, point 4).
+
+### References used and not used
+
+Used and verified (details in `references_checked.md`): Jolliffe and Cadima 2016; Novembre et al. 2008 (full text of the author manuscript read through PubMed); Novembre and Stephens 2008; McVean 2009; Elhaik 2022 (abstract only); Price et al. 2006, Patterson et al. 2006, Privé et al. 2020, Grinde et al. 2024 and Price et al. 2008 (already verified). Not used: a reply to Elhaik (none verified); the formula of the Patterson threshold (not readable); the later Mohseni and Elhaik article in eLife (Crossref marks it as retracted, and it is not needed).
+
+### Blocks not done
+
+None of the blocks of the brief was left out. D6 has no dynamic example by design (it uses the student's own eigenvalues). The instructor notes are in hidden boxes inside the debate.
+
+### Commits
+
+Course (`course/2026.5-pca`): the toy examples and their tests; the `deep_dive` block in the exporter and the notebooks; step 5.1; the scaling of the raw grid view; the projection example; the loadings helpers; the blocks for 3.4, 5.4, 5.5, 5.6 and 5.7; the European example in 5.5; the references report; this report. Site (`course/2026.5-pca-preview`): the component and the page change; two syncs of the course content.
+
+## Session of 18 November, morning
+
+Written for the author. Everything is on the branches `course/2026.5` (course) and `course/2026.5-preview` (site). Nothing was merged into `main` and no release was made. No password was asked for, read or written. No encrypted archive was made. No force, rebase, reset, stash, clean, restore or amend was used.
+
+### 1. Grinde reference (verified, now used)
+
+- The DOI `10.1371/journal.pgen.1011242` is verified on 18 November 2026. Crossref: "Adjusting for principal components can induce collider bias in genome-wide association studies", PLOS Genetics, volume 20, article e1011242, 16 December 2024, five authors (Grinde, Browning, Reiner, Thornton, Browning). PubMed: PMID 39680601, same title and authors. "Grinde 2019" was the wrong name. The report `references_checked.md` now lists the 2024 paper and no longer lists a "not verified" entry.
+- Step 3.4 and step 5.7 now say that the regions follow the list collected by Grinde et al. 2024, with the DOI link. This rests on the README of `kegrinde/PCA`, which names the paper for its lists of high-LD regions (it points to Table 1). I did not read the full text of the paper, only its abstract in PubMed. The repository still has no licence file, so the list stays in the course data and not in the project.
+- The optional box "Another approach" of step 5.7 has a new paragraph on the result of the paper. In simple words: leaving out the known long-range LD regions is common advice, but it did not remove the collider bias that the authors found in samples of African American people (mixed ancestry), where later PCs describe small parts of the genome. LD pruning worked better. The paragraph explains "collider" in one sentence and says why the risk is smaller in our cohort (one European cluster, and only PC1 carries ancestry). It advises checking what each PC describes before using it.
+
+### 2. Genes near the regional plots (2h, done)
+
+- **Licence.** Checked on 18 November 2026 and quoted in `references_checked.md`: UCSC says "GENCODE data are available for use without restrictions."; GENCODE says "All the GENCODE project data is open access"; EMBL-EBI says it "places no additional restrictions on the use or redistribution of the data" and "expects attribution". The attribution is in `annotation/README_genes.txt` and in step 7.6.
+- **Version.** GENCODE human release 50 (GRCh38, Ensembl 116, header date 2026-04-08), `gencode.v50.basic.annotation.gtf.gz` (79,970,394 bytes, SHA-256 `5b9ad9aa71f6ab5d55123c51f74723644a895bc0cbaa9cee8fbc11bb9dec0bf7`). It is the newest release folder on the EBI FTP. The file stays in `C:\GWAS_trials\gencode`. It is not in the repository or in the staging.
+- **Extract.** `scripts/author/extract_region_genes.py` keeps the protein-coding genes (`gene_type` "protein_coding") that overlap the three windows plus 50 kb on each side. I used the windows of the regional plots, which are in step 7.6 (lead variant plus and minus 500 kb). Step 7.7 compares analyses and has no regional plots. Result: L1 (chromosome 3) 0 genes, L2 (chromosome 9) 11 genes, L3 (chromosome 12) 24 genes, 35 in total. The columns are chr, start, end, gene_name, strand. Three names are Ensembl identifiers (`ENSG00000285269`, `ENSG00000111780`, `ENSG00000288623`), because GENCODE has no symbol for them.
+- **Staging.** New folder `annotation` in `classroom-stage-2026.2` with `genes_gencode_v50_regions.tsv` (1,130 bytes) and `README_genes.txt` (686 bytes). The staging has 111 files (it had 109) and 656,324,189 bytes. The new manifest hash is in the final section.
+- **Plots.** `plot_regional()` has a second panel with the genes (`guided_genes(cfg)` reads the table). Genes that would overlap go on separate rows, and a label never covers another one. The caption in the picture and in the text says: "Gene positions are real. The association signals are simulated, so these genes are not causal." The L1 panel says "No protein-coding gene in this window". The notebooks carry the new code and text (nine notebooks regenerated). The website shows the text and the code of step 7.6, not pictures, so the track is described there and the picture appears when a student runs the step.
+- **Test.** `scripts/tests/test_regional_genes.R`: missing file gives one clear message and a plot without the track, a damaged file gives a message, a table with overlapping genes and a very long name draws, and a window without genes draws. It passes.
+
+### 3. The variant of step 4.3 (no error)
+
+Details are in `analysis_change_trials.md` (new last section). In short: step 3.6 removes four different relatives in 2026.5 (the call-rate rule), so a few allele frequencies move by about 0.0003. 23 variants fall below the 1% limit of step 4.3 in 2026.5 and 22 other variants pass it. The net result is 239,019 and 239,018. In step 4.4 the Hardy-Weinberg test removes 167 variants in 2026.4 and 166 in 2026.5. The variant that balances the count is `GSA-rs10905119` (later `10:7224559:T:G`) on chromosome 10: midp 9.5e-07 in 2026.4 (removed, below 1e-6) and 1.4e-06 in 2026.5 (kept), because one control genotype differs. The final count is 238,513 in both versions, but the two lists differ by 23 variants each. It is a coincidence of two small changes.
+
+### 4. Text of the MCD box (5.6)
+
+Checked against a new run on the 2026.5 data: the six-SD rule removes 33 samples, the robust Mahalanobis distance removes 39 (33 in common, 6 only MCD, none missed), and the nearest 1000 Genomes group removes 33 (33 in common). The box has these numbers. The "11 more" of the first trial remained only in the history table of `analysis_change_trials.md`, which now has a note that it does not apply to 2026.5.
+
+### Errors that I found and fixed
+
+1. **Corrupted paths in the commands for the data release (my mistake of the night).** In `docs/release_packaging.md` the paths `...\codex_work\release-data-2026.2` and `C:\Program Files\7-Zip\7z.exe` had control characters (a carriage return and a bell character), because my shell tool turned `\r` and `\7` into them. The commands would have failed. They are repaired and the file was scanned for control characters (none left). Please use the version of this commit.
+2. **Old lambda in the final summary.** The text of step 7.8 and the module 7 recap still said that the lambda without PCs is 1.546 (the 2026.4 value). On the 2026.5 data it is 1.527 (step 7.7 already said so). The text is corrected, and so are the stored `s7-8_summary.md` in the checkpoint 7.8 of the staging. The expected pictures `s7-6_regional.png` of the checkpoints 7.6 and 7.8 were replaced with the new picture with genes, and the two `MANIFEST.tsv` files of those checkpoints were rewritten. Nothing else in the staging changed.
+3. **Process, not content.** A web server from the night was still listening on port 3100 and served the old pages for my first check. I stopped it and repeated the checks on the new build.
+
+### Checks (all passed)
+
+- Python tests: all pass. R tests: all pass with the new data (`test_checkpoint_replay`, `test_checkpoints`, `test_course_setup`, `test_file_comparison`, `test_guided_module_check`, `test_guided_modules`, `test_plink_setup`, `test_preflight_no_data`, `test_preflight_output`, `test_regional_genes`, `test_session_locale`, `test_summary_stats`, `test_unicode_plink`, `test_main_path_recovery`, `scripts/author/test_checkpoint_restarts.R` for all five checkpoints).
+- `scripts/run_main_path.R`, complete run on `classroom-stage-2026.2`: exit 0. `step_counts.tsv` is identical to the night run. Final cohort 1,811 samples (898 cases, 913 controls), 238,513 variants, 236,820 tests, 8 hits, 3 clumps, lambda 1.0157. All file comparisons say "matches", including `s7-8_summary.md` and `s7-6_regional.png`.
+- Quarto 1.10.18 (RStudio): the complete notebook renders with execution (exit 0, 121 seconds, 0 error cells; the same 10 cosmetic warnings "List item N has no corresponding annotation" in module 7 as in 2026.4). The nine notebooks render with `--no-execute` (exit 0).
+- Site (branch `course/2026.5-preview`): `sync:gwas` (63 steps), `tsc`, lint (0 errors, 10 warnings that were already there), review build and production build pass. axe-core 4.14.1 on 16 pages (home, /teaching, steps 0.3, 3.1, 3.3, 3.4, 3.6, 4.2, 5.5, 5.6, 5.7, 6.1, 6.2, 6.7, 7.6, 7.7), light and dark, 360 and 1280 px: 64 runs, 0 violations, no horizontal overflow. The text of steps 3.4, 5.7 and 7.6 on the new build shows the Grinde citation, the collider bias paragraph and the gene track text.
+
+### What changes for the data release
+
+- The staging has 111 files and 656,324,189 bytes. The manifest `classroom-stage-2026.2.MANIFEST.tsv` has the SHA-256 `a93c0f8ee2d0ed04bcf6d31466b41e4bbeffd7e9956d6e5c940779a7ecb9b9da` (the night value `3acbf378...` and the intermediate value `34c13296...` are obsolete). `docs/release_packaging.md` has the new number.
+- The encryption commands do not change: the packaging script now accepts the folder `annotation` and its inventory check reads the 111 files. The archive will hold the new folder. The only change is that you must use the repaired commands of this commit.
+
+## Session of 17-18 November, night
+
+Update of the morning of 18 November: step 2h (genes) was done afterwards, "Grinde 2019" is Grinde et al. 2024 (verified), the staging has 111 files and a new manifest hash, and two errors of this night were fixed. See the section above. Where this section says that genes were skipped, that the staging has 109 files, or gives the hash `3acbf378...`, the morning section is the current version.
+
+Written for the author. Phase 1 is published (project release 2026.4 and the website). Phases 2 to 4 are on branches and are NOT published. No password was asked for, read or written. No encrypted archive was made.
+
+### Phase 1: release project-2026.4 (published)
+
+- `highLD_b38.bed` and `exclude_b38.txt` are in `.git/info/exclude` and were never committed. They were moved out of the folder only while `npm run sync:gwas` ran, so that the synced index says "clean".
+- Course: version 2026.4 named in the README, step 0.3, the packager defaults, the release checklist and the changelog (commit b8121b4). Merge without squash of `notebooks/all-modules` into `course/2026-guided-training` (1e05565). All Python and R tests passed, including `test_main_path_recovery.R` (seven restarts).
+- ZIP: `GWAS_course-2026.4.zip`, 75 files, 21,549,856 bytes, with the four pinned PLINK 2 programs (Windows, macOS Apple Silicon, macOS Intel, Linux). SHA-256 `dba5184b686cd841a1a9d93559819671aaf845577015541f22d87c5e5e0facaa`. The package check (fresh-folder test, 426 local links) passed. Six UK Biobank pages answer 403 to automated requests, as in earlier releases.
+- Student rehearsal on a new folder: the ZIP was extracted, the PLINK 2 program of the ZIP was used, and `run_main_path.R` ran to the end (exit 0). `step_counts.tsv`, lambda, comparison, clump and summary statistics were byte-identical to the 2026.3.3 run.
+- Annotated tag `project-2026.4` on 1e05565. Release "Project 2026.4" with the ZIP, its `.sha256` and the PLINK source ZIP (copied from release 2026.3.3, same hash and size), marked Latest. The SHA-256 of the file downloaded from the public URL matches.
+- Website: `main` was merged into `course/notebook-style` first (the logo fix e6aeb74c/e1e73c8 came in without a conflict, and `NavbarClient.tsx` was not touched by hand). `sync:gwas`, `tsc`, lint (0 errors) and both builds (review and production) passed. axe-core 4.14.1 on the home page, /teaching and steps 0.3, 3.1, 3.5, 4.4, 5.5, 7.3 and 7.7, light and dark, 360 and 1280 px: 36 runs, 0 violations. Merge into `main` (9c6abb9), push, live check: step 0.3 links `GWAS_course-2026.4.zip` (11 times) and axe on the live site gave 36 runs and 0 violations. No revert was needed.
+- Temporary folders that I created for the release (`release_2026.4`, `student_2026.4`, the download and source-asset folders) were deleted. `C:\GWAS_trials\plink_cache` and the trial folders stay.
+
+### Phase 2: course 2026.5 (branch `course/2026.5`, not published)
+
+Commits (all on `course/2026.5`, pushed): 8e19f1d (renumbering), 1bce457 (LD list and call-rate rule), 2262653 (numbers and helpers), the commit with the three alternative-method boxes, 7872c5c (numbers and tables), 0a9e8f5 (new trials, stager, notes), 81bc5d3 (reports) and 88d9cd7 (step 5.7 boxes).
+
+- **2a. Renumbering.** Step 6.2 is removed and merged into 6.1 (definition of the odds ratio, the logistic model, the glm in the 6.1 chunk). Steps 6.3 to 6.8 are 6.2 to 6.7 in the lessons, chunk labels, file prefixes, `R/guided.R`, `R/course.R`, tests, notebooks, JSON, `run_main_path.R`, `CLAUDE.md`. The main path has 63 steps. Impact outside the repository: `docs/review/remove_step_6_2_impact.md`. Decision (cautious): the old and new addresses overlap, so a redirect for old `/module-6/step-6-N` would hide the new pages. Only `step-6-8`, which no longer exists, has a permanent redirect (308) to `step-6-7`, set in `next.config.ts`. I made one slip: a first renumbering script ran twice and shifted the numbers twice. I found it at once, rebuilt every affected file from the committed text and repeated one correct pass (no pushed commit was affected).
+- **2b. Long-range LD list.** The GRCh38 list of 18 regions replaces the six course intervals at 3.4 and 5.7. Decision: BED file read with `bed0` (the start is counted from 0, which is the BED convention, so no conversion is needed). The text explains why (MHC, the 8p23 and 17q21 inversions), the sources (DOIs verified) and that nine centromeric regions could not be converted from build 36. Licence check: the repository GrindeLab/PCA declares no licence, and the file comes from the review notes. Decision: the file is not in the repository. It is in the data (`pca_reference/highLD_b38.bed`).
+- **2c. Relatives.** The sample with the lower call rate is removed (`--missing sample-only` on the 3.5 state, a third PLINK command at 3.6). Four samples change. The text explains why.
+- **2d. Ancestry outliers (5.6).** Main method unchanged (6 SD). The "Another approach" box has the robust Mahalanobis distance (MCD, package MASS, 99.9% chi-squared cutoff) and the nearest 1000 Genomes group, a comparison table and a PCA plot with a different symbol for each method. On the new data: the 6 SD rule removes 33 samples, the nearest-group method the same 33, the MCD method 39 (6 more at the edge of the European cluster, with squared distances between 18.8 and 24.6 against a cutoff of 18.47, and a largest single-PC distance of 4.3 SD). About 1.8 false flags are expected at the 99.9% point among 1,811 samples. This is why the course keeps 6 SD.
+- **2e. Number of PCs (5.7).** Ten PCs stay. The box explains the scree plot, the PCs associated with the outcome and lambda; it has the table for 0, 1, 2, 3, 5, 10, 15 and 20 PCs (hits 17, 8, 8, 8, 8, 8, 8, 8; lambda 1.5273, 1.0101, 1.0136, 1.0137, 1.0150, 1.0157, 1.0185, 1.0183) and one sentence on the Tracy-Widom test (not run).
+- **2f. Threshold trials.** All sweeps were recomputed. New sweeps: 3.3 (female limits 0.1 to 0.4 and male limits 0.6 to 0.9), 3.4 (r2 0.1, 0.2, 0.5 and windows 50, 200, 1000 kb, counts only), 4.2 (p-value 1e-3 to 1e-8), 5.6 (4 to 8 SD, and the MCD at the 0.99, 0.999 and 0.9999 quantiles, an alternative with no course value) and 5.7 (hits and lambda for 0 to 20 PCs). Script, JSON, TSV and the test were extended. All 15 course values (14 counts and the ten-PC trial) match the main path (`step_counts.tsv`, the kept variants of 3.4, and hits and lambda of 7.7). The site chart handles the new kinds (alternative sweeps without course value, and a hits and lambda switch for the PCs).
+- **2g. Fine-mapping.** A box in step 7.6 (not a new step, to avoid another renumbering). Wakefield's approximate Bayes factor in base R (`credible_set()`), prior standard deviation 0.2 on the log odds ratio (W = 0.04), 95% credible sets. Results: L1 (chromosome 3) has 42 variants, a set of 1 variant, PIP 1.000 for rs1994750. L2 (chromosome 9) has 66 variants, a set of 1, PIP 0.994 for rs10820598. L3 (chromosome 12) has 94 variants, a set of 2, PIP 0.918 for rs7953249. The text covers what a credible set is, the single-causal-variant limit and SuSiE (not run).
+- **2h. Genes near the lead variants: skipped.** I could not verify the GENCODE licence terms tonight from a source I can cite, and I did not want to add an unverified file to the data. The text would also need your review, because the positions are real and the signals are simulated. Suggestion for later: a small extract of protein-coding genes in the three windows from GENCODE for GRCh38, in the data release, with the licence and release number named in the text.
+- **2i.** `docs/review/future_content_proposals.md` (survival analysis, and a second dataset).
+- **Checks.** Regenerated exports, JSON, `run_main_path.R` and notebooks after each change; the notebook check and text check pass (0 errors, 0 warnings). Python tests all pass. R tests all pass with the new data (`test_main_path_recovery.R`, `test_guided_modules.R`, `test_checkpoints.R`, `test_checkpoint_replay.R`, `test_guided_module_check.R`, `test_summary_stats.R`, `test_file_comparison.R`, `test_course_setup.R`, the preflight, locale, Unicode and PLINK setup tests and `check_course.R`). The author test `test_checkpoint_restarts.R` passed for all five checkpoints. A complete `run_main_path.R` on `classroom-stage-2026.2` ended with exit 0, with all expected-count checks passing. All 15 optional chunks (the threshold boxes, the outlier methods, the number of PCs and the credible sets) ran at least once without error.
+- Quarto: the nine `.qmd` files render with `--no-execute` (Quarto 1.10.18 from RStudio, exit 0). The complete notebook `gwas_course_complete.qmd` also rendered WITH execution on `classroom-stage-2026.2` (copy of the branch outside the repository, exit 0 in 124 seconds, 161 cells, 0 error cells). When executed, module 7 shows 10 Quarto warnings ("List item N has no corresponding annotation in the code cell"). The same 10 warnings appear when the 2026.4 notebook of module 7 is executed, so they are not new. They are cosmetic (code annotations of the 12-step chunk of step 7.7) and I did not change them.
+
+New expected numbers next to the 2026.4 numbers. The counts after each step are identical except at step 4.3, where one variant fewer remains. The cohorts differ in four samples (step 3.6), so the composition of the final cohort changed.
+
+| Step | 2026.4 samples | 2026.4 variants | 2026.5 samples | 2026.5 variants |
+| --- | --- | --- | --- | --- |
+| 2.2 | 2,016 | 299,523 | 2,016 | 299,523 |
+| 2.5 | 2,016 | 296,510 | 2,016 | 296,510 |
+| 2.7 | 2,016 | 296,510 | 2,016 | 296,510 |
+| 2.8 | 2,016 | 296,510 | 2,016 | 296,510 |
+| 3.1 | 2,013 | 296,360 | 2,013 | 296,360 |
+| 3.2 | 1,971 | 296,360 | 1,971 | 296,360 |
+| 3.3 | 1,963 | 296,360 | 1,963 | 296,360 |
+| 3.4 | 1,963 | 296,360 | 1,963 | 296,360 |
+| 3.5 | 1,950 | 296,360 | 1,950 | 296,360 |
+| 3.6 | 1,920 | 296,360 | 1,920 | 296,360 |
+| 3.7 | 1,844 | 296,360 | 1,844 | 296,360 |
+| 3.8 | 1,844 | 296,360 | 1,844 | 296,360 |
+| 4.1 | 1,844 | 295,559 | 1,844 | 295,559 |
+| 4.2 | 1,844 | 295,439 | 1,844 | 295,439 |
+| 4.3 | 1,844 | 239,019 | **1,844** | **239,018** |
+| 4.4 | 1,844 | 238,852 | 1,844 | 238,852 |
+| 4.5 | 1,844 | 238,513 | 1,844 | 238,513 |
+| 4.6 | 1,844 | 238,513 | 1,844 | 238,513 |
+| 5.2 | 1,844 | 238,513 | 1,844 | 238,513 |
+| 5.4 | 1,844 | 238,513 | 1,844 | 238,513 |
+| 5.6 | 1,811 | 238,513 | 1,811 | 238,513 |
+| 5.7 | 1,811 | 238,513 | 1,811 | 238,513 |
+
+| Result | 2026.4 | 2026.5 |
+| --- | --- | --- |
+| Final cohort | 1,811 samples (900 cases, 911 controls), 238,513 variants | 1,811 samples (898 cases, 913 controls), 238,513 variants |
+| Pruned sites at 3.4 and 5.7 | 69,539 and 68,622 | 68,800 and 67,905 |
+| Shared sites with the reference (5.2) | 48,614 | 48,615 |
+| Removed at 4.3 (frequency) and 4.4 (Hardy-Weinberg) | 56,420 and 167 | 56,421 and 166 |
+| Finite tests, hits, clumps | 236,815, 8, 3 | 236,820, 8, 3 |
+| Lambda (main, no PCs, no QC and no PCs) | 1.0165, 1.546, 1.655 | 1.0157, 1.527, 1.655 |
+| Hits without PCs, without QC and PCs | 15 and 19 | 17 and 19 |
+
+### Phase 3: new data (staging, not encrypted)
+
+- `C:\WEB_site\data_sources\codex_work\classroom-stage-2026.2`: 109 files, 656,290,527 bytes, made by `scripts/author/stage_main_path.py` (new option `--ld-list`) from a complete run of the 2026.5 course. Checkpoints are renumbered and recomputed (`6.1`, `6.2`, `6.3`, `6.4`, `6.6`, `6.7`, `7.6`, `7.8` in module 6 and 7; full boundaries 2.8, 3.8, 4.6 and 5.7). The folder `classroom-stage-2026.1-final` was not touched. No instructor file is in the folder (checked by name).
+- Manifest `classroom-stage-2026.2.MANIFEST.tsv` and its SHA-256 `classroom-stage-2026.2.MANIFEST.tsv.sha256` (`3acbf3788b0a6f3b6c011ec7aaa3ba915a631a56df288afa194f0883e2444539`). All 109 files were checked against the manifest (0 differences).
+- New instructor files beside the old ones, which are unchanged: `sim2026\instructor\answer_key_2026.2.json` and `build_report_2026.2.md`. They are not in the repository.
+- Verification with the course functions: the restart, checkpoint, replay, module check and summary-statistics tests above all ran on this folder. I did not build an unencrypted ZIP: the download function is written for encrypted archives, so I verified the folder against its manifest and ran the restore tests instead.
+- `docs/release_packaging.md` has the exact commands for `data-2026.2` (password typed by you, packager call with the new `--version` option, `gh release create`) and the list of what to update afterwards (`config.R`, steps 0.4 and 0.7, README, docs, the site). The packager now takes `--version` (default 2026.2).
+
+### Phase 4: website preview (not merged)
+
+- Branch `course/2026.5-preview` from `main` (after phase 1). Commits 575bc78 (code), 2d95ff6 (synced content). Preview: https://personal-site-6n2muil6h-mgentiluomos-projects.vercel.app
+- `sync:gwas` (63 steps), `tsc`, lint (0 errors), review and production builds pass. axe-core 4.14.1 on 16 pages (home, /teaching and steps 0.3, 3.1, 3.3, 3.4, 3.6, 4.2, 5.5, 5.6, 5.7, 6.1, 6.2, 6.7, 7.6 and 7.7), light and dark, 360 and 1280 px: 64 runs, 0 violations, no page wider than the screen. Keyboard: ArrowRight on the slider of the PC chart moves from "Number of PCs 10: 8 hits below 5e-8 (course value)." to "Number of PCs 15: 8 hits below 5e-8." and the live region follows. The redirect `/teaching/gwas/module-6/step-6-8` answers 308 to `step-6-7`.
+- Pages to look at: steps 3.3, 3.4, 4.2, 5.6 and 5.7 (chart and "Try other thresholds"), 5.6 and 5.7 and 7.6 ("Another approach"), 6.1 (odds ratio and model together), 6.2 to 6.7 (new numbers) and 7.3 to 7.7.
+
+### Still to do and to decide
+
+- Encrypt and publish `data-2026.2` (commands in `docs/release_packaging.md`), then release the project 2026.5 with it, and merge the preview into `main`.
+- Review of the preview and of the new boxes (the text is long, so check the level).
+- Decide the redirect question for module 6 (see 2a) and whether to keep the optional boxes in the notebooks as callouts (they are).
+- Genes near the leads (2h) if you want them. The GENCODE licence must be checked first.
+- Quarto with execution: see the Quarto line above.
+
 ## Session of 17 November, Riccardo's review
 
 Written for the author. Status at the last push: Parts 1, 2, A, B, C and 3 are done. The course is on `notebooks/all-modules` and the website preview is on `course/notebook-style`. Release 2026.4 and the website merge into `main` are NOT done: they wait for your review of the preview. Part 4 (renumbering of module 6) comes after the release.

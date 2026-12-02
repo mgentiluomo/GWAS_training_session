@@ -63,6 +63,7 @@ def build_models(root: Path = ROOT, additional: bool = False) -> list[dict]:
                 "terminal_commands": record["plink"]["commands"],
                 "thresholds": (record.get("blocks") or {}).get("try_other_thresholds", ""),
                 "approach": (record.get("blocks") or {}).get("another_approach", ""),
+                "deep_dive": (record.get("blocks") or {}).get("deep_dive", ""),
             })
         models.append({"module": number, "title": module["title"], "prerequisites": spec,
                        "time": re.match(r"[^.]*\.", time_line[1])[0] if time_line else "",
@@ -204,9 +205,14 @@ def render_steps_rmd(model: dict) -> list[str]:
         else:
             lines.extend(["No PLINK equivalent", ""])
         if record.get("thresholds"):
-            lines.extend(["### Try other thresholds (optional)", "", notebook_links(record["thresholds"]), ""])
+            lines.extend(["### Try other thresholds (optional)", "", notebook_links(drop_example_lines(record["thresholds"])), ""])
         if record.get("approach"):
-            lines.extend(["### Another approach (optional)", "", notebook_links(record["approach"]), ""])
+            lines.extend(["### Another approach (optional)", "", notebook_links(drop_example_lines(record["approach"])), ""])
+        if record.get("deep_dive"):
+            intro, sections = split_deep_dives(record["deep_dive"])
+            lines.extend(["### Optional: deep dives", "", notebook_links(intro), ""])
+            for title, body in sections:
+                lines.extend([f"#### {title}", "", notebook_links(drop_example_lines(body)), ""])
     return lines
 
 
@@ -266,6 +272,43 @@ def glossary_entries(root: Path = ROOT) -> dict[str, tuple[str, str]]:
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
         entries[match[2]] = (match[1], text[match.end():end].strip())
     return entries
+
+
+DEEP_DIVE_HEADING = re.compile(r"^#### ", re.M)
+
+
+def split_deep_dives(text: str) -> tuple[str, list[tuple[str, str]]]:
+    """The deep_dive block holds a short introduction and then one section for each deep dive ("#### Deep dive: ..." or
+    "#### Debate: ..."). The website and the notebooks show each section as its own closed box."""
+    parts = DEEP_DIVE_HEADING.split(text)
+    sections = []
+    for part in parts[1:]:
+        title, _, body = part.partition("\n")
+        sections.append((title.strip(), body.strip("\n")))
+    return parts[0].strip("\n"), sections
+
+
+EXAMPLE_LINE = re.compile(r"^\{\{example:[a-z0-9-]+\}\}[ \t]*(?:\r?\n)?", re.M)
+
+
+MOVE_NAMED = re.compile(r"Move the \*\*(.+?)\*\* slider to \*\*(.+?)\*\*")
+MOVE_PLAIN = re.compile(r"Move the slider to \*\*(.+?)\*\*")
+MOVE_IT = re.compile(r"Move it to \*\*(.+?)\*\*")
+
+
+def drop_example_lines(text: str) -> str:
+    """A line {{example:ID}} marks an interactive example on the website. The notebook has the R code instead.
+    The guided "Try this" steps move a slider on the website. In the notebook they change a value in the R chunk."""
+    text = EXAMPLE_LINE.sub("", text)
+    text = re.sub(r"(,| and) the \*\*(.+?)\*\* slider to \*\*(.+?)\*\*", lambda m: f"{m[1]} **{m[2]}** to **{m[3]}**", text)
+    text = MOVE_NAMED.sub(lambda m: f"Change **{m[1]}** to **{m[2]}**", text)
+    text = MOVE_PLAIN.sub(lambda m: f"Change the setting to **{m[1]}**", text)
+    text = MOVE_IT.sub(lambda m: f"Change it to **{m[1]}**", text)
+    text = text.replace("**Try this.**", "**Try this: change the value in the R chunk and run it again.**")
+    text = text.replace("The buttons above the chart switch between the hits below 5e-8 and lambda.",
+                        "The left plot shows lambda and the right plot shows the hits below 5e-8.")
+    text = re.sub(r"(\*\*[^*\n]+\*\*|\bthe [A-Za-z0-9 ()]+?) slider\b", lambda m: m[1] + " setting", text)
+    return text
 
 
 def qmd_thresholds(text: str, used: set[str]) -> str:
@@ -440,10 +483,17 @@ def render_steps_qmd(model: dict, used: set[str] | None = None) -> list[str]:
             lines.extend(['::: {.callout-note title="PLINK terminal equivalent"}', "", "No PLINK equivalent", "", ":::", ""])
         if record.get("thresholds"):
             lines.extend(['::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}', "",
-                          qmd_thresholds(record["thresholds"], used), "", ":::", ""])
+                          qmd_thresholds(drop_example_lines(record["thresholds"]), used), "", ":::", ""])
         if record.get("approach"):
             lines.extend(['::: {.callout-tip title="Another approach (optional)" collapse="true"}', "",
-                          qmd_thresholds(record["approach"], used), "", ":::", ""])
+                          qmd_thresholds(drop_example_lines(record["approach"]), used), "", ":::", ""])
+        if record.get("deep_dive"):
+            intro, sections = split_deep_dives(record["deep_dive"])
+            if intro.strip():
+                lines.extend([qmd_thresholds(intro, used), ""])
+            for title, body in sections:
+                lines.extend([f'::: {{.callout-tip title={json.dumps(title)} collapse="true"}}', "",
+                              qmd_thresholds(drop_example_lines(body), used), "", ":::", ""])
     return lines
 
 

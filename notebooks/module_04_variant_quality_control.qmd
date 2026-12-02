@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "590070cd5b754eb36f8d6fc9676a68e9bde1ea6bbab901085bdfa496a35008cd"
+course_source_sha256: "2aee4eb31d9e0f6b63412e00572eaa462d14cace68d5ab0ab908a73b1c200403"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -106,13 +106,33 @@ bin/plink2 --pfile results/guided/s3-8_state --geno 0.02 --make-pgen --out resul
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-At this step `--geno 0.02` removes variants with more than 2% missing calls in the samples that remain. A strict limit removes more variants, but each variant that stays has more complete data. A generous limit keeps more variants with more missing calls. Missing calls that depend on the disease status can create false associations, which is why a clear limit matters. Each trial starts from the cohort saved at 3.8 and changes the limit only.
+Each trial starts from the cohort saved at 3.8 and changes the limit only.
+
+**Chart: --geno.**
+
+**Why this simulation.** Variants with many missing calls give weak data. How strict should the variant filter be?
+
+**How to read the chart.** Each point is one `--geno` value: variants with more than that share of missing calls are removed. The vertical axis counts the variants removed, and the diamond is the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.2**. No variant is removed, because step 3.1 already removed the worst.
+- Change it to **0.01**. Many more variants are removed.
+
+**What you should see, and why.** Step 3.1 already removed the variants with the most missing calls, so looser limits remove nothing. Stricter limits remove variants with a little missing data.
+
+**Why it matters for your GWAS.** [step 4.1](../lessons/module_04_variant_quality_control.Rmd#step-4-1) cleans variants after the sample checks. Missing calls that depend on disease status can create false associations ([step 4.2](../lessons/module_04_variant_quality_control.Rmd#step-4-2)).
+
+**Key idea:** A variant filter trades the number of variants against the completeness of each.
 
 ```{r}
 #| label: s4-1_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. Each trial starts from the same input and changes one threshold only.
 thresholds <- c(0.01, 0.02, 0.05, 0.10, 0.20)
 trial <- threshold_counts(cfg, guided_path(cfg, "3.8"), "--geno", thresholds)
@@ -122,7 +142,6 @@ trial
 plot_threshold_trials(trial, "Variants removed")
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
-
 
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
@@ -136,15 +155,11 @@ The expected result of the trials:
 
 | Threshold | Variants removed | Variants remaining |
 | --- | --- | --- |
-| 0.01 | 1,053 | 295,307 |
+| 0.01 | 1,052 | 295,308 |
 | **0.02 (course value)** | 801 | 295,559 |
-| 0.05 | 561 | 295,799 |
+| 0.05 | 560 | 295,800 |
 | 0.1 | 0 | 296,360 |
 | 0.2 | 0 | 296,360 |
-
-How to read it. At 0.10 and 0.20 no variant is removed, because step 3.1 already removed the variants above 10% missing. From 0.05 to 0.01 the number of removed variants grows from 561 to 1,053. The course value of 0.02 removes 801.
-
-Expected plot. For `--geno`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. A red diamond marks the course value (0.02), where 801 variants are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
 
 :::
 
@@ -210,6 +225,67 @@ bin/plink2 --pfile results/guided/s4-1_state --exclude results/guided/s4-2_exclu
 
 :::
 
+::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
+
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
+
+Each trial applies a different cutoff to the same test results.
+
+**Chart: test-missing p-value cutoff.**
+
+**Why this simulation.** Variants whose missing calls depend on case or control status can give false associations. How strict should the cutoff be?
+
+**How to read the chart.** Each point is one p-value cutoff for the missingness test, which compares missing calls in cases and controls. The scale is logarithmic. Variants with p below the cutoff are removed. The vertical axis counts them, and the diamond marks the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **1e-03**. Note the count.
+- Change it to **1e-08**. Far fewer variants are removed.
+- Change it to **1e-05**. This is the course value.
+
+**What you should see, and why.** Looser cutoffs add only a few variants, so almost all flagged variants are found at every cutoff except the strictest. A very strict cutoff misses most of them.
+
+**Why it matters for your GWAS.** [step 4.2](../lessons/module_04_variant_quality_control.Rmd#step-4-2) removes variants whose missing calls depend on disease status. Otherwise a variant could look associated only because cases and controls were genotyped differently.
+
+**Key idea:** Variants with strongly status-dependent missing data are found at any reasonable cutoff.
+
+```{r}
+#| label: s4-2_thresholds
+#| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
+# Optional. The trials use the table of tests that the step wrote. No PLINK run is needed.
+missing_table <- guided_table(paste0(guided_path(cfg, "4.2", "missing"), ".missing"))
+cutoffs <- c(1e-3, 1e-4, 1e-5, 1e-6, 1e-8)
+trial <- missing_test_counts(missing_table, cutoffs)
+trial$course_value <- trial$threshold == 1e-5
+trial
+# Plot the removed variants. The course value is the large diamond.
+plot_threshold_trials(trial, "Variants removed")
+# Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
+```
+
+Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
+
+```sh
+bin/plink2 --pfile results/guided/s4-1_state --test-missing --out results/trials/s4-2_trial --threads 2 --memory 2048
+```
+
+The cutoff is not a PLINK option. PLINK writes the table `results/trials/s4-2_trial.missing`, and the cutoff is applied to its column `P`. To repeat a trial, count the rows of the column `P` that are below another number.
+
+The expected result of the trials:
+
+| Setting | Variants removed | Variants remaining |
+| --- | --- | --- |
+| 1e-03 | 126 | 295,433 |
+| 1e-04 | 121 | 295,438 |
+| **1e-05 (course value)** | 120 | 295,439 |
+| 1e-06 | 106 | 295,453 |
+| 1e-08 | 3 | 295,556 |
+
+:::
+
 ## Step 4.3 · Allele frequency {#step-4-3}
 
 We keep variants whose less common DNA version appears in at least 1% of the chromosome copies. This removes variants with too little information for the main disease analysis.
@@ -221,7 +297,7 @@ We keep variants whose less common DNA version appears in at least 1% of the chr
 run_plink(cfg, c("--pfile", guided_path(cfg, "4.2"), "--maf", "0.01", "--make-pgen", "--out", guided_path(cfg, "4.3")))  # <1>
 # Course bookkeeping: records the counts for the next step. Do not change.
 ops <- guided_replay_lists(cfg, "4.3", "4.2")
-guided_register(cfg, "4.3", "4.2", 1844, 239019, operations = ops)
+guided_register(cfg, "4.3", "4.2", 1844, 239018, operations = ops)
 ```
 
 1. Remove variants whose less common DNA version occurs in fewer than 1% of copies.
@@ -239,7 +315,7 @@ Every command also uses `--threads 2` (PLINK runs at most two tasks at the same 
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-56,420 variants are removed because of their observed frequencies. 239,019 variants remain. The simulation did not plant a special list of rare artefacts (errors caused by the technology).
+56,421 variants are removed because of their observed frequencies. 239,018 variants remain. The simulation did not plant a special list of rare artefacts (errors caused by the technology).
 
 :::
 
@@ -256,13 +332,33 @@ bin/plink2 --pfile results/guided/s4-2_state --maf 0.01 --make-pgen --out result
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The minor allele frequency (MAF) is how often the less common version of a variant occurs. `--maf 0.01` removes variants with a MAF below 1%. A rare variant has few carriers, so its test has little power and gives unstable estimates. A higher limit removes more rare variants and keeps a cleaner set. A very high limit also removes real, common signals and shrinks the data a lot. Each trial starts from the cohort saved at 4.2 and changes the limit only.
+The minor allele frequency (MAF) is how often the less common version of a variant occurs. Each trial starts from the cohort saved at 4.2.
+
+**Chart: --maf.**
+
+**Why this simulation.** Rare variants have few carriers, so their tests are weak and unstable. How rare is too rare?
+
+**How to read the chart.** Each point is one `--maf` value: variants whose MAF is below it are removed. The vertical axis counts the variants removed, and the diamond is the course value.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **0.001**. Fewer variants are removed.
+- Change it to **0.05**. More than half of the variants are removed.
+
+**What you should see, and why.** A higher limit removes many more variants, including common-enough ones. A very low limit keeps many variants with only a handful of carriers.
+
+**Why it matters for your GWAS.** [step 4.3](../lessons/module_04_variant_quality_control.Rmd#step-4-3) sets the lowest frequency that the association scan uses. A limit that is too high hides real signals, and one that is too low adds unstable tests.
+
+**Key idea:** The MAF limit trades power on rare variants against stable estimates.
 
 ```{r}
 #| label: s4-3_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. Each trial starts from the same input and changes one threshold only.
 thresholds <- c(0.001, 0.005, 0.01, 0.02, 0.05)
 trial <- threshold_counts(cfg, guided_path(cfg, "4.2"), "--maf", thresholds)
@@ -273,28 +369,23 @@ plot_threshold_trials(trial, "Variants removed")
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
 
-
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
 ```sh
 bin/plink2 --pfile results/guided/s4-2_state --maf 0.02 --make-just-pvar --out results/trials/s4-3_trial --threads 2 --memory 2048
 ```
 
-The log file `results/trials/s4-3_trial.log` states how many variants were removed. To repeat the trial, change the number after `--maf` and use a new `--out` name. PLINK 2 uses the founders to calculate the frequency when the sample table has family information. Our samples are all founders, so this makes no difference here.
+The log file `results/trials/s4-3_trial.log` states how many variants were removed. To repeat the trial, change the number after `--maf` and use a new `--out` name.
 
 The expected result of the trials:
 
 | Threshold | Variants removed | Variants remaining |
 | --- | --- | --- |
-| 0.001 | 33,951 | 261,488 |
-| 0.005 | 47,184 | 248,255 |
-| **0.01 (course value)** | 56,420 | 239,019 |
-| 0.02 | 89,204 | 206,235 |
-| 0.05 | 156,235 | 139,204 |
-
-How to read it. At 0.01 the course removes 56,420 variants. At 0.05 it would remove 156,235, which is more than half of the 295,439 variants that enter this step. Going from 0.01 to 0.001 keeps 22,469 more variants (the difference 56,420 minus 33,951). Many of them have only a handful of carriers.
-
-Expected plot. For `--maf`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. A red diamond marks the course value (0.01), where 56,420 variants are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
+| 0.001 | 33,941 | 261,498 |
+| 0.005 | 47,187 | 248,252 |
+| **0.01 (course value)** | 56,421 | 239,018 |
+| 0.02 | 89,210 | 206,229 |
+| 0.05 | 156,222 | 139,217 |
 
 :::
 
@@ -356,7 +447,7 @@ Every command also uses `--threads 2` (PLINK runs at most two tasks at the same 
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-167 variants are excluded, and 238,852 remain. The strong planted errors are not the only failures. Eight unplanted variants and seven altered duplicate copies also fail. Some mild errors still pass. rs4988235, rs12913832 and rs1426654 leave here. They cannot be used as surviving markers in module 5.
+166 variants are excluded, and 238,852 remain. The strong planted errors are not the only failures. Eight unplanted variants and seven altered duplicate copies also fail. Some mild errors still pass. rs4988235, rs12913832 and rs1426654 leave here. They cannot be used as surviving markers in module 5.
 
 :::
 
@@ -374,13 +465,33 @@ bin/plink2 --pfile results/guided/s4-3_state --exclude results/guided/s4-4_exclu
 
 ::: {.callout-tip title="Try other thresholds (optional)" collapse="true"}
 
-This box is not part of the main path. No later step uses it. It does not change your results.
+This optional box is not part of the main path and does not change your results. The examples use simulated data, so the true answer is known ([why](../lessons/module_05_population_structure.Rmd#step-5-1)).
 
-The Hardy-Weinberg test gives a p-value for each variant in the controls. A smaller cutoff removes fewer variants. A larger cutoff removes more variants, including some that are only unusual. The course does not use one fixed cutoff. It uses the rule 10^(-6 - 0.001 * max(0, n_control - 1000)), where n_control is the number of controls tested at that variant. With 1,000 controls or fewer, the cutoff is 0.000001. Here there are 920 controls, so the course rule is the same as the fixed cutoff 1e-6. The trials below compare fixed cutoffs and the course rule.
+The Hardy-Weinberg test compares the genotype counts of a variant in controls with the counts expected from its allele frequency.
+
+**Chart: HWE p-value cutoff.**
+
+**Why this simulation.** Genotyping errors often break Hardy-Weinberg equilibrium. Which cutoff should remove them?
+
+**How to read the chart.** Each point is one fixed p-value cutoff, on a log scale. The dashed line is the course rule, which here equals the cutoff 1e-06. The vertical axis counts the variants removed.
+
+**Try this: change the value in the R chunk and run it again.**
+
+- Change the setting to **1e-03**. Many more variants are removed.
+- Change it to **1e-10**. The count falls only a little more.
+
+**What you should see, and why.** The count falls slowly after 1e-06, so the variants that fail even at 1e-10 are the clearest departures. Variants removed only at loose cutoffs may be sound.
+
+**Why it matters for your GWAS.** [step 4.4](../lessons/module_04_variant_quality_control.Rmd#step-4-4) removes variants whose genotype counts look like errors. It tests controls only, so a true disease variant is not removed for its disease effect.
+
+**Key idea:** Strong departures are errors at any cutoff, and loose cutoffs also remove sound variants.
 
 ```{r}
 #| label: s4-4_thresholds
 #| eval: false
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # Optional. The trials use the table of tests that the step wrote. No PLINK run is needed.
 cutoffs <- c(1e-3, 1e-4, 1e-6, 1e-8, 1e-10)
 trial <- hwe_counts(guided_table(paste0(guided_path(cfg, "4.4", "hardy"), ".hardy")), cutoffs)
@@ -392,29 +503,24 @@ plot_threshold_trials(trial, "Variants removed")
 # Optional: add engine = "ggplot2" to plot_threshold_trials() to draw the plot with ggplot2 (install.packages("ggplot2") once first).
 ```
 
-
 Plain PLINK 2 command for one trial. It writes only small files with the name that you give to `--out`, never a new dataset:
 
 ```sh
 bin/plink2 --pfile results/guided/s4-3_state --keep results/guided/s4-4_controls.txt --chr 1-22 --hwe 1e-6 midp --make-just-pvar --out results/trials/s4-4_trial --threads 2 --memory 2048
 ```
 
-The course does not use `--hwe`. It filters the table from `--hardy midp` in R, because its cutoff depends on the number of controls. The terminal command above uses a fixed cutoff. PLINK 2 can stop with an error when a cutoff is very strict for the sample size, unless you add a value `k` or the modifier `keep-fewhet` (read the `--hwe` entry of the PLINK 2 manual). PLINK 2 tests only founders by default.
+The course does not use `--hwe`: it filters the table from `--hardy midp` in R, because its cutoff depends on the number of controls. The command above uses a fixed cutoff.
 
 The expected result of the trials:
 
 | HWE p-value cutoff | Variants removed | Variants remaining |
 | --- | --- | --- |
-| 1e-3 | 700 | 238,319 |
-| 1e-4 | 273 | 238,746 |
-| 1e-6 | 167 | 238,852 |
-| 1e-8 | 150 | 238,869 |
-| 1e-10 | 127 | 238,892 |
-| **course rule (course value)** | 167 | 238,852 |
-
-How to read it. At 1e-3 the number removed is 700, and at 1e-4 it is 273. At 1e-6 it is 167, and at 1e-10 it is 127. The number falls slowly after 1e-6. The variants that fail even at 1e-10 show the strongest departures. The variants removed only at the looser cutoffs are less clear, and some of them may be sound.
-
-Expected plot. For `HWE p-value cutoff`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. A red diamond marks the course value (course rule), where 167 variants are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
+| 1e-3 | 701 | 238,317 |
+| 1e-4 | 274 | 238,744 |
+| 1e-6 | 166 | 238,852 |
+| 1e-8 | 149 | 238,869 |
+| 1e-10 | 124 | 238,894 |
+| **course rule (course value)** | 166 | 238,852 |
 
 :::
 

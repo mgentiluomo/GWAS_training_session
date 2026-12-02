@@ -24,14 +24,14 @@ SOURCE = Path(r"C:\WEB_site\data_sources\sim2026\student")
 WORK = Path(os.environ.get("COURSE_RELEASE_WORK") or r"C:\WEB_site\data_sources\codex_work")
 FORBIDDEN = ("instructor", "answer_key", "build_record", "truth")
 DIRECTORIES = {"array", "checkpoints", "final_report", "grch37_exercise",
-               "imputation", "lab_export", "pca_reference", "phenotypes"}
+               "imputation", "lab_export", "pca_reference", "phenotypes", "annotation"}
 # Module A (imputation) is a separate package with its own top folders and its own staging prefix.
 # It also carries the module helpers, R/imputation.R, and no other R file. FORBIDDEN applies to both packages.
 MODULE_A_DIRECTORIES = {"reference_panel", "genetic_map", "imputed", "true_genotypes"}
 PACKAGES = {
     "main": {"directories": DIRECTORIES, "top_files": {"README_simulated.txt"}, "files": set(),
-             "archive": "course-data-2026.1", "stage_prefix": "classroom-stage-",
-             "source": "classroom-stage-2026.1", "output": "release-data-2026.1"},
+             "archive": "course-data-2026.2", "stage_prefix": "classroom-stage-",
+             "source": "classroom-stage-2026.2", "output": "release-data-2026.2"},
     "module-a": {"directories": MODULE_A_DIRECTORIES, "top_files": {"README_simulated.txt", "panel_samples.tsv"},
                  "files": {"R/imputation.R"}, "archive": "module-a-data-2026.1", "stage_prefix": "stage-module-a-",
                  "source": "stage-module-a-2026.1", "output": "release-module-a-2026.1",
@@ -230,11 +230,11 @@ def main() -> None:
     parser.add_argument("--package", choices=sorted(PACKAGES), default="main",
                         help="main: the course data; module-a: the imputation module (stage-module-a-* folder)")
     parser.add_argument("--source", type=Path,
-                        help="main: the verified staging folder (default classroom-stage-2026.1) or the older "
+                        help="main: the verified staging folder (default classroom-stage-2026.2) or the older "
                              "sim2026/student folder; module-a: a stage-module-a-* folder (default stage-module-a-2026.1)")
     parser.add_argument("--output", type=Path,
                         help="a NEW folder under codex_work; an existing folder is refused "
-                             "(default release-data-2026.1 or release-module-a-2026.1)")
+                             "(default release-data-2026.2 or release-module-a-2026.1)")
     parser.add_argument("--min-password-length", type=int, default=12)
     parser.add_argument("--sevenzip", type=Path, default=Path(r"C:\Program Files\7-Zip\7z.exe"))
     parser.add_argument("--dry-run", action="store_true",

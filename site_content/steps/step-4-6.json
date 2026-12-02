@@ -6,7 +6,7 @@
   "anchor": "step-4-6",
   "title": "Variant QC summary and checkpoint",
   "source": "lessons/module_04_variant_quality_control.Rmd",
-  "source_sha256": "590070cd5b754eb36f8d6fc9676a68e9bde1ea6bbab901085bdfa496a35008cd",
+  "source_sha256": "2aee4eb31d9e0f6b63412e00572eaa462d14cace68d5ab0ab908a73b1c200403",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "We save the complete dataset after variant QC. Then we review what the filters did.",

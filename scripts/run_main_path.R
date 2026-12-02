@@ -6,7 +6,7 @@
 # Interactive installation/download chunks are omitted; no password is stored here.
 
 # Source: lessons/module_00_preparation.Rmd
-# SHA-256: 7d51ac0c935abf29c2171838e9b18128d4391caa73e75f8f079e6ba2d87cc328
+# SHA-256: 31d31e6cb06407247e25a4bbf1080f073f52f7c4185eb8f51c0665c3e22281aa
 
 # Chunk: s0-4_project
 # 1. Show the folder where R looks for files.
@@ -38,7 +38,7 @@ cfg <- guided_init()
 where_am_i(data_dir = cfg$data_dir, work_dir = cfg$out)
 
 # Source: lessons/module_01_from_dna_to_array_data.Rmd
-# SHA-256: 94a3f68425ce2db95dcf1358d11ea06a28892921f8c0c41858e8fce1908d0d41
+# SHA-256: d8c2ba51985a65588d8ec5d464bf3667801226b21ad532873b80005469831136
 
 # Chunk: setup
 source("R/guided.R")
@@ -240,7 +240,7 @@ guided_snapshot(cfg, "2.8", guided_path(cfg, "2.7"), 2016, 296510)
 check_step("2.8", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_03_sample_quality_control.Rmd
-# SHA-256: f3a59cdffe0a84259e4b32168975e3c624d279475038b010bb4933b0527819b7
+# SHA-256: d6b8cb97b4732d7ef5e2ea65b9b18cc75bf07c457e835a2a887021e1e9de7ed7
 
 # Chunk: setup
 source("R/guided.R")
@@ -293,10 +293,10 @@ guided_register(cfg, "3.3", "3.2", 1963, 296360, operations = ops)
 regions <- guided_high_ld(cfg)
 # 2. Select variants with less similar patterns of DNA letters.
 run_plink(cfg, c("--pfile", guided_path(cfg, "3.3"), "--chr", "1-22", "--maf", "0.05", "--geno", "0.02",
-  "--exclude", "bed1", regions, "--indep-pairwise", "200kb", "0.2", "--out", guided_path(cfg, "3.4", "prune")))
+  "--exclude", "bed0", regions, "--indep-pairwise", "200kb", "0.2", "--out", guided_path(cfg, "3.4", "prune")))
 # 3. Check and print how many variants were selected.
 pruned <- readLines(paste0(guided_path(cfg, "3.4", "prune"), ".prune.in"))
-stopifnot(length(pruned) == 69539L)
+stopifnot(length(pruned) == 68800L)
 cat(length(pruned), "variants kept by LD pruning\n")
 # Course bookkeeping: records the counts for the next step. Do not change.
 guided_artifact_checkpoint(cfg, "3.4", c(paste0(guided_path(cfg, "3.4", "prune"), c(".prune.in", ".prune.out")), regions), parent = "3.3")
@@ -336,8 +336,14 @@ run_plink(cfg, c("--pfile", guided_path(cfg, "3.5"), "--extract", paste0(guided_
 # 3. Read the pairs and put the closest matches first.
 kin <- guided_table(paste0(report, ".kin0"))
 kin <- kin[order(-as.numeric(kin$KINSHIP)), ]
-# 4. Read the sample details and start an empty removal list.
+# 4. Read the sample details, measure the missing data of every sample and start an empty removal list.
 metadata <- guided_metadata(cfg)
+run_plink(cfg, c("--pfile", guided_path(cfg, "3.5"), "--missing", "sample-only", "--out", guided_path(cfg, "3.6", "missing")))
+sample_missing <- guided_table(paste0(guided_path(cfg, "3.6", "missing"), ".smiss"))
+lower_call_rate <- function(a, b) {
+  fa <- as.numeric(sample_missing$F_MISS[match(a, sample_missing$IID)]); fb <- as.numeric(sample_missing$F_MISS[match(b, sample_missing$IID)])
+  if (fa > fb) a else if (fb > fa) b else max(a, b)
+}
 remove <- character()
 # 5. Review each pair to decide which samples to remove.
 for (i in seq_len(nrow(kin))) {
@@ -353,10 +359,10 @@ for (i in seq_len(nrow(kin))) {
       same <- identical(unname(unlist(metadata[ai, c("SEX", "Age", "Disease")])),
                         unname(unlist(metadata[bi, c("SEX", "Age", "Disease")])))
       # 9. Keep one matching record or remove both conflicting records.
-      remove <- union(remove, if (same) max(a, b) else c(a, b))
+      remove <- union(remove, if (same) lower_call_rate(a, b) else c(a, b))
     }
   # 10. Keep one person from each remaining closely related pair.
-  } else if (value > 0.177 && !a %in% remove && !b %in% remove) remove <- union(remove, max(a, b))
+  } else if (value > 0.177 && !a %in% remove && !b %in% remove) remove <- union(remove, lower_call_rate(a, b))
 }
 # 11. Write the removal list.
 remove_file <- guided_list(remove, guided_path(cfg, "3.6", "remove.txt"), TRUE)
@@ -400,7 +406,7 @@ print(read.delim(file.path(cfg$out, "step_counts.tsv")))
 check_step("3.8", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_04_variant_quality_control.Rmd
-# SHA-256: 590070cd5b754eb36f8d6fc9676a68e9bde1ea6bbab901085bdfa496a35008cd
+# SHA-256: 2aee4eb31d9e0f6b63412e00572eaa462d14cace68d5ab0ab908a73b1c200403
 
 # Chunk: setup
 source("R/guided.R")
@@ -435,7 +441,7 @@ guided_register(cfg, "4.2", "4.1", 1844, 295439, operations = ops)
 run_plink(cfg, c("--pfile", guided_path(cfg, "4.2"), "--maf", "0.01", "--make-pgen", "--out", guided_path(cfg, "4.3")))
 # Course bookkeeping: records the counts for the next step. Do not change.
 ops <- guided_replay_lists(cfg, "4.3", "4.2")
-guided_register(cfg, "4.3", "4.2", 1844, 239019, operations = ops)
+guided_register(cfg, "4.3", "4.2", 1844, 239018, operations = ops)
 
 
 # Chunk: s4-4
@@ -503,7 +509,7 @@ guided_snapshot(cfg, "4.6", guided_path(cfg, "4.5"), 1844, 238513, parent = "4.5
 check_step("4.6", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_05_population_structure.Rmd
-# SHA-256: a1f5838a8c0bc6bca5b88d0b1d9a54a0e56c9952eac4a84de3fa6feefeb026d5
+# SHA-256: 3edaa117be89a2f1569f2698ce0d8f2b65898ec22acb164b16830328e2661e98
 
 # Chunk: setup
 source("R/guided.R")
@@ -527,7 +533,7 @@ reference_sites <- guided_table(paste0(reference, ".pvar"))
 common <- sort(intersect(study_sites$ID, reference_sites$ID))
 # 3. Save the shared site names and check their number.
 guided_list(common, guided_path(cfg, "5.2", "common.txt"))
-stopifnot(length(common) == 48614L)
+stopifnot(length(common) == 48615L)
 cat(length(common), "shared autosomal sites kept\n")
 # Course bookkeeping: records the counts for the next step. Do not change.
 guided_artifact_checkpoint(cfg, "5.2", guided_path(cfg, "5.2", "common.txt"), parent = "4.6")
@@ -648,7 +654,7 @@ guided_register(cfg, "5.6", "5.4", 1811, 238513, operations = ops)
 regions <- guided_high_ld(cfg)
 prune <- guided_path(cfg, "5.7", "prune")
 # 2. Select common sites on chromosomes 1 to 22 with weaker correlations with each other.
-run_plink(cfg, c("--pfile", guided_path(cfg, "5.6"), "--chr", "1-22", "--maf", "0.05", "--exclude", "bed1", regions,
+run_plink(cfg, c("--pfile", guided_path(cfg, "5.6"), "--chr", "1-22", "--maf", "0.05", "--exclude", "bed0", regions,
   "--indep-pairwise", "200kb", "0.2", "--out", prune))
 # 3. Calculate ten components within the retained study group using the selected sites.
 report <- guided_path(cfg, "5.7", "pca")
@@ -672,7 +678,7 @@ if (requireNamespace("knitr", quietly = TRUE) && knitr::is_html_output()) {
 }
 
 # Source: lessons/module_06_association.Rmd
-# SHA-256: 105baffbef1a47293aacf3402fae6fa75924b3c3ae633e4ed322128cc2e5d54b
+# SHA-256: d6c12bc5238aa7e11c281ef684b8d560057f3d5c49c3c9fcbd9feedc1a97903e
 
 # Chunk: setup
 source("R/guided.R")
@@ -693,22 +699,17 @@ tab <- table(case = case, carrier = dose > 0)
 print(tab)
 carrier_or <- tab["TRUE", "TRUE"] * tab["FALSE", "FALSE"] / (tab["FALSE", "TRUE"] * tab["TRUE", "FALSE"])
 print(c(counted_allele_column = names(x)[7], carrier_odds_ratio = carrier_or))
+# 4. Fit the additive logistic model with the number of copies as the predictor.
+example <- data.frame(case = as.numeric(case), dosage = dose)
+fit <- glm(case ~ dosage, data = example, family = binomial())
+# 5. Show the coefficients and the odds ratio per extra copy of the allele.
+print(summary(fit))
+print(exp(coef(fit)["dosage"]))
 # Course bookkeeping: records the counts for the next step. Do not change.
 guided_artifact_checkpoint(cfg, "6.1", paste0(report, ".raw"), parent = "5.7")
 
 
 # Chunk: s6-2
-# 1. Read the exported variant and match each sample to its case or control status.
-x <- read.table(paste0(guided_path(cfg, "6.1", "example"), ".raw"), header = TRUE, check.names = FALSE)
-psam <- guided_table(paste0(guided_path(cfg, "5.7"), ".psam"))
-example <- data.frame(case = as.numeric(psam$Disease[match(x$IID, psam$IID)] == "2"), dosage = as.numeric(x[[7]]))
-# 2. Fit the model and show how each extra copy changes the odds of disease.
-fit <- glm(case ~ dosage, data = example, family = binomial())
-summary(fit)
-exp(coef(fit)["dosage"])
-
-
-# Chunk: s6-3
 # 1. Read sample details, genetic component scores and age records.
 psam <- guided_table(paste0(guided_path(cfg, "5.7"), ".psam"))
 pcs <- guided_table(paste0(guided_path(cfg, "5.7", "pca"), ".eigenvec"))
@@ -724,30 +725,30 @@ design <- model.matrix(~ ., data = data.frame(SEX = as.numeric(psam$SEX), covar[
 stopifnot(qr(design)$rank == ncol(design))
 names(covar)[1] <- "#FID"
 # 4. Save the covariate table and print its number of rows.
-guided_write(covar, guided_path(cfg, "6.3", "covariates.tsv"))
+guided_write(covar, guided_path(cfg, "6.2", "covariates.tsv"))
 cat(nrow(covar), "complete covariate rows written\n")
 # Course bookkeeping: records the counts for the next step. Do not change.
-guided_artifact_checkpoint(cfg, "6.3", guided_path(cfg, "6.3", "covariates.tsv"), parent = "6.1")
+guided_artifact_checkpoint(cfg, "6.2", guided_path(cfg, "6.2", "covariates.tsv"), parent = "6.1")
 
 
-# Chunk: s6-4
+# Chunk: s6-3
 # 1. Test variants with the frequency rule and the chosen adjustment factors.
-out <- guided_path(cfg, "6.4", "association")
-run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--maf", "0.01", "--covar", guided_path(cfg, "6.3", "covariates.tsv"),
+out <- guided_path(cfg, "6.3", "association")
+run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--maf", "0.01", "--covar", guided_path(cfg, "6.2", "covariates.tsv"),
   "--covar-name", "Age,PC1-PC10", "--covar-variance-standardize", "--glm", "sex", "hide-covar", "firth-fallback", "--out", out))
 results <- guided_association(out)
 # 2. Check the number of valid tests and results below the course significance threshold.
 valid <- valid_p(results$P)
-stopifnot(sum(valid) == 236815L, sum(results$P[valid] < 5e-8) == 8L)
+stopifnot(sum(valid) == 236820L, sum(results$P[valid] < 5e-8) == 8L)
 # 3. Save a table of the association results.
-guided_write(results, guided_path(cfg, "6.4", "results.tsv"))
+guided_write(results, guided_path(cfg, "6.3", "results.tsv"))
 # Course bookkeeping: records the counts for the next step. Do not change.
-guided_artifact_checkpoint(cfg, "6.4", c(paste0(out, ".Disease.glm.logistic.hybrid"), guided_path(cfg, "6.4", "results.tsv")), parent = "6.3")
+guided_artifact_checkpoint(cfg, "6.3", c(paste0(out, ".Disease.glm.logistic.hybrid"), guided_path(cfg, "6.3", "results.tsv")), parent = "6.2")
 
 
-# Chunk: s6-5
+# Chunk: s6-4
 # 1. Read the scan results and count the model status codes.
-results <- guided_association(guided_path(cfg, "6.4", "association"))
+results <- guided_association(guided_path(cfg, "6.3", "association"))
 print(table(results$ERRCODE, useNA = "ifany"))
 # 2. Keep valid tests and calculate intervals describing uncertainty in their effects.
 valid <- results[valid_p(results$P), ]
@@ -757,54 +758,54 @@ valid$CI_HIGH <- exp(log(valid$OR) + 1.96 * valid[["LOG(OR)_SE"]])
 top <- valid[order(valid$P), c("CHROM", "POS", "ID", "A1", "OBS_CT", "OR", "CI_LOW", "CI_HIGH", "P")]
 print(head(top, 10))
 # 4. Save the first 20 results for later review.
-guided_write(head(top, 20), guided_path(cfg, "6.5", "top20.tsv"))
+guided_write(head(top, 20), guided_path(cfg, "6.4", "top20.tsv"))
 # Course bookkeeping: records the counts for the next step. Do not change.
-guided_artifact_checkpoint(cfg, "6.5", guided_path(cfg, "6.5", "top20.tsv"), parent = "6.4")
+guided_artifact_checkpoint(cfg, "6.4", guided_path(cfg, "6.4", "top20.tsv"), parent = "6.3")
 
 
-# Chunk: s6-6
+# Chunk: s6-5
 # 1. Choose the least frequent variant among valid tests on chromosomes 1 to 22.
-results <- guided_association(guided_path(cfg, "6.4", "association"))
+results <- guided_association(guided_path(cfg, "6.3", "association"))
 minor <- pmin(results$A1_FREQ, 1 - results$A1_FREQ)
 candidates <- which(results$CHROM %in% as.character(1:22) & valid_p(results$P) & minor > 0)
 chosen <- results$ID[candidates[which.min(minor[candidates])]]
 # 2. Save the chosen variant ID and force the Firth model at that variant.
-guided_list(chosen, guided_path(cfg, "6.6", "variant.txt"))
-run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--snp", chosen, "--covar", guided_path(cfg, "6.3", "covariates.tsv"),
-  "--covar-name", "Age,PC1-PC10", "--covar-variance-standardize", "--glm", "firth", "sex", "hide-covar", "--out", guided_path(cfg, "6.6", "firth")))
+guided_list(chosen, guided_path(cfg, "6.5", "variant.txt"))
+run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--snp", chosen, "--covar", guided_path(cfg, "6.2", "covariates.tsv"),
+  "--covar-name", "Age,PC1-PC10", "--covar-variance-standardize", "--glm", "firth", "sex", "hide-covar", "--out", guided_path(cfg, "6.5", "firth")))
 # 3. Print both estimates and check that the Firth test gives one valid result.
-comparison <- guided_association(guided_path(cfg, "6.6", "firth"))
+comparison <- guided_association(guided_path(cfg, "6.5", "firth"))
 print(results[results$ID == chosen, c("ID", "A1", "OR", "P")])
 print(comparison[, c("ID", "A1", "OR", "P")])
 stopifnot(nrow(comparison) == 1L, valid_p(comparison$P))
 
 
-# Chunk: s6-7
+# Chunk: s6-6
 # 1. Read the results and summarise the study size and test values.
-results <- guided_association(guided_path(cfg, "6.4", "association"))
+results <- guided_association(guided_path(cfg, "6.3", "association"))
 summary <- data.frame(samples = 1811, retained_variants = 238513, finite_tests = sum(valid_p(results$P)),
   genome_wide = sum(results$P[valid_p(results$P)] < 5e-8),
   lambda_autosomes = lambda_gc(results$P[results$CHROM %in% as.character(1:22)]))
 # 2. Save and print the summary table.
-guided_write(summary, guided_path(cfg, "6.7", "summary.tsv"))
+guided_write(summary, guided_path(cfg, "6.6", "summary.tsv"))
 print(summary)
 # Course bookkeeping: records the counts for the next step. Do not change.
-files <- c(paste0(guided_path(cfg, "6.4", "association"), ".Disease.glm.logistic.hybrid"),
-  guided_path(cfg, "6.3", "covariates.tsv"), guided_path(cfg, "6.5", "top20.tsv"), guided_path(cfg, "6.7", "summary.tsv"))
-guided_artifact_checkpoint(cfg, "6.7", files)
-check_step("6.7", data_dir = cfg$out, work_dir = cfg$out)
+files <- c(paste0(guided_path(cfg, "6.3", "association"), ".Disease.glm.logistic.hybrid"),
+  guided_path(cfg, "6.2", "covariates.tsv"), guided_path(cfg, "6.4", "top20.tsv"), guided_path(cfg, "6.6", "summary.tsv"))
+guided_artifact_checkpoint(cfg, "6.6", files)
+check_step("6.6", data_dir = cfg$out, work_dir = cfg$out)
 
 
-# Chunk: s6-8
+# Chunk: s6-7
 # 1. Read the scan and arrange its results in the standard columns.
-results <- guided_association(guided_path(cfg, "6.4", "association"))
+results <- guided_association(guided_path(cfg, "6.3", "association"))
 stats <- guided_standardise_scan(results)
 # 2. Check the columns and values and choose the summary file name.
 guided_check_summary(stats, rows = nrow(results))
 stats_file <- guided_summary_path(cfg)
 # 3. Save the summary table and a file explaining each column.
 guided_write_summary(stats, stats_file)
-dictionary_file <- guided_path(cfg, "6.8", "gwas_summary_statistics_columns.tsv")
+dictionary_file <- guided_path(cfg, "6.7", "gwas_summary_statistics_columns.tsv")
 guided_write(guided_summary_dictionary(), dictionary_file)
 # Read the file back, as the plots will, and check that nothing was lost.
 # 4. Read the saved table and check that it matches the original results.
@@ -812,18 +813,18 @@ saved <- guided_summary_stats(cfg)
 guided_check_summary(saved, rows = nrow(results))
 stopifnot(isTRUE(all.equal(saved, stats)))
 # 5. Compare test counts with the saved scan summary and print the checked results.
-first_summary <- read.delim(guided_path(cfg, "6.7", "summary.tsv"))
+first_summary <- read.delim(guided_path(cfg, "6.6", "summary.tsv"))
 finite <- valid_p(saved$p_value)
 stopifnot(sum(finite) == first_summary$finite_tests, sum(saved$p_value[finite] < 5e-8) == first_summary$genome_wide)
 print(head(saved, 5))
 print(c(rows = nrow(saved), finite_tests = sum(finite), missing_p_values = sum(is.na(saved$p_value)),
   genome_wide = sum(saved$p_value[finite] < 5e-8)))
 # Course bookkeeping: records the counts for the next step. Do not change.
-guided_artifact_checkpoint(cfg, "6.8", c(stats_file, dictionary_file), parent = "6.7")
-check_step("6.8", data_dir = cfg$out, work_dir = cfg$out)
+guided_artifact_checkpoint(cfg, "6.7", c(stats_file, dictionary_file), parent = "6.6")
+check_step("6.7", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_07_plots_and_reporting.Rmd
-# SHA-256: 85361cea5bcc0fdaab7b0363d8301e3cf503c9156774ba9ed660a2d5b016a0db
+# SHA-256: cb52130a2514b8fd23f16c9a549dde42b31da9629820e4b9212da5b31c125fa0
 
 # Chunk: setup
 source("R/guided.R")
@@ -859,6 +860,9 @@ guided_write(data.frame(model = "QC plus ten PCs", lambda = lambda), guided_path
 
 
 # Chunk: s7-3
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # 1. Read the saved association summary table.
 stats <- guided_summary_stats(cfg)
 # 2. Prepare the chromosome, position and p-value columns.
@@ -910,7 +914,7 @@ guided_write(threshold, guided_path(cfg, "7.4", "thresholds.tsv"))
 # 1. Choose the name for the grouped association results.
 report <- guided_path(cfg, "7.5", "clump")
 # 2. Group nearby correlated variants using the final cohort.
-run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--clump", paste0(guided_path(cfg, "6.4", "association"), ".Disease.glm.logistic.hybrid"),
+run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--clump", paste0(guided_path(cfg, "6.3", "association"), ".Disease.glm.logistic.hybrid"),
   "--clump-id-field", "ID", "--clump-p-field", "P", "--clump-p1", "5e-8", "--clump-p2", "1e-5",
   "--clump-r2", "0.1", "--clump-kb", "250", "--clump-unphased", "--out", report))
 # 3. Read the groups and check that there are three.
@@ -920,6 +924,9 @@ stopifnot(nrow(clumps) == 3L)
 
 
 # Chunk: s7-6
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # 1. List the three regions, their lead variants, output names and the expected number of genome-wide significant variants.
 regions <- data.frame(label = c("L1", "L2", "L3"), chromosome = c("3", "9", "12"),
   position = c(163224115, 96426973, 120965921), lead = c("3:163224115:T:C", "9:96426973:A:G", "12:120965921:G:A"),
@@ -928,6 +935,8 @@ regions <- data.frame(label = c("L1", "L2", "L3"), chromosome = c("3", "9", "12"
 # 2. Read the association results once and look up the rs number of each lead variant.
 stats <- guided_summary_stats(cfg)
 regions$rs <- guided_variant_labels(cfg, regions$chromosome, regions$position, regions$lead)
+# 2b. Read the protein-coding genes of the three regions. Without the gene file the plots have no gene track.
+genes <- guided_genes(cfg)
 # 3. For each region, measure correlations with the lead within 500,000 DNA positions and draw the plot.
 for (i in seq_len(nrow(regions))) {
   report <- guided_path(cfg, "7.6", regions$ld[i])
@@ -944,16 +953,17 @@ for (i in seq_len(nrow(regions))) {
   r2 <- as.numeric(ld[[r2_column]][match(region$variant_id, ld$ID_B)])
   r2[region$variant_id == regions$lead[i]] <- 1
   # 7. Draw and save the regional plot with a continuous colour scale, the lead label and the significance line.
-  png(guided_path(cfg, "7.6", regions$picture[i]), width = 1500, height = 900, res = 150)
+  png(guided_path(cfg, "7.6", regions$picture[i]), width = 1500, height = if (is.null(genes)) 900 else 1150, res = 150)
   plot_regional(region, r2, match(regions$lead[i], region$variant_id), regions$chromosome[i], regions$rs[i],
-    paste0(regions$label[i], ": association and LD to the lead"))
+    paste0(regions$label[i], ": association and LD to the lead"), genes = genes,
+    window = regions$position[i] + c(-500000, 500000))
   invisible(dev.off())
   cat("The plot was saved to ", guided_path(cfg, "7.6", regions$picture[i]), "\n", sep = "")
   # 8. Check the number of regional variants with p-values below 0.00000005.
   stopifnot(sum(region$p_value < 5e-8) == regions$expected[i])
 }
 # Course bookkeeping: records the counts for the next step. Do not change.
-guided_artifact_checkpoint(cfg, "7.6", c(paste0(guided_path(cfg, "7.6", "ld"), ".vcor"), guided_path(cfg, "7.6", "regional.png")), parent = "6.8")
+guided_artifact_checkpoint(cfg, "7.6", c(paste0(guided_path(cfg, "7.6", "ld"), ".vcor"), guided_path(cfg, "7.6", "regional.png")), parent = "6.7")
 
 
 # Chunk: s7-6_expected_figure
@@ -975,9 +985,12 @@ if (requireNamespace("knitr", quietly = TRUE) && knitr::is_html_output()) {
 
 
 # Chunk: s7-7
+# Course check. This step needs project version 2026.5 or later.
+if (!exists("requires_course_version")) stop("This step needs project version 2026.5 or later. Your project is older. Download the new version at step 0.3.", call. = FALSE)
+requires_course_version("2026.5")
 # 1. Repeat the final cohort analysis using age and sex without genetic components.
 no_pc <- guided_path(cfg, "7.7", "no_pcs")
-run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--maf", "0.01", "--covar", guided_path(cfg, "6.3", "covariates.tsv"),
+run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--maf", "0.01", "--covar", guided_path(cfg, "6.2", "covariates.tsv"),
   "--covar-name", "Age", "--covar-variance-standardize", "--glm", "sex", "hide-covar", "firth-fallback", "--out", no_pc))
 # 2. Read the original sample information and save ages for all wells.
 metadata <- guided_metadata(cfg)
@@ -1003,7 +1016,7 @@ summarise <- function(x) c(finite_tests = sum(valid_p(x$p_value)), hits = sum(x$
   lambda = lambda_gc(autosomal_p(x)))
 comparison <- rbind(main = summarise(main), no_PCs = summarise(a), no_sample_or_variant_QC_no_PCs = summarise(b))
 print(comparison)
-stopifnot(comparison[2, "hits"] == 15L, comparison[3, "hits"] == 19L)
+stopifnot(comparison[2, "hits"] == 17L, comparison[3, "hits"] == 19L)
 # 8. Save the comparison table.
 guided_write(data.frame(model = rownames(comparison), comparison, row.names = NULL), guided_path(cfg, "7.7", "comparison.tsv"))
 # 9. Save three QQ plots with the same scale to compare the analyses.
@@ -1065,12 +1078,12 @@ summary <- c("# Simulated GWAS: main-path summary", "", "Genome assembly: GRCh38
   paste("Software:", paste(cfg$version, collapse = "; ")),
   "Initial: 2,016 measured wells, 2,000 people, 299,523 variant entries.",
   paste("Final cohort:", nrow(psam), "samples; cases:", sum(psam$Disease == "2"), "; controls:", sum(psam$Disease == "1")),
-  "After QC: 238,513 variants; 236,815 finite additive association tests.",
+  "After QC: 238,513 variants; 236,820 finite additive association tests.",
   "Model: additive logistic regression, adjusted for age, recorded sex and ten within-cohort PCs; Firth fallback enabled.",
   "Eight variants pass p < 5e-8 in three LD clumps. Autosomal lambda is approximately 1.016.",
   "Report the effect allele, odds ratio, 95% interval, p-value and per-variant sample count n from s7-8_leads.tsv.",
   "Interpretation: the three simulated regions with very small p-values are recovered; the moderate region is subthreshold. No causal gene is established.",
-  "Sensitivity: omitting PCs increases lambda to approximately 1.546; omitting sample/variant QC as well gives approximately 1.655.",
+  "Sensitivity: omitting PCs increases lambda to approximately 1.527; omitting sample/variant QC as well gives approximately 1.655.",
   "Limitations: simulated design, selected array sites, finite power, provisional imported REF labels, study-specific QC and ancestry rules.",
   "Three named ancestry markers left at HWE step 4.4; comparisons must not pretend they survived to module 5.",
   "Figures: s7-1_qq.png, s7-3_manhattan.png, s7-6_regional.png and s7-7_qq_comparison.png.",
@@ -1083,7 +1096,7 @@ files <- c(guided_path(cfg, "7.8", "summary.md"), guided_path(cfg, "7.8", "leads
   guided_path(cfg, "7.6", "regional.png"), guided_path(cfg, "7.7", "qq_comparison.png"),
   guided_path(cfg, "7.7", "comparison.tsv"), paste0(guided_path(cfg, "7.5", "clump"), ".clumps"),
   file.path(cfg$out, "step_counts.tsv"), file.path(cfg$out, "software_versions.txt"))
-guided_artifact_checkpoint(cfg, "7.8", files, parent = "6.8")
+guided_artifact_checkpoint(cfg, "7.8", files, parent = "6.7")
 check_step("7.8", data_dir = cfg$out, work_dir = cfg$out)
 # 6. Print the final report.
 cat(paste(summary, collapse = "\n"), "\n")
