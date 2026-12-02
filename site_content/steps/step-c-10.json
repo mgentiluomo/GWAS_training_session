@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.1",
+  "id": "C.10",
+  "module": "C",
+  "step": 10,
+  "anchor": "step-c-10",
+  "title": "What the results support",
+  "source": "lessons/module_C_post_gwas.Rmd",
+  "source_sha256": "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4",
+  "verification": "manual_required",
+  "blocks": {
+    "what_we_do": "Reading, about 2 minutes. You can come back to it later.\n\nWrite one sentence about a result and one about its assumptions. Allow about 10 minutes including the writing exercise.",
+    "why": "| Analysis | What it supports | What to report |\n| --- | --- | --- |\n| Fine-mapping | Candidates for a regional association under the model. | Window, variant filters, LD source, credible set coverage and leading PIPs. |\n| Nearby genes | A description of which genes lie closest. | Genome build, annotation source and distances. |\n| Colocalisation | Support for a shared variant or distinct signals under the tested hypotheses. | Both traits, tissue, window, variant matching and posterior probabilities. State the one-signal-per-trait assumption. |\n| Mendelian randomisation | An estimated exposure effect if the instruments satisfy the assumptions. | Units, estimate, uncertainty, instrument selection, sensitivity estimates and possible sample overlap. |\n| LD score regression | The genetic contribution to each trait and similarity of genetic effects. | LD reference, prevalence assumption, heritabilities, genetic correlation, standard errors and intercepts. |\n| MAGMA | Gene-level association under the chosen SNP assignments and LD model. | Assignment window, reference, number of genes and multiple-testing threshold. |",
+    "you_need": "The results from C.3 and C.5 to C.9. Include C.4 if you ran it.",
+    "command": "No code to run. This is a reading-only step.",
+    "expected_result": "Report the estimate, the inputs that define it and the assumptions that matter.\n\n\nValidation: reading step.",
+    "troubleshooting": "If a claim mixes results from different steps, return to the method that produced each estimate and check its units and inputs.",
+    "quick_check": "What should a sentence about the C.6 result for CASP7 include?\n\n<details><summary>Show the answer</summary>\n\nIn the supplied chromosome 10 window, the T2D and bulk pancreas CASP7 signals support distinct variants under the one-signal-per-trait model (PP.H3 1.000).\n\n</details>",
+    "files_created": "None."
+  },
+  "setup_code": "",
+  "r_commands": [],
+  "notebook_only_expected_code": [],
+  "plink": {
+    "applicable": false,
+    "commands": [],
+    "options": []
+  },
+  "figures": [],
+  "student_summary": "Summarise what each analysis supports. Practise writing one claim with the estimate, the inputs and the main assumptions.",
+  "student_kind": "reading",
+  "actions": [],
+  "success_line": "Report the estimate, the inputs that define it and the assumptions that matter.",
+  "verification_notes": [
+    "\nValidation: reading step.\n"
+  ],
+  "student_expected_result": "Report the estimate, the inputs that define it and the assumptions that matter."
+}

@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.1",
+  "id": "C.2",
+  "module": "C",
+  "step": 2,
+  "anchor": "step-c-2",
+  "title": "From a GWAS hit to a candidate variant",
+  "source": "lessons/module_C_post_gwas.Rmd",
+  "source_sha256": "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4",
+  "verification": "manual_required",
+  "blocks": {
+    "what_we_do": "Reading, about 2 minutes. You can come back to it later.\n\nUse the results of module 7 to distinguish an association signal from a set of candidate variants. Allow about 8 minutes including the quick check and a look back at the regional plot.",
+    "why": "The [lead variant](docs/glossary.md#lead-variant) has the smallest [p-value](docs/glossary.md#p-value) in the region. A p-value measures how unusual the test result would be if there were no association. Nearby variants often travel together through inheritance. This pattern is [linkage disequilibrium (LD)](docs/glossary.md#ld). A variant can have a small p-value because it tracks another variant in LD. [Clumping](docs/glossary.md#clumping) groups nearby associated variants in LD around a lead. Fine-mapping uses the strength of the associations and their LD to assess which variants could account for the signal.\n\nA [posterior inclusion probability (PIP)](docs/glossary.md#posterior-inclusion-probability) is the probability that a variant contributes to at least one fitted signal, given the data and model. A [95% credible set](docs/glossary.md#credible-set) is a group of candidates with at least 95% model probability of including the variant that accounts for one signal. If the data distinguish two signals, the method can report a set for each. If two variants track each other closely, either can fit the data almost equally well. A set can include both even when their individual probabilities are modest.\n\nFine-mapping tests the variants available in the region. An unmeasured variant can still explain the observed pattern. The results depend on coverage of the region, correct LD and the assumptions of the model.",
+    "you_need": "The clumps from step 7.5 and the [regional plot](docs/glossary.md#regional-plot) from step 7.6. A regional plot shows the strength of each association across a selected stretch of a chromosome.",
+    "command": "No code to run. This is a reading-only step.",
+    "expected_result": "A credible set describes uncertainty for one signal under the model.\n\n\nValidation: reading step.",
+    "troubleshooting": "If all variants in a clump look like separate discoveries, revisit step 7.6. Look for variants with similar p-values that share LD with the lead.",
+    "quick_check": "Two variants occur together in almost every sample. The first has a slightly smaller p-value. How could a credible set represent their evidence?\n\n<details><summary>Show the answer</summary>\n\nIt could include both variants. Their similar genotypes give similar association results, so the data may have little power to distinguish them.\n\n</details>",
+    "files_created": "None."
+  },
+  "setup_code": "",
+  "r_commands": [],
+  "notebook_only_expected_code": [],
+  "plink": {
+    "applicable": false,
+    "commands": [],
+    "options": []
+  },
+  "figures": [],
+  "student_summary": "Variants that tend to be inherited together can share a GWAS signal. A credible set expresses uncertainty about which variant accounts for that signal under a model.",
+  "student_kind": "reading",
+  "actions": [],
+  "success_line": "A credible set describes uncertainty for one signal under the model.",
+  "verification_notes": [
+    "\nValidation: reading step.\n"
+  ],
+  "student_expected_result": "A credible set describes uncertainty for one signal under the model."
+}

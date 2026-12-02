@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.1",
+  "id": "C.5",
+  "module": "C",
+  "step": 5,
+  "anchor": "step-c-5",
+  "title": "Find nearby genes",
+  "source": "lessons/module_C_post_gwas.Rmd",
+  "source_sha256": "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4",
+  "verification": "unverified",
+  "blocks": {
+    "what_we_do": "Find the three nearest genes that encode proteins for each of the three genome-wide leads from step 7.5. Allow about 10 minutes to compare their distances.",
+    "why": "An [annotation](docs/glossary.md#annotation) adds information about a variant, such as the gene positions around it. Gene distances can help you describe a region. The nearest gene is often different from the one that matters. A variant may affect how much of a distant gene's product a cell makes.\n\nThe gene positions come from NCBI, the United States public database of genes and sequences, on GRCh38. The variant associations are simulated, so these genes say nothing about disease.",
+    "you_need": "The three lead variant IDs from step 7.5 and `annotation/genes_protein_coding_grch38.tsv.gz` from the Module C data.",
+    "command": "```{r sC-5}\nnearby <- postgwas_nearby_genes(cfg, c(\"9:96426973:A:G\", \"3:163224115:T:C\", \"12:120965921:G:A\"))\nprint(nearby, row.names = FALSE)\nguided_write(nearby, guided_path(cfg, \"C.5\", \"nearby_genes.tsv\"))\n```\n\n`postgwas_nearby_genes()` reads the gene boundaries. For each lead, it measures the distance to the closest edge of each gene on that chromosome. A variant inside a gene has distance zero. The helper sorts by distance and returns three genes per lead, even when they are far away.",
+    "expected_result": "The nearest protein-coding gene to 3:163224115 is OTOL1, 1,720.1 kb away.\n\n| Lead | Closest gene | Second | Third |\n| --- | --- | --- | --- |\n| 9:96426973 | ZNF367, 8.3 kb | HABP4, 23.2 kb | SLC35D2, 43.3 kb |\n| 3:163224115 | OTOL1, 1,720.1 kb | SI, 1,754.8 kb | SPTSSB, 1,851.2 kb |\n| 12:120965921 | HNF1A, 11.9 kb | C12orf43, 36.5 kb | OASL, 54.4 kb |\n\nThe chromosome 3 lead sits in a gene desert, a long stretch with few genes.\n\n\nValidation: reference distances use the supplied NCBI GRCh38 annotation and the leads of the 1,811-sample course run.",
+    "troubleshooting": "If the distances look wrong, check the lead IDs against step 7.5. A [genome build](docs/glossary.md#genome-build) defines the coordinate system. The lead positions and the gene table must use the same build.",
+    "quick_check": "Does the distance of 8.3 kb establish that ZNF367 explains the signal?\n\n<details><summary>Show the answer</summary>\n\nNo. Distance describes where the gene lies. To connect a real association to a gene, you would need other evidence.\n\n</details>",
+    "files_created": "`sC-5_nearby_genes.tsv`."
+  },
+  "setup_code": "source(\"R/guided.R\")\ncfg <- guided_init()\nif (!exists(\"postgwas_check_module\", mode = \"function\")) {\n  module_c <- Sys.getenv(\"COURSE_MODULE_C_DIR\", unset = file.path(cfg$data_dir, \"module_c\"))\n  helpers <- c(\"R/postgwas.R\", file.path(module_c, \"R\", \"postgwas.R\"))\n  if (!any(file.exists(helpers))) stop(\"Run the download command of step C.1 in the Console.\")\n  source(helpers[file.exists(helpers)][1])\n  postgwas_check_module()\n}",
+  "r_commands": [
+    {
+      "label": "sC-5",
+      "code": "nearby <- postgwas_nearby_genes(cfg, c(\"9:96426973:A:G\", \"3:163224115:T:C\", \"12:120965921:G:A\"))\nprint(nearby, row.names = FALSE)\nguided_write(nearby, guided_path(cfg, \"C.5\", \"nearby_genes.tsv\"))",
+      "run_by_default": true
+    }
+  ],
+  "notebook_only_expected_code": [],
+  "plink": {
+    "applicable": false,
+    "commands": [],
+    "options": []
+  },
+  "figures": [],
+  "student_summary": "Find the three closest protein-coding genes to each of the three lead variants. Compare a lead with a nearby gene and a lead in a region with few genes.",
+  "student_plink_options": [],
+  "actions": [],
+  "success_line": "The nearest protein-coding gene to 3:163224115 is OTOL1, 1,720.1 kb away.",
+  "verification_notes": [
+    "\nValidation: reference distances use the supplied NCBI GRCh38 annotation and the leads of the 1,811-sample course run.\n"
+  ],
+  "student_expected_result": "The nearest protein-coding gene to 3:163224115 is OTOL1, 1,720.1 kb away.\n\n| Lead | Closest gene | Second | Third |\n| --- | --- | --- | --- |\n| 9:96426973 | ZNF367, 8.3 kb | HABP4, 23.2 kb | SLC35D2, 43.3 kb |\n| 3:163224115 | OTOL1, 1,720.1 kb | SI, 1,754.8 kb | SPTSSB, 1,851.2 kb |\n| 12:120965921 | HNF1A, 11.9 kb | C12orf43, 36.5 kb | OASL, 54.4 kb |\n\nThe chromosome 3 lead sits in a gene desert, a long stretch with few genes."
+}

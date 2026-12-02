@@ -84,6 +84,10 @@ Grouping correlated variants that lie close together. Clumping starts from the v
 
 A problem that occurs when one column of a table can be predicted exactly from the other columns. The model then cannot give a single answer for these columns.
 
+### Colocalisation {#colocalisation}
+
+An analysis that compares two association signals in a region to assess whether the same variant could explain both.
+
 ### Confounding {#confounding}
 
 A mix-up that happens when a hidden factor is associated with both the group (for example case or control) and the result. The factor can create a false association. Ancestry is a common example.
@@ -99,6 +103,10 @@ DNA from a second person mixed into a sample. It usually gives too many heterozy
 ### Covariate {#covariate}
 
 An additional model predictor, such as age or a PC.
+
+### Credible set {#credible-set}
+
+In fine-mapping, a group of candidate variants with a specified probability of including the variant that explains a signal, given the data and model. A 95% credible set has a model probability of at least 0.95.
 
 ### Delimiter {#delimiter}
 
@@ -131,6 +139,10 @@ One file that holds many files and is locked with a password. You need the passw
 ### Environment variable {#environment-variable}
 
 A named setting outside R that holds a value, such as a folder path. R and other programs can read it.
+
+### eQTL {#eqtl}
+
+An expression quantitative trait locus. It is a region where genetic variants are associated with the amount of RNA made from a gene in a particular tissue or cell type.
 
 ### Exclusion list {#exclusion-list}
 
@@ -171,6 +183,18 @@ Penalised logistic regression useful for some fitting/separation problems.
 ### GC score {#gc-score}
 
 A number from 0 to 1 that describes the quality of one genotype call. It is not a p-value and it says nothing about disease.
+
+### Gene-based test {#gene-based-test}
+
+A test that combines evidence from variants assigned to a gene. It gives one result per gene and can account for correlation between variants.
+
+### Genetic correlation {#genetic-correlation}
+
+A value from -1 to 1 that describes how similar the estimated genetic effects on two traits are. A positive value means alleles that raise one trait tend to raise the other.
+
+### Genetic instrument {#genetic-instrument}
+
+A variant used to estimate the effect of an exposure on an outcome through its association with the exposure. A valid instrument must be independent of confounders and affect the outcome only through the exposure.
 
 ### Genome build {#genome-build}
 
@@ -260,6 +284,10 @@ Linkage disequilibrium: association between alleles at different loci.
 
 Selecting an approximately independent variant subset.
 
+### LD score regression {#ld-score-regression}
+
+A method that relates GWAS test statistics to LD scores. An LD score summarises how strongly a variant correlates with nearby variants. The method can estimate SNP heritability and genetic correlation.
+
 ### Lead variant {#lead-variant}
 
 The variant with the smallest p-value in a region or clump. Other names are index variant and top variant. It is the signal with the smallest p-value that was measured, not necessarily the cause.
@@ -291,6 +319,10 @@ A way to fit a model. It chooses the numbers that make the observed data most li
 ### Median {#median}
 
 The middle value of a list of numbers, after sorting them. Half of the values are smaller and half are larger.
+
+### Mendelian randomisation {#mendelian-randomisation}
+
+A method that uses genetic instruments to estimate the effect of an exposure on an outcome. Its interpretation depends on the assumptions that make the instruments valid.
 
 ### Metadata {#metadata}
 
@@ -371,6 +403,10 @@ One of the two strands of the DNA double helix, used as the common reference for
 ### Population stratification {#population-stratification}
 
 Genetic structure that can confound association when related to outcome.
+
+### Posterior inclusion probability (PIP) {#posterior-inclusion-probability}
+
+In fine-mapping, the probability that a variant contributes to at least one fitted signal, given the data and model.
 
 ### Probe {#probe}
 
@@ -475,6 +511,10 @@ A short code calculated from the content of a file. If the file changes, the cod
 ### SNP {#snp}
 
 A single-nucleotide polymorphism.
+
+### SNP heritability {#snp-heritability}
+
+The proportion of variation in a trait explained by the joint effects of the SNPs modelled, in the population and on the scale studied.
 
 ### Standard deviation {#standard-deviation}
 

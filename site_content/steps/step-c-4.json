@@ -1,0 +1,281 @@
+{
+  "schema_version": "1.1",
+  "id": "C.4",
+  "module": "C",
+  "step": 4,
+  "anchor": "step-c-4",
+  "title": "Fine-map the imputed L4 locus (optional)",
+  "source": "lessons/module_C_post_gwas.Rmd",
+  "source_sha256": "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4",
+  "verification": "unverified",
+  "blocks": {
+    "what_we_do": "Do this step if you completed module A. Repeat fine-mapping in a region of chromosome 18 with [imputed](docs/glossary.md#imputation) variants, whose genotypes were predicted from measured sites. Allow 15 minutes to work through the example.",
+    "why": "This region has many more variants than L1. Each imputed [dosage](docs/glossary.md#dosage) is the expected number of copies of the alternate allele. The helper reads these dosages from a [Variant Call Format (VCF)](docs/glossary.md#vcf-bcf) file, a table of variants and sample values. It applies the [imputation quality](docs/glossary.md#imputation-r2) filter R2 of at least 0.3. It keeps variants with a [minor allele frequency](docs/glossary.md#maf) of at least 1%.\n\nStep A.9 named the L4 risk variant `chr18:38042715:G:A`. Its simulated [odds ratio](docs/glossary.md#or) is 1.4, so each extra copy multiplies the disease odds by 1.4 in the simulation. With about 1,800 people, [statistical power](docs/glossary.md#statistical-power), the chance of detecting a signal of a given size, is limited. Distinguishing the candidates needs more evidence than detecting the region. A dense set of related variants can leave the model unable to report a credible set.",
+    "you_need": "The same course state as in C.3 and `module_a/imputed/chr18.dose.vcf.gz` from the Module A release. Allow space for about 139 MB of text for the LD file.",
+    "command": "```{r sC-4}\ndose <- file.path(cfg$data_dir, \"module_a\", \"imputed\", \"chr18.dose.vcf.gz\")\nif (!file.exists(dose)) {\n  cat(\"The chromosome 18 dosage file is missing, so this optional step was skipped.\\n\")\n} else {\n  # 1. Test the imputed region and compute LD from the dosages.\n  l4 <- postgwas_region(cfg, \"C.4\", \"chr18\", 38106879, dose = dose)\n  print(c(variants = nrow(l4$stats), n = l4$n))\n  # 2. Inspect the 95% and 90% set summaries and the leading PIPs.\n  l4_fit <- postgwas_finemap(l4)\n  l4_fit_90 <- postgwas_finemap(l4, coverage = 0.9)\n  print(l4_fit$sets, row.names = FALSE)\n  print(l4_fit_90$sets, row.names = FALSE)\n  print(head(l4_fit$pip, 4), row.names = FALSE)\n  print(l4_fit$pip[l4_fit$pip$ID == \"chr18:38042715:G:A\", ], row.names = FALSE)\n  # 3. Save the probabilities and both credible set summaries.\n  guided_write(l4_fit$pip, guided_path(cfg, \"C.4\", \"pip.tsv\"))\n  guided_write(l4_fit$sets, guided_path(cfg, \"C.4\", \"credible_sets.tsv\"))\n  guided_write(l4_fit_90$sets, guided_path(cfg, \"C.4\", \"credible_sets_90.tsv\"))\n}\n```\n\nPlain PLINK 2 commands (use `bin\\plink2.exe` on Windows):\n\n```sh\nbin/plink2 --vcf data/course/module_a/imputed/chr18.dose.vcf.gz dosage=DS --double-id --extract-if-info \"R2 >= 0.3\" --update-sex results/guided/s5-7_state.psam col-num=3 --pheno results/guided/s5-7_state.psam --pheno-name Disease --chr chr18 --from-bp 37606879 --to-bp 38606879 --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm sex hide-covar firth-fallback cols=+a1freq --out results/guided/sC-4_assoc --threads 2 --memory 2048\nbin/plink2 --vcf data/course/module_a/imputed/chr18.dose.vcf.gz dosage=DS --double-id --extract-if-info \"R2 >= 0.3\" --update-sex results/guided/s5-7_state.psam col-num=3 --pheno results/guided/s5-7_state.psam --pheno-name Disease --chr chr18 --from-bp 37606879 --to-bp 38606879 --maf 0.01 --r-unphased square ref-based --out results/guided/sC-4_ld --threads 2 --memory 2048\n```\n\n`--vcf` reads the chromosome 18 VCF file. `dosage` with DS, reads the expected number of alternate alleles. `--double-id` uses the VCF sample name as both the family and individual identifiers. `--extract-if-info` keeps variants with imputation R2 of at least 0.3. Keep the quotes. `--update-sex` reads the recorded sex from the sample file. `col-num` with 3, reads sex from column 3. `--pheno` reads case and control status from the sample file. `--pheno-name` selects the Disease column. `--chr` selects chromosome 18. `--from-bp` sets the first position of the window in base pairs. `--to-bp` sets the last position of the window in base pairs. `--maf` keeps variants whose less common allele has a frequency of at least 1%.\n\n`--covar` reads the covariate table and matches rows by sample ID. `--covar-name` selects age and the first ten scores that describe genetic variation across the samples. `--covar-variance-standardize` rescales the numerical covariates to mean zero and variance one for a stable fit. `--glm` fits a logistic model to estimate disease odds per extra copy of the tested allele. `sex` adjusts the model for recorded sex. `hide-covar` omits separate output rows for the adjustment factors. `firth-fallback` uses Firth correction for a more stable estimate when ordinary logistic fitting fails. `cols` with +a1freq, adds the tested allele frequency to the report. `--r-unphased` computes signed correlations from genotypes or dosages. With square, writes every pair in a square table. With ref-based, signs each pair relative to the reference alleles. `--out` sets the association or LD output prefix. `--threads 2` limits PLINK to two threads. `--memory 2048` gives it 2048 MiB of working memory.",
+    "expected_result": "The window runs from 37,606,879 to 38,606,879, within 500 kb of the step A.9 lead. 3,689 variants, n = 1,811. No 95% credible set. No 90% credible set with coverage = 0.9.\n\n| Variant | PIP |\n| --- | ---: |\n| chr18:38106879:G:C (p = 4.2e-08) | 0.061 |\n| chr18:38092561:A:T | 0.054 |\n| chr18:38119474:C:T | 0.050 |\n| chr18:38116132:A:G | 0.050 |\n\nThe L4 risk variant chr18:38042715:G:A has PIP 0.002. The run takes about 15 seconds. The LD file is about 139 MB of text.\n\n\nValidation: reference result measured on Windows 11 with R 4.5.2 and PLINK 2.0 b.1.4 on the 1,811 course samples (data release 2026.1) and the Module A dosages.",
+    "troubleshooting": "If the dosage file is absent, continue to C.5. If you meant to run C.4, use the Module A data for the same cohort release. If the LD calculation runs out of space, check that you kept both window limits.",
+    "quick_check": "How can L4 have a small GWAS p-value but no reported credible set?\n\n<details><summary>Show the answer</summary>\n\nThe association test detects evidence in the region. The fine-mapping fit has weak evidence for any one candidate and finds no set that meets its reporting criteria.\n\n</details>",
+    "files_created": "If you run the optional analysis, it writes `sC-4_assoc.Disease.glm.logistic.hybrid`, `sC-4_ld.unphased.vcor1`, its `.vars` file, the PLINK logs, `sC-4_pip.tsv`, `sC-4_credible_sets.tsv` and `sC-4_credible_sets_90.tsv`."
+  },
+  "setup_code": "source(\"R/guided.R\")\ncfg <- guided_init()\nif (!exists(\"postgwas_check_module\", mode = \"function\")) {\n  module_c <- Sys.getenv(\"COURSE_MODULE_C_DIR\", unset = file.path(cfg$data_dir, \"module_c\"))\n  helpers <- c(\"R/postgwas.R\", file.path(module_c, \"R\", \"postgwas.R\"))\n  if (!any(file.exists(helpers))) stop(\"Run the download command of step C.1 in the Console.\")\n  source(helpers[file.exists(helpers)][1])\n  postgwas_check_module()\n}",
+  "r_commands": [
+    {
+      "label": "sC-4",
+      "code": "dose <- file.path(cfg$data_dir, \"module_a\", \"imputed\", \"chr18.dose.vcf.gz\")\nif (!file.exists(dose)) {\n  cat(\"The chromosome 18 dosage file is missing, so this optional step was skipped.\\n\")\n} else {\n  # 1. Test the imputed region and compute LD from the dosages.\n  l4 <- postgwas_region(cfg, \"C.4\", \"chr18\", 38106879, dose = dose)\n  print(c(variants = nrow(l4$stats), n = l4$n))\n  # 2. Inspect the 95% and 90% set summaries and the leading PIPs.\n  l4_fit <- postgwas_finemap(l4)\n  l4_fit_90 <- postgwas_finemap(l4, coverage = 0.9)\n  print(l4_fit$sets, row.names = FALSE)\n  print(l4_fit_90$sets, row.names = FALSE)\n  print(head(l4_fit$pip, 4), row.names = FALSE)\n  print(l4_fit$pip[l4_fit$pip$ID == \"chr18:38042715:G:A\", ], row.names = FALSE)\n  # 3. Save the probabilities and both credible set summaries.\n  guided_write(l4_fit$pip, guided_path(cfg, \"C.4\", \"pip.tsv\"))\n  guided_write(l4_fit$sets, guided_path(cfg, \"C.4\", \"credible_sets.tsv\"))\n  guided_write(l4_fit_90$sets, guided_path(cfg, \"C.4\", \"credible_sets_90.tsv\"))\n}",
+      "run_by_default": true
+    }
+  ],
+  "notebook_only_expected_code": [],
+  "plink": {
+    "applicable": true,
+    "commands": [
+      "bin/plink2 --vcf data/course/module_a/imputed/chr18.dose.vcf.gz dosage=DS --double-id --extract-if-info \"R2 >= 0.3\" --update-sex results/guided/s5-7_state.psam col-num=3 --pheno results/guided/s5-7_state.psam --pheno-name Disease --chr chr18 --from-bp 37606879 --to-bp 38606879 --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm sex hide-covar firth-fallback cols=+a1freq --out results/guided/sC-4_assoc --threads 2 --memory 2048",
+      "bin/plink2 --vcf data/course/module_a/imputed/chr18.dose.vcf.gz dosage=DS --double-id --extract-if-info \"R2 >= 0.3\" --update-sex results/guided/s5-7_state.psam col-num=3 --pheno results/guided/s5-7_state.psam --pheno-name Disease --chr chr18 --from-bp 37606879 --to-bp 38606879 --maf 0.01 --r-unphased square ref-based --out results/guided/sC-4_ld --threads 2 --memory 2048"
+    ],
+    "options": [
+      {
+        "name": "--chr",
+        "explanation_markdown": "`--chr` selects chromosome 18."
+      },
+      {
+        "name": "--covar",
+        "explanation_markdown": "`--covar` reads the covariate table and matches rows by sample ID."
+      },
+      {
+        "name": "--covar-name",
+        "explanation_markdown": "`--covar-name` selects age and the first ten scores that describe genetic variation across the samples."
+      },
+      {
+        "name": "--covar-variance-standardize",
+        "explanation_markdown": "`--covar-variance-standardize` rescales the numerical covariates to mean zero and variance one for a stable fit."
+      },
+      {
+        "name": "--double-id",
+        "explanation_markdown": "`--double-id` uses the VCF sample name as both the family and individual identifiers."
+      },
+      {
+        "name": "--extract-if-info",
+        "explanation_markdown": "`--extract-if-info` keeps variants with imputation R2 of at least 0.3."
+      },
+      {
+        "name": "--from-bp",
+        "explanation_markdown": "`--from-bp` sets the first position of the window in base pairs."
+      },
+      {
+        "name": "--glm",
+        "explanation_markdown": "`--glm` fits a logistic model to estimate disease odds per extra copy of the tested allele."
+      },
+      {
+        "name": "--maf",
+        "explanation_markdown": "`--maf` keeps variants whose less common allele has a frequency of at least 1%."
+      },
+      {
+        "name": "--memory",
+        "explanation_markdown": "`--memory 2048` gives it 2048 MiB of working memory."
+      },
+      {
+        "name": "--out",
+        "explanation_markdown": "`--out` sets the association or LD output prefix."
+      },
+      {
+        "name": "--pheno",
+        "explanation_markdown": "`--pheno` reads case and control status from the sample file."
+      },
+      {
+        "name": "--pheno-name",
+        "explanation_markdown": "`--pheno-name` selects the Disease column."
+      },
+      {
+        "name": "--r-unphased",
+        "explanation_markdown": "`--r-unphased` computes signed correlations from genotypes or dosages."
+      },
+      {
+        "name": "--threads",
+        "explanation_markdown": "`--threads 2` limits PLINK to two threads."
+      },
+      {
+        "name": "--to-bp",
+        "explanation_markdown": "`--to-bp` sets the last position of the window in base pairs."
+      },
+      {
+        "name": "--update-sex",
+        "explanation_markdown": "`--update-sex` reads the recorded sex from the sample file."
+      },
+      {
+        "name": "--vcf",
+        "explanation_markdown": "`--vcf` reads the chromosome 18 VCF file."
+      }
+    ]
+  },
+  "figures": [],
+  "student_summary": "If you completed Module A, repeat fine-mapping around the chromosome 18 lead using imputed dosages. Compare the 95% and 90% credible set results.",
+  "student_plink_options": [
+    {
+      "label": "test regional association",
+      "options": [
+        {
+          "name": "--vcf",
+          "explanation": "Reads the chromosome 18 VCF file.",
+          "modifiers": [
+            {
+              "name": "dosage",
+              "explanation": "With DS, reads the expected number of alternate alleles."
+            }
+          ]
+        },
+        {
+          "name": "--double-id",
+          "explanation": "Uses the VCF sample name as both the family and individual identifiers."
+        },
+        {
+          "name": "--extract-if-info",
+          "explanation": "Keeps variants with imputation R2 of at least 0.3. Keep the quotes."
+        },
+        {
+          "name": "--update-sex",
+          "explanation": "Reads the recorded sex from the sample file.",
+          "modifiers": [
+            {
+              "name": "col-num",
+              "explanation": "With 3, reads sex from column 3."
+            }
+          ]
+        },
+        {
+          "name": "--pheno",
+          "explanation": "Reads case and control status from the sample file."
+        },
+        {
+          "name": "--pheno-name",
+          "explanation": "Selects the Disease column."
+        },
+        {
+          "name": "--chr",
+          "explanation": "Selects chromosome 18."
+        },
+        {
+          "name": "--from-bp",
+          "explanation": "Sets the first position of the window in base pairs."
+        },
+        {
+          "name": "--to-bp",
+          "explanation": "Sets the last position of the window in base pairs."
+        },
+        {
+          "name": "--maf",
+          "explanation": "Keeps variants whose less common allele has a frequency of at least 1%."
+        },
+        {
+          "name": "--covar",
+          "explanation": "Reads the covariate table and matches rows by sample ID."
+        },
+        {
+          "name": "--covar-name",
+          "explanation": "Selects age and the first ten scores that describe genetic variation across the samples."
+        },
+        {
+          "name": "--covar-variance-standardize",
+          "explanation": "Rescales the numerical covariates to mean zero and variance one for a stable fit."
+        },
+        {
+          "name": "--glm",
+          "explanation": "Fits a logistic model to estimate disease odds per extra copy of the tested allele.",
+          "modifiers": [
+            {
+              "name": "sex",
+              "explanation": "Adjusts the model for recorded sex."
+            },
+            {
+              "name": "hide-covar",
+              "explanation": "Omits separate output rows for the adjustment factors."
+            },
+            {
+              "name": "firth-fallback",
+              "explanation": "Uses Firth correction for a more stable estimate when ordinary logistic fitting fails."
+            },
+            {
+              "name": "cols",
+              "explanation": "With +a1freq, adds the tested allele frequency to the report."
+            }
+          ]
+        },
+        {
+          "name": "--out",
+          "explanation": "Sets the association output prefix."
+        }
+      ]
+    },
+    {
+      "label": "compute signed regional LD",
+      "options": [
+        {
+          "name": "--vcf",
+          "explanation": "Reads the chromosome 18 VCF file.",
+          "modifiers": [
+            {
+              "name": "dosage",
+              "explanation": "With DS, reads the expected number of alternate alleles."
+            }
+          ]
+        },
+        {
+          "name": "--double-id",
+          "explanation": "Uses the VCF sample name as both the family and individual identifiers."
+        },
+        {
+          "name": "--extract-if-info",
+          "explanation": "Keeps variants with imputation R2 of at least 0.3. Keep the quotes."
+        },
+        {
+          "name": "--update-sex",
+          "explanation": "Reads the recorded sex from the sample file.",
+          "modifiers": [
+            {
+              "name": "col-num",
+              "explanation": "With 3, reads sex from column 3."
+            }
+          ]
+        },
+        {
+          "name": "--pheno",
+          "explanation": "Reads case and control status from the sample file."
+        },
+        {
+          "name": "--pheno-name",
+          "explanation": "Selects the Disease column."
+        },
+        {
+          "name": "--chr",
+          "explanation": "Selects chromosome 18."
+        },
+        {
+          "name": "--from-bp",
+          "explanation": "Sets the first position of the window in base pairs."
+        },
+        {
+          "name": "--to-bp",
+          "explanation": "Sets the last position of the window in base pairs."
+        },
+        {
+          "name": "--maf",
+          "explanation": "Keeps variants whose less common allele has a frequency of at least 1%."
+        },
+        {
+          "name": "--r-unphased",
+          "explanation": "Computes signed correlations from genotypes or dosages. With square, writes every pair in a square table. With ref-based, signs each pair relative to the reference alleles."
+        },
+        {
+          "name": "--out",
+          "explanation": "Sets the LD output prefix."
+        }
+      ]
+    }
+  ],
+  "actions": [],
+  "success_line": "3,689 variants, n = 1,811. No 95% credible set. No 90% credible set with coverage = 0.9.",
+  "verification_notes": [
+    "\nValidation: reference result measured on Windows 11 with R 4.5.2 and PLINK 2.0 b.1.4 on the 1,811 course samples (data release 2026.1) and the Module A dosages.\n"
+  ],
+  "student_expected_result": "The window runs from 37,606,879 to 38,606,879, within 500 kb of the step A.9 lead. 3,689 variants, n = 1,811. No 95% credible set. No 90% credible set with coverage = 0.9.\n\n| Variant | PIP |\n| --- | ---: |\n| chr18:38106879:G:C (p = 4.2e-08) | 0.061 |\n| chr18:38092561:A:T | 0.054 |\n| chr18:38119474:C:T | 0.050 |\n| chr18:38116132:A:G | 0.050 |\n\nThe L4 risk variant chr18:38042715:G:A has PIP 0.002. The run takes about 15 seconds. The LD file is about 139 MB of text."
+}

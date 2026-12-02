@@ -1,0 +1,878 @@
+---
+title: "Module C: Post-GWAS analysis"
+author: "Manuel Gentiluomo, University of Pisa"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    number_sections: false
+    theme: readable
+---
+
+Work from the [project root](../docs/glossary.md#working-directory), the main folder of the course. Read each step before you run its R chunk. A genome-wide association study (GWAS) tests DNA differences across the genome for a statistical [association](../docs/glossary.md#association) with a trait. This module starts with the simulated GWAS and then uses results from real studies.
+
+The [glossary](../docs/glossary.md) explains the course words. Module C is an additional module. The main path of the course (modules 0 to 7) works without it.
+
+```{r knit_setup, include=FALSE}
+start_dir <- setwd(if (file.exists("config.R")) "." else "..")
+if (requireNamespace("knitr", quietly = TRUE)) knitr::opts_knit$set(root.dir = getwd())
+setwd(start_dir)
+```
+
+```{r setup, include=FALSE}
+source("R/guided.R")
+cfg <- guided_init()
+if (!exists("postgwas_check_module", mode = "function")) {
+  module_c <- Sys.getenv("COURSE_MODULE_C_DIR", unset = file.path(cfg$data_dir, "module_c"))
+  helpers <- c("R/postgwas.R", file.path(module_c, "R", "postgwas.R"))
+  if (!any(file.exists(helpers))) stop("Run the download command of step C.1 in the Console.")
+  source(helpers[file.exists(helpers)][1])
+  postgwas_check_module()
+}
+```
+
+<!-- module_meta: {"prerequisites": {"checkpoint": "6.3", "restart_step": "6.4", "files": [{"base": "output", "path": "s5-7_state.pgen"}, {"base": "output", "path": "s5-7_state.pvar"}, {"base": "output", "path": "s5-7_state.psam"}, {"base": "output", "path": "s6-3_covariates.tsv"}, {"base": "data", "path": "module_c/annotation/genes_protein_coding_grch38.tsv.gz"}, {"base": "data", "path": "module_c/coloc/eqtl_gtex_v8_adipose_l3mbtl3_region.tsv.gz"}, {"base": "data", "path": "module_c/coloc/eqtl_gtex_v8_pancreas_tcf7l2_region.tsv.gz"}, {"base": "data", "path": "module_c/coloc/t2d_epic_interact_tcf7l2_region.tsv.gz"}, {"base": "data", "path": "module_c/ldsc/eur_w_ld_chr.tgz"}, {"base": "data", "path": "module_c/ldsc/w_hm3.snplist.gz"}, {"base": "data", "path": "module_c/magma/t2d_epic_interact.genes.out.tsv.gz"}, {"base": "data", "path": "module_c/mr/bmi_t2d_instruments.tsv"}, {"base": "data", "path": "module_c/sumstats/bmi_giant_ukbb_hm3.tsv.gz"}, {"base": "data", "path": "module_c/sumstats/t2d_epic_interact_hm3.tsv.gz"}]}} -->
+
+## Module C at a glance {#module-c-overview}
+
+**What you will do.** Start with the simulated association results from modules 6 and 7. Use the [genotypes](../docs/glossary.md#genotype), the DNA versions carried by each sample, to narrow down the [variants](../docs/glossary.md#variant) that could explain a signal. Then use public [summary statistics](../docs/glossary.md#summary-statistics), which give association results per variant, to study body mass index (BMI) and type 2 diabetes (T2D).
+
+**What you will learn.**
+
+- Use [fine-mapping](../docs/glossary.md#fine-mapping) to rank variants that could explain an association in a region.
+- Find nearby genes and use [colocalisation](../docs/glossary.md#colocalisation) to assess whether two signals could share one variant.
+- Use [Mendelian randomisation](../docs/glossary.md#mendelian-randomisation) to estimate the effect of an exposure using genetic differences.
+- Estimate [SNP heritability](../docs/glossary.md#snp-heritability), the share of variation in a trait explained by the variants modelled. Estimate [genetic correlation](../docs/glossary.md#genetic-correlation), the similarity of genetic effects on two traits.
+- Read a [gene-based test](../docs/glossary.md#gene-based-test), which combines variant evidence to give one result per gene.
+
+**How long it takes.** About 2 hours 15 minutes for the core steps. Add 15 minutes for C.4 if you completed Module A. Add about 30 minutes for the optional MAGMA run.
+
+**What you need.** Course project version 2026.5 or later. Start at [checkpoint](../docs/glossary.md#checkpoint) 6.3, a saved state you can restore. You need the final sample group from step 5.7 (`s5-7_state.*`) and the [covariates](../docs/glossary.md#covariate) from step 6.3 (`s6-3_covariates.tsv`). Covariates are factors such as age that the model adjusts for. If you need to restore the files, run `restore_checkpoint("6.4")` from an empty output folder. Step C.1 downloads the separate Module C release into `data/course/module_c`.
+
+**The data of this module.** C.3 and optional C.4 use simulated data for 1,811 samples from course release 2026.1. C.5 compares simulated lead variants with real gene positions. C.6 to C.9 use public study results. The module data also supply `R/postgwas.R`. The setup loads the helper from the project if present, or from the data folder.
+
+**Data sources and licences.** See `data/course/module_c/ATTRIBUTION.md` for the original sources, licences and changes made to prepare each file.
+
+## C.1 Set up Module C {#step-c-1}
+
+<!-- step_meta: {"actions": [], "required_commands": ["sC-1_packages", "sC-1_data"], "where": {"sC-1_packages": "console", "sC-1_data": "console"}, "success_line": "Course data are ready: 13 files verified.", "student_summary": "Install the Module C packages and download the public data. Run both commands in the RStudio Console before running the notebook input check.", "student_plink_options": []} -->
+
+### What we do
+
+Install the extra [R packages](../docs/glossary.md#r-package), bundles of R functions for these analyses. Then download and verify the data. Allow about 15 minutes for setup.
+
+### Why
+
+The install command uses ready-made packages on Windows and macOS. The download helper uses [SHA-256](../docs/glossary.md#sha-256) checksums, digital fingerprints of the files, to check the archive, the file list and the extracted files. The archive is unencrypted and holds public summary statistics of real studies and supporting files. The helper asks for no password. Course project version 2026.5 introduced the `encrypted = FALSE` field.
+
+### You need
+
+The course project, an internet connection and the saved files from checkpoint 6.3.
+
+### Command
+
+Run both commands in order in the RStudio [Console](../docs/glossary.md#console), the pane that executes R commands. They are skipped when the notebook renders. On Linux, `type = "binary"` does not apply. See the Posit Package Manager note in [step 0.5](module_00_preparation.Rmd#step-0-5) for how Linux package installation works in this course.
+
+```{r sC-1_packages, eval=FALSE}
+# 1. The two package repositories: CRAN and the MRC IEU R-universe.
+cran <- "https://cloud.r-project.org"
+mrc_ieu <- "https://mrcieu.r-universe.dev"
+# 2. Install the CRAN packages as ready-made binaries.
+install.packages(c("susieR", "coloc", "MendelianRandomization", "data.table"), repos = cran, type = "binary")
+# 3. Install TwoSampleMR and GenomicSEM; CRAN stays in the list for the packages they need.
+install.packages(c("TwoSampleMR", "GenomicSEM"), repos = c(MRCIEU = mrc_ieu, CRAN = cran), type = "binary")
+```
+
+```{r sC-1_data, eval=FALSE}
+source("R/course.R")
+download_course_data(destination = "data/course/module_c", release = list(
+  archive_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-c-2026.1/module-c-data-2026.1.zip",
+  manifest_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-c-2026.1/MANIFEST.tsv",
+  archive_sha256 = "a0ccec72bf6ef092e04ca8d94bdc364d5917b7cfa742fcbbf7c36fb4c4aeeaf1",
+  manifest_sha256 = "aa1c679e9b13919dd3e5256c9aeb311cbe170314b2d6c03e1185f2eb2bc7ad01",
+  encrypted = FALSE))
+```
+
+After both commands finish, run the notebook input check. `postgwas_check_module()` checks that you opened the project and that the required data, saved state and analysis packages are present.
+
+<details><summary>Show the expected result</summary>
+
+Course data are ready: 13 files verified.
+
+The notebook input check then prints `Module C input files and packages are present.`
+
+<!-- verification_note:start -->
+Validation: on Windows with the 2026.5 course code, the local copy of the 13-file package (86.4 MB) passed the archive, manifest and file checks without a password. The download from GitHub needs the published release module-c-2026.1.
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+If R asks for a password, check that the project is version 2026.5 or later. If the check reports a missing package, read the first error from the installation command. If the download stopped and left incomplete files, run the download again with `overwrite = TRUE`. A missing saved state requires checkpoint 6.3 before you continue.
+
+</details>
+
+### Quick check
+
+Which command checks that the downloaded files match the release, and which check looks for your saved course state?
+
+<details><summary>Show the answer</summary>
+
+`download_course_data()` checks the download. `postgwas_check_module()` checks for the saved course state as well as the module inputs.
+
+</details>
+
+### Files created
+
+The `data/course/module_c` folder holds `annotation`, `coloc`, `ldsc`, `magma`, `mr`, `sumstats`, `R`, `README.md` and `ATTRIBUTION.md`. Installation also adds the requested packages to your R library.
+
+## C.2 From a GWAS hit to a candidate variant {#step-c-2}
+
+Reading, about 2 minutes. You can come back to it later.
+
+<!-- step_meta: {"actions": [], "required_commands": [], "where": {}, "success_line": "A credible set describes uncertainty for one signal under the model.", "student_summary": "Variants that tend to be inherited together can share a GWAS signal. A credible set expresses uncertainty about which variant accounts for that signal under a model.", "student_kind": "reading"} -->
+
+### What we do
+
+Use the results of module 7 to distinguish an association signal from a set of candidate variants. Allow about 8 minutes including the quick check and a look back at the regional plot.
+
+### Why
+
+The [lead variant](../docs/glossary.md#lead-variant) has the smallest [p-value](../docs/glossary.md#p-value) in the region. A p-value measures how unusual the test result would be if there were no association. Nearby variants often travel together through inheritance. This pattern is [linkage disequilibrium (LD)](../docs/glossary.md#ld). A variant can have a small p-value because it tracks another variant in LD. [Clumping](../docs/glossary.md#clumping) groups nearby associated variants in LD around a lead. Fine-mapping uses the strength of the associations and their LD to assess which variants could account for the signal.
+
+A [posterior inclusion probability (PIP)](../docs/glossary.md#posterior-inclusion-probability) is the probability that a variant contributes to at least one fitted signal, given the data and model. A [95% credible set](../docs/glossary.md#credible-set) is a group of candidates with at least 95% model probability of including the variant that accounts for one signal. If the data distinguish two signals, the method can report a set for each. If two variants track each other closely, either can fit the data almost equally well. A set can include both even when their individual probabilities are modest.
+
+Fine-mapping tests the variants available in the region. An unmeasured variant can still explain the observed pattern. The results depend on coverage of the region, correct LD and the assumptions of the model.
+
+### You need
+
+The clumps from step 7.5 and the [regional plot](../docs/glossary.md#regional-plot) from step 7.6. A regional plot shows the strength of each association across a selected stretch of a chromosome.
+
+### Command
+
+No code to run. This is a reading-only step.
+
+<details><summary>Show the expected result</summary>
+
+A credible set describes uncertainty for one signal under the model.
+
+<!-- verification_note:start -->
+Validation: reading step.
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+If all variants in a clump look like separate discoveries, revisit step 7.6. Look for variants with similar p-values that share LD with the lead.
+
+</details>
+
+### Quick check
+
+Two variants occur together in almost every sample. The first has a slightly smaller p-value. How could a credible set represent their evidence?
+
+<details><summary>Show the answer</summary>
+
+It could include both variants. Their similar genotypes give similar association results, so the data may have little power to distinguish them.
+
+</details>
+
+### Files created
+
+None.
+
+## C.3 Fine-map L1 on chromosome 3 {#step-c-3}
+
+<!-- step_meta: {"actions":[],"required_commands":[],"where":{},"success_line":"42 variants, n = 1,811. The fit reports one 95% credible set with 1 variant, 3:163224115:T:C, PIP 1.000.","student_summary":"Compute association statistics and signed LD in the same chromosome 3 window. Use SuSiE to estimate variant probabilities and report the 95% credible set.","student_plink_options":[{"label":"test regional association","options":[{"name":"--pfile","explanation":"Reads the final genotype, variant and sample files with this prefix."},{"name":"--chr","explanation":"Selects chromosome 3."},{"name":"--from-bp","explanation":"Sets the first position of the window in base pairs."},{"name":"--to-bp","explanation":"Sets the last position of the window in base pairs."},{"name":"--maf","explanation":"Keeps variants whose less common allele has a frequency of at least 1%."},{"name":"--covar","explanation":"Reads the covariate table and matches rows by sample ID."},{"name":"--covar-name","explanation":"Selects age and the first ten scores that describe genetic variation across the samples."},{"name":"--covar-variance-standardize","explanation":"Rescales the numerical covariates to mean zero and variance one for a stable fit."},{"name":"--glm","explanation":"Fits a logistic model to estimate disease odds per extra copy of the tested allele.","modifiers":[{"name":"sex","explanation":"Adjusts the model for recorded sex."},{"name":"hide-covar","explanation":"Omits separate output rows for the adjustment factors."},{"name":"firth-fallback","explanation":"Uses Firth correction for a more stable estimate when ordinary logistic fitting fails."},{"name":"cols","explanation":"With +a1freq, adds the tested allele frequency to the report."}]},{"name":"--out","explanation":"Sets the association output prefix."}]},{"label":"compute signed regional LD","options":[{"name":"--pfile","explanation":"Reads the final genotype, variant and sample files with this prefix."},{"name":"--chr","explanation":"Selects chromosome 3."},{"name":"--from-bp","explanation":"Sets the first position of the window in base pairs."},{"name":"--to-bp","explanation":"Sets the last position of the window in base pairs."},{"name":"--maf","explanation":"Keeps variants whose less common allele has a frequency of at least 1%."},{"name":"--r-unphased","explanation":"Computes signed correlations from genotypes or dosages. With square, writes every pair in a square table. With ref-based, signs each pair relative to the reference alleles."},{"name":"--out","explanation":"Sets the LD output prefix."}]}]} -->
+
+### What we do
+
+Run [PLINK 2](../docs/glossary.md#plink-2) on the region around the L1 lead from step 7.5. Use SuSiE to rank the variants and find a 95% credible set. Allow about 20 minutes to work through the commands and the result.
+
+### Why
+
+`postgwas_region()` tests variants within 500 kilobases (kb, thousands of DNA base pairs) of the lead. It uses the [logistic regression](../docs/glossary.md#logistic-regression) model of step 6.4, which estimates the effect on disease odds per extra copy of an allele. An [allele](../docs/glossary.md#allele) is one version of the DNA at a site. The model adjusts for age, sex and ten [principal components](../docs/glossary.md#pca-pc), scores that describe broad patterns of genetic variation. The helper computes signed LD from the same samples. It stores the correlations in a square table with the variants in the same order down the rows and across the columns.
+
+SuSiE-RSS fits a model with up to 10 separate variant effects by default. It takes an association z statistic for each variant and the signed LD. The z statistic divides the estimated effect by its [standard error](../docs/glossary.md#standard-error), a measure of uncertainty. The sign of a z statistic depends on which allele PLINK tested. The helper flips the sign when A1, the [tested allele](../docs/glossary.md#a1), is REF, the [reference allele](../docs/glossary.md#reference-allele). Every statistic then refers to ALT, the alternate allele. The helper puts the z statistics in the same order as the LD table. A sign or order mismatch can change the set. [Wang et al. 2020](https://doi.org/10.1111/rssb.12388), [Zou et al. 2022](https://doi.org/10.1371/journal.pgen.1010299).
+
+### You need
+
+The final genotypes and sample file from step 5.7 and the covariates from step 6.3. The L1 lead is at position 163,224,115 on chromosome 3 in [GRCh38](../docs/glossary.md#grch38), the reference version that defines the coordinates.
+
+### Command
+
+```{r sC-3}
+# 1. Test the region and obtain signed LD from the course samples.
+l1 <- postgwas_region(cfg, "C.3", "3", 163224115)
+stopifnot(nrow(l1$stats) == 42L)
+print(c(variants = nrow(l1$stats), n = l1$n))
+# 2. Fit SuSiE and print the credible sets and the leading probabilities.
+l1_fit <- postgwas_finemap(l1)
+print(l1_fit$sets, row.names = FALSE)
+print(head(l1_fit$pip), row.names = FALSE)
+# 3. Save the probabilities and credible set summary.
+guided_write(l1_fit$pip, guided_path(cfg, "C.3", "pip.tsv"))
+guided_write(l1_fit$sets, guided_path(cfg, "C.3", "credible_sets.tsv"))
+```
+
+`postgwas_finemap()` returns the fitted model, a PIP table, a set summary and the member IDs of each reported set.
+
+Plain PLINK 2 commands (use `bin\plink2.exe` on Windows):
+
+```sh
+bin/plink2 --pfile results/guided/s5-7_state --chr 3 --from-bp 162724115 --to-bp 163724115 --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm sex hide-covar firth-fallback cols=+a1freq --out results/guided/sC-3_assoc --threads 2 --memory 2048
+bin/plink2 --pfile results/guided/s5-7_state --chr 3 --from-bp 162724115 --to-bp 163724115 --maf 0.01 --r-unphased square ref-based --out results/guided/sC-3_ld --threads 2 --memory 2048
+```
+
+`--pfile` reads the final genotype, variant and sample files with this prefix. `--chr` selects chromosome 3. `--from-bp` sets the first position of the window in base pairs. `--to-bp` sets the last position of the window in base pairs. `--maf` keeps variants whose less common allele has a frequency of at least 1%.
+
+`--covar` reads the covariate table and matches rows by sample ID. `--covar-name` selects age and the first ten scores that describe genetic variation across the samples. `--covar-variance-standardize` rescales the numerical covariates to mean zero and variance one for a stable fit. `--glm` fits a logistic model to estimate disease odds per extra copy of the tested allele. `sex` adjusts the model for recorded sex. `hide-covar` omits separate output rows for the adjustment factors. `firth-fallback` uses Firth correction for a more stable estimate when ordinary logistic fitting fails. `cols` with +a1freq, adds the tested allele frequency to the report. `--r-unphased` computes signed correlations from genotypes or dosages. With square, writes every pair in a square table. With ref-based, signs each pair relative to the reference alleles. `--out` sets the association or LD output prefix. `--threads 2` limits PLINK to two threads. `--memory 2048` gives it 2048 MiB of working memory.
+
+<details><summary>Show the expected result</summary>
+
+The window runs from 162,724,115 to 163,724,115. 42 variants, n = 1,811. The fit reports one 95% credible set with 1 variant, 3:163224115:T:C, PIP 1.000. This is the lead variant (p = 3.2e-13). The next PIPs are 0. The run takes under 1 second.
+
+<!-- verification_note:start -->
+Validation: reference result measured on Windows 11 with R 4.5.2 and PLINK 2.0 b.1.4 on the 1,811 course samples (data release 2026.1).
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+If the variant count differs, check the data release, the 1% frequency filter and the window boundaries. If SuSiE reports mismatched input dimensions, check that both PLINK runs used the same inputs and that you passed the object returned by `postgwas_region()`.
+
+</details>
+
+### Quick check
+
+What does PIP 1.000 tell you about this variant?
+
+<details><summary>Show the answer</summary>
+
+The fitted model puts essentially all its inclusion probability for the signal on this variant among the variants analysed. The conclusion depends on the data and model.
+
+</details>
+
+### Files created
+
+`sC-3_assoc.Disease.glm.logistic.hybrid`, `sC-3_ld.unphased.vcor1`, its `.vars` file, the PLINK logs, `sC-3_pip.tsv` and `sC-3_credible_sets.tsv`.
+
+## C.4 Fine-map the imputed L4 locus (optional) {#step-c-4}
+
+<!-- step_meta: {"actions":[],"required_commands":[],"where":{},"success_line":"3,689 variants, n = 1,811. No 95% credible set. No 90% credible set with coverage = 0.9.","student_summary":"If you completed Module A, repeat fine-mapping around the chromosome 18 lead using imputed dosages. Compare the 95% and 90% credible set results.","student_plink_options":[{"label":"test regional association","options":[{"name":"--vcf","explanation":"Reads the chromosome 18 VCF file.","modifiers":[{"name":"dosage","explanation":"With DS, reads the expected number of alternate alleles."}]},{"name":"--double-id","explanation":"Uses the VCF sample name as both the family and individual identifiers."},{"name":"--extract-if-info","explanation":"Keeps variants with imputation R2 of at least 0.3. Keep the quotes."},{"name":"--update-sex","explanation":"Reads the recorded sex from the sample file.","modifiers":[{"name":"col-num","explanation":"With 3, reads sex from column 3."}]},{"name":"--pheno","explanation":"Reads case and control status from the sample file."},{"name":"--pheno-name","explanation":"Selects the Disease column."},{"name":"--chr","explanation":"Selects chromosome 18."},{"name":"--from-bp","explanation":"Sets the first position of the window in base pairs."},{"name":"--to-bp","explanation":"Sets the last position of the window in base pairs."},{"name":"--maf","explanation":"Keeps variants whose less common allele has a frequency of at least 1%."},{"name":"--covar","explanation":"Reads the covariate table and matches rows by sample ID."},{"name":"--covar-name","explanation":"Selects age and the first ten scores that describe genetic variation across the samples."},{"name":"--covar-variance-standardize","explanation":"Rescales the numerical covariates to mean zero and variance one for a stable fit."},{"name":"--glm","explanation":"Fits a logistic model to estimate disease odds per extra copy of the tested allele.","modifiers":[{"name":"sex","explanation":"Adjusts the model for recorded sex."},{"name":"hide-covar","explanation":"Omits separate output rows for the adjustment factors."},{"name":"firth-fallback","explanation":"Uses Firth correction for a more stable estimate when ordinary logistic fitting fails."},{"name":"cols","explanation":"With +a1freq, adds the tested allele frequency to the report."}]},{"name":"--out","explanation":"Sets the association output prefix."}]},{"label":"compute signed regional LD","options":[{"name":"--vcf","explanation":"Reads the chromosome 18 VCF file.","modifiers":[{"name":"dosage","explanation":"With DS, reads the expected number of alternate alleles."}]},{"name":"--double-id","explanation":"Uses the VCF sample name as both the family and individual identifiers."},{"name":"--extract-if-info","explanation":"Keeps variants with imputation R2 of at least 0.3. Keep the quotes."},{"name":"--update-sex","explanation":"Reads the recorded sex from the sample file.","modifiers":[{"name":"col-num","explanation":"With 3, reads sex from column 3."}]},{"name":"--pheno","explanation":"Reads case and control status from the sample file."},{"name":"--pheno-name","explanation":"Selects the Disease column."},{"name":"--chr","explanation":"Selects chromosome 18."},{"name":"--from-bp","explanation":"Sets the first position of the window in base pairs."},{"name":"--to-bp","explanation":"Sets the last position of the window in base pairs."},{"name":"--maf","explanation":"Keeps variants whose less common allele has a frequency of at least 1%."},{"name":"--r-unphased","explanation":"Computes signed correlations from genotypes or dosages. With square, writes every pair in a square table. With ref-based, signs each pair relative to the reference alleles."},{"name":"--out","explanation":"Sets the LD output prefix."}]}]} -->
+
+### What we do
+
+Do this step if you completed module A. Repeat fine-mapping in a region of chromosome 18 with [imputed](../docs/glossary.md#imputation) variants, whose genotypes were predicted from measured sites. Allow 15 minutes to work through the example.
+
+### Why
+
+This region has many more variants than L1. Each imputed [dosage](../docs/glossary.md#dosage) is the expected number of copies of the alternate allele. The helper reads these dosages from a [Variant Call Format (VCF)](../docs/glossary.md#vcf-bcf) file, a table of variants and sample values. It applies the [imputation quality](../docs/glossary.md#imputation-r2) filter R2 of at least 0.3. It keeps variants with a [minor allele frequency](../docs/glossary.md#maf) of at least 1%.
+
+Step A.9 named the L4 risk variant `chr18:38042715:G:A`. Its simulated [odds ratio](../docs/glossary.md#or) is 1.4, so each extra copy multiplies the disease odds by 1.4 in the simulation. With about 1,800 people, [statistical power](../docs/glossary.md#statistical-power), the chance of detecting a signal of a given size, is limited. Distinguishing the candidates needs more evidence than detecting the region. A dense set of related variants can leave the model unable to report a credible set.
+
+### You need
+
+The same course state as in C.3 and `module_a/imputed/chr18.dose.vcf.gz` from the Module A release. Allow space for about 139 MB of text for the LD file.
+
+### Command
+
+```{r sC-4}
+dose <- file.path(cfg$data_dir, "module_a", "imputed", "chr18.dose.vcf.gz")
+if (!file.exists(dose)) {
+  cat("The chromosome 18 dosage file is missing, so this optional step was skipped.\n")
+} else {
+  # 1. Test the imputed region and compute LD from the dosages.
+  l4 <- postgwas_region(cfg, "C.4", "chr18", 38106879, dose = dose)
+  print(c(variants = nrow(l4$stats), n = l4$n))
+  # 2. Inspect the 95% and 90% set summaries and the leading PIPs.
+  l4_fit <- postgwas_finemap(l4)
+  l4_fit_90 <- postgwas_finemap(l4, coverage = 0.9)
+  print(l4_fit$sets, row.names = FALSE)
+  print(l4_fit_90$sets, row.names = FALSE)
+  print(head(l4_fit$pip, 4), row.names = FALSE)
+  print(l4_fit$pip[l4_fit$pip$ID == "chr18:38042715:G:A", ], row.names = FALSE)
+  # 3. Save the probabilities and both credible set summaries.
+  guided_write(l4_fit$pip, guided_path(cfg, "C.4", "pip.tsv"))
+  guided_write(l4_fit$sets, guided_path(cfg, "C.4", "credible_sets.tsv"))
+  guided_write(l4_fit_90$sets, guided_path(cfg, "C.4", "credible_sets_90.tsv"))
+}
+```
+
+Plain PLINK 2 commands (use `bin\plink2.exe` on Windows):
+
+```sh
+bin/plink2 --vcf data/course/module_a/imputed/chr18.dose.vcf.gz dosage=DS --double-id --extract-if-info "R2 >= 0.3" --update-sex results/guided/s5-7_state.psam col-num=3 --pheno results/guided/s5-7_state.psam --pheno-name Disease --chr chr18 --from-bp 37606879 --to-bp 38606879 --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm sex hide-covar firth-fallback cols=+a1freq --out results/guided/sC-4_assoc --threads 2 --memory 2048
+bin/plink2 --vcf data/course/module_a/imputed/chr18.dose.vcf.gz dosage=DS --double-id --extract-if-info "R2 >= 0.3" --update-sex results/guided/s5-7_state.psam col-num=3 --pheno results/guided/s5-7_state.psam --pheno-name Disease --chr chr18 --from-bp 37606879 --to-bp 38606879 --maf 0.01 --r-unphased square ref-based --out results/guided/sC-4_ld --threads 2 --memory 2048
+```
+
+`--vcf` reads the chromosome 18 VCF file. `dosage` with DS, reads the expected number of alternate alleles. `--double-id` uses the VCF sample name as both the family and individual identifiers. `--extract-if-info` keeps variants with imputation R2 of at least 0.3. Keep the quotes. `--update-sex` reads the recorded sex from the sample file. `col-num` with 3, reads sex from column 3. `--pheno` reads case and control status from the sample file. `--pheno-name` selects the Disease column. `--chr` selects chromosome 18. `--from-bp` sets the first position of the window in base pairs. `--to-bp` sets the last position of the window in base pairs. `--maf` keeps variants whose less common allele has a frequency of at least 1%.
+
+`--covar` reads the covariate table and matches rows by sample ID. `--covar-name` selects age and the first ten scores that describe genetic variation across the samples. `--covar-variance-standardize` rescales the numerical covariates to mean zero and variance one for a stable fit. `--glm` fits a logistic model to estimate disease odds per extra copy of the tested allele. `sex` adjusts the model for recorded sex. `hide-covar` omits separate output rows for the adjustment factors. `firth-fallback` uses Firth correction for a more stable estimate when ordinary logistic fitting fails. `cols` with +a1freq, adds the tested allele frequency to the report. `--r-unphased` computes signed correlations from genotypes or dosages. With square, writes every pair in a square table. With ref-based, signs each pair relative to the reference alleles. `--out` sets the association or LD output prefix. `--threads 2` limits PLINK to two threads. `--memory 2048` gives it 2048 MiB of working memory.
+
+<details><summary>Show the expected result</summary>
+
+The window runs from 37,606,879 to 38,606,879, within 500 kb of the step A.9 lead. 3,689 variants, n = 1,811. No 95% credible set. No 90% credible set with coverage = 0.9.
+
+| Variant | PIP |
+| --- | ---: |
+| chr18:38106879:G:C (p = 4.2e-08) | 0.061 |
+| chr18:38092561:A:T | 0.054 |
+| chr18:38119474:C:T | 0.050 |
+| chr18:38116132:A:G | 0.050 |
+
+The L4 risk variant chr18:38042715:G:A has PIP 0.002. The run takes about 15 seconds. The LD file is about 139 MB of text.
+
+<!-- verification_note:start -->
+Validation: reference result measured on Windows 11 with R 4.5.2 and PLINK 2.0 b.1.4 on the 1,811 course samples (data release 2026.1) and the Module A dosages.
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+If the dosage file is absent, continue to C.5. If you meant to run C.4, use the Module A data for the same cohort release. If the LD calculation runs out of space, check that you kept both window limits.
+
+</details>
+
+### Quick check
+
+How can L4 have a small GWAS p-value but no reported credible set?
+
+<details><summary>Show the answer</summary>
+
+The association test detects evidence in the region. The fine-mapping fit has weak evidence for any one candidate and finds no set that meets its reporting criteria.
+
+</details>
+
+### Files created
+
+If you run the optional analysis, it writes `sC-4_assoc.Disease.glm.logistic.hybrid`, `sC-4_ld.unphased.vcor1`, its `.vars` file, the PLINK logs, `sC-4_pip.tsv`, `sC-4_credible_sets.tsv` and `sC-4_credible_sets_90.tsv`.
+
+## C.5 Find nearby genes {#step-c-5}
+
+<!-- step_meta: {"actions":[],"required_commands":[],"where":{},"success_line":"The nearest protein-coding gene to 3:163224115 is OTOL1, 1,720.1 kb away.","student_summary":"Find the three closest protein-coding genes to each of the three lead variants. Compare a lead with a nearby gene and a lead in a region with few genes.","student_plink_options":[]} -->
+
+### What we do
+
+Find the three nearest genes that encode proteins for each of the three genome-wide leads from step 7.5. Allow about 10 minutes to compare their distances.
+
+### Why
+
+An [annotation](../docs/glossary.md#annotation) adds information about a variant, such as the gene positions around it. Gene distances can help you describe a region. The nearest gene is often different from the one that matters. A variant may affect how much of a distant gene's product a cell makes.
+
+The gene positions come from NCBI, the United States public database of genes and sequences, on GRCh38. The variant associations are simulated, so these genes say nothing about disease.
+
+### You need
+
+The three lead variant IDs from step 7.5 and `annotation/genes_protein_coding_grch38.tsv.gz` from the Module C data.
+
+### Command
+
+```{r sC-5}
+nearby <- postgwas_nearby_genes(cfg, c("9:96426973:A:G", "3:163224115:T:C", "12:120965921:G:A"))
+print(nearby, row.names = FALSE)
+guided_write(nearby, guided_path(cfg, "C.5", "nearby_genes.tsv"))
+```
+
+`postgwas_nearby_genes()` reads the gene boundaries. For each lead, it measures the distance to the closest edge of each gene on that chromosome. A variant inside a gene has distance zero. The helper sorts by distance and returns three genes per lead, even when they are far away.
+
+<details><summary>Show the expected result</summary>
+
+The nearest protein-coding gene to 3:163224115 is OTOL1, 1,720.1 kb away.
+
+| Lead | Closest gene | Second | Third |
+| --- | --- | --- | --- |
+| 9:96426973 | ZNF367, 8.3 kb | HABP4, 23.2 kb | SLC35D2, 43.3 kb |
+| 3:163224115 | OTOL1, 1,720.1 kb | SI, 1,754.8 kb | SPTSSB, 1,851.2 kb |
+| 12:120965921 | HNF1A, 11.9 kb | C12orf43, 36.5 kb | OASL, 54.4 kb |
+
+The chromosome 3 lead sits in a gene desert, a long stretch with few genes.
+
+<!-- verification_note:start -->
+Validation: reference distances use the supplied NCBI GRCh38 annotation and the leads of the 1,811-sample course run.
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+If the distances look wrong, check the lead IDs against step 7.5. A [genome build](../docs/glossary.md#genome-build) defines the coordinate system. The lead positions and the gene table must use the same build.
+
+</details>
+
+### Quick check
+
+Does the distance of 8.3 kb establish that ZNF367 explains the signal?
+
+<details><summary>Show the answer</summary>
+
+No. Distance describes where the gene lies. To connect a real association to a gene, you would need other evidence.
+
+</details>
+
+### Files created
+
+`sC-5_nearby_genes.tsv`.
+
+## C.6 Colocalisation of GWAS and eQTL signals {#step-c-6}
+
+<!-- step_meta: {"actions":[],"required_commands":[],"where":{},"success_line":"L3MBTL3 and BMI: PP.H4 1.000. TCF7L2 and T2D: PP.H4 0.086. CASP7 and T2D: PP.H3 1.000.","student_summary":"Compare a BMI signal with gene expression in adipose tissue, and the type 2 diabetes signal with gene expression in pancreas. Read the probabilities for a shared variant, for a trait signal only and for two distinct variants.","student_plink_options":[]} -->
+
+### What we do
+
+Compare association signals with gene expression. Gene expression here measures how much RNA a gene produces. An [expression quantitative trait locus (eQTL)](../docs/glossary.md#eqtl) is a DNA region where variants associate with how much RNA a gene produces. Run three tests: BMI with the L3MBTL3 gene in adipose (fat) tissue, and T2D with the TCF7L2 and CASP7 genes in the pancreas. Allow about 20 minutes.
+
+The BMI statistics come from the GIANT and UK Biobank study, and the T2D statistics from the GWAS Catalog copy of EPIC-InterAct (GCST90006934). The eQTL statistics come from GTEx v8 in the eQTL Catalogue: subcutaneous adipose tissue (QTD000116) and pancreas (QTD000296). [Pulit et al. 2019](https://doi.org/10.1093/hmg/ddy327), [Cai et al. 2020](https://doi.org/10.1038/s41597-020-00716-7), [Kerimov et al. 2021](https://doi.org/10.1038/s41588-021-00924-w), [GTEx Consortium 2020](https://doi.org/10.1126/science.aaz1776).
+
+### Why
+
+Two association signals can lie close together because they share a variant or because two distinct variants lie in the same region. The test compares five explanations. It assumes at most one variant drives each trait's signal in the tested region. A posterior probability is the probability of an explanation after combining the data with the model's starting probabilities. Here `PP.H4` means the posterior probability of H4. [Giambartolomei et al. 2014](https://doi.org/10.1371/journal.pgen.1004383).
+
+| Hypothesis | What it says about the tested window |
+| --- | --- |
+| H0 | Neither T2D nor gene expression has an association signal. |
+| H1 | Only T2D has a signal. |
+| H2 | Only gene expression has a signal. |
+| H3 | Both have signals driven by distinct variants. |
+| H4 | Both have signals driven by one shared variant. |
+
+**BMI and L3MBTL3.** The adipose window runs 500 kb either side of the BMI instrument rs9375702: chr6:129,563,042 to 130,563,042 on GRCh38. For BMI, `postgwas_coloc()` uses the HapMap3 statistics that step C.8 also uses, so fewer variants enter the test than with the T2D window below. The course team tested every BMI instrument region of C.7 against three GTEx tissues. It chose this region because the evidence for one shared variant is strong. Only one gene of the window shows it.
+
+**T2D, TCF7L2 and CASP7.** The supplied T2D window is chr10:112,450,000 to 113,670,000 on GRCh38. The T2D file gives the same stretch as chr10:114,210,000 to 115,430,000 on GRCh37. See [step 2.6](module_02_files_and_formats.Rmd#step-2-6) for the difference between builds. `postgwas_coloc()` filters the expression table to the requested gene and matches [SNPs](../docs/glossary.md#snp), variants at single DNA letters, by [rsID](../docs/glossary.md#rsid), the shared reference identifier. It checks allele pairs and aligns the effects to the same allele before running `coloc::coloc.abf()`. The T2D calls below use the whole supplied window.
+
+The window decides which variants enter the test. A narrower window extending 500 kb either side of the T2D lead excludes the CASP7 eQTL peak near 113.6 Mb on GRCh38. One megabase (Mb) is one million base pairs. In that narrower window, CASP7 no longer shows evidence of two distinct signals and PP.H4 is 0.22.
+
+> **Why many GWAS loci do not colocalise with eQTL**
+>
+> A variant may affect gene expression only in a particular cell type or under particular conditions. Mixing cells in a sample can dilute that effect. An expression study may also have too few samples to detect the small expression changes that contribute to disease. Some GWAS signals may act through processes that an expression study does not measure. [Umans, Battle and Gilad 2021](https://doi.org/10.1016/j.tig.2020.08.009), [Connally et al. 2022](https://doi.org/10.7554/eLife.74970), [Mostafavi et al. 2023](https://doi.org/10.1038/s41588-023-01529-1).
+
+The T2D signal at TCF7L2 is thought to act in pancreatic islets. Islets are clusters of hormone-producing cells that make up a small part of a bulk pancreas sample, which mixes many cell types. [Gaulton et al. 2010](https://doi.org/10.1038/ng.530).
+
+### You need
+
+The three tables in the `coloc/` folder and the BMI table in `sumstats/`. The gene identifiers are `ENSG00000198945` for L3MBTL3, `ENSG00000148737` for TCF7L2 and `ENSG00000165806` for CASP7.
+
+### Command
+
+```{r sC-6}
+# 1. BMI with L3MBTL3 in adipose tissue; T2D with TCF7L2 and CASP7 in the pancreas.
+l3mbtl3 <- postgwas_coloc(cfg, "ENSG00000198945", trait = "bmi")
+tcf7l2 <- postgwas_coloc(cfg, "ENSG00000148737")
+casp7 <- postgwas_coloc(cfg, "ENSG00000165806")
+# 2. Check how many variants matched and the smallest p-value for each trait.
+print(l3mbtl3[c("snps", "eqtl_min_p", "gwas_min_p", "top")])
+print(tcf7l2[c("snps", "eqtl_min_p", "gwas_min_p")])
+print(casp7[c("snps", "eqtl_min_p", "gwas_min_p")])
+# 3. Compare the probabilities for the five hypotheses.
+coloc_probabilities <- rbind(L3MBTL3 = l3mbtl3$probabilities, TCF7L2 = tcf7l2$probabilities, CASP7 = casp7$probabilities)
+print(coloc_probabilities)
+```
+
+<details><summary>Show the expected result</summary>
+
+L3MBTL3 and BMI: PP.H4 1.000. TCF7L2 and T2D: PP.H4 0.086. CASP7 and T2D: PP.H3 1.000.
+
+| Trait and gene | Shared SNPs | Smallest trait p-value | Smallest eQTL p-value | PP.H0 | PP.H1 | PP.H2 | PP.H3 | PP.H4 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| BMI, L3MBTL3 (adipose) | 557 | 2.1e-11 | 6.3e-27 | 0 | 0 | 0 | 0.000 | 1.000 |
+| T2D, TCF7L2 (pancreas) | 2,876 | 1.5e-38 | 9.7e-05 | 0 | 0.724 | 0 | 0.190 | 0.086 |
+| T2D, CASP7 (pancreas) | 2,440 | 1.5e-38 | 3.7e-14 | 0 | 0 | 0 | 1.000 | 0.000 |
+
+For L3MBTL3, the variant with the largest share of PP.H4 is rs6569648. The other genes of the adipose window give PP.H4 below 0.06. The T2D lead in its window is rs7903146 (p = 1.5e-38 in the GWAS Catalog copy).
+
+For TCF7L2, the largest probability favours a T2D signal only. There is little support for colocalisation in bulk pancreas. For CASP7, the largest probability favours two distinct signals.
+
+<!-- verification_note:start -->
+Validation: reference results measured on Windows 11 with R 4.5.2 using the supplied regional extracts and allele matching.
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+If few variants match, confirm that you used the supplied extracts and matched by rsID. Positions differ between builds. If you get an error about a missing gene, check that you passed the Ensembl identifier beginning with `ENSG`.
+
+</details>
+
+### Quick check
+
+Match each example to its most probable hypothesis: L3MBTL3 with BMI, TCF7L2 with T2D, CASP7 with T2D.
+
+<details><summary>Show the answer</summary>
+
+L3MBTL3: H4, one shared variant (PP.H4 1.000). TCF7L2: H1, a T2D signal only (PP.H1 0.724). CASP7: H3, two distinct variants (PP.H3 1.000 across the supplied window). A shared variant suggests, but does not prove, that the variant acts on BMI through L3MBTL3 expression.
+
+</details>
+
+### Files created
+
+None. The probabilities are printed in R.
+
+## C.7 BMI and type 2 diabetes: Mendelian randomisation {#step-c-7}
+
+<!-- step_meta: {"actions":[],"required_commands":[],"where":{},"success_line":"543 instruments, 2 without T2D statistics, 9 ambiguous palindromic variants dropped, 532 used.","student_summary":"Align the BMI and type 2 diabetes effects to the same allele. Compare three Mendelian randomisation estimates and express the main result as an odds ratio.","student_plink_options":[]} -->
+
+### What we do
+
+Estimate the effect of BMI, the exposure, on T2D, the outcome. An exposure is the factor whose effect we want to estimate. An outcome is the trait that may change as a result. Allow about 25 minutes to run the analysis and assess its assumptions.
+
+The BMI statistics come from the GIANT and UK Biobank study, and the T2D statistics come from EPIC-InterAct. [Pulit et al. 2019](https://doi.org/10.1093/hmg/ddy327), [Cai et al. 2020](https://doi.org/10.1038/s41597-020-00716-7).
+
+### Why
+
+A [genetic instrument](../docs/glossary.md#genetic-instrument) is a variant whose association with an exposure helps estimate the exposure's effect on an outcome. This is two-sample MR. One study estimates the effects on BMI. Another estimates the effects on T2D. The supplied instruments reach [genome-wide significance](../docs/glossary.md#genome-wide-significance) for BMI. The course team used clumping to select variants with very low LD between them. The estimates rely on three assumptions. [Davey Smith and Ebrahim 2003](https://doi.org/10.1093/ije/dyg070).
+
+1. **Relevance.** Each instrument is associated with BMI strongly enough to be informative.
+2. **Independence.** The instruments are independent of [confounders](../docs/glossary.md#confounding), factors that affect both BMI and T2D.
+3. **Exclusion restriction.** The instruments affect T2D only through BMI. A separate path from a variant to T2D would violate this assumption.
+
+**Inverse-variance weighted (IVW).** For one variant, divide its T2D effect by its BMI effect. IVW combines the information across variants and gives more weight to more precise estimates. [Burgess et al. 2013](https://doi.org/10.1002/gepi.21758).
+
+**MR-Egger.** Fit a line relating variant effects on BMI to variant effects on T2D. Its slope estimates the effect. The intercept is the fitted T2D effect when the BMI effect is zero. It can reveal a systematic tendency for the instruments to affect T2D through other paths. A value near zero gives limited evidence about those paths because the intercept is uncertain. MR-Egger relies on the strength of the instruments being independent of their direct effects on the outcome. [Bowden et al. 2015](https://doi.org/10.1093/ije/dyv080).
+
+**Weighted [median](../docs/glossary.md#median).** Order the individual ratio estimates and take the middle by weight. This estimate can be consistent if valid instruments contribute more than half of the total weight. [Bowden et al. 2016](https://doi.org/10.1002/gepi.21965).
+
+BMI effects are in units of one [standard deviation](../docs/glossary.md#standard-deviation) (SD), a measure of how much BMI varies. T2D effects are on the [log](../docs/glossary.md#logarithm) scale of the [odds](../docs/glossary.md#odds). Odds divide the probability of disease by the probability of being free of the disease. The MR estimate is the change in log-odds of T2D per SD higher BMI. Use `exp(estimate)` to express the same effect as an odds ratio.
+
+The [LD score regression](../docs/glossary.md#ld-score-regression) in C.8 reports a cross-trait intercept. This is a fitted baseline that can reflect shared participants.
+
+> **Limits of this MR.** We do not know whether some people took part in both the BMI study and the type 2 diabetes study. Some EPIC cohorts may have contributed to the GIANT part of the BMI study. Shared participants make the two sets of estimates less independent. With weak instruments, this can pull the MR estimate towards the ordinary association between BMI and type 2 diabetes. Here the instruments are strong and the LD score cross-trait intercept is close to zero, so large overlap is unlikely. Report the estimate with its uncertainty and say that overlap was not checked directly.
+>
+> [Burgess, Davies and Thompson 2016](https://doi.org/10.1002/gepi.21998).
+
+### You need
+
+`mr/bmi_t2d_instruments.tsv` and the MendelianRandomization package. [Yavorska and Burgess 2017](https://doi.org/10.1093/ije/dyx034).
+
+### Command
+
+```{r sC-7}
+# 1. Align the effects to the same allele and check how many instruments remain.
+instruments <- postgwas_harmonise(cfg)
+print(attr(instruments, "counts"))
+# 2. Supply the aligned estimates and their standard errors to the three methods.
+mr_data <- MendelianRandomization::mr_input(
+  bx = instruments$bmi_beta, bxse = instruments$bmi_se,
+  by = instruments$t2d_beta_aligned, byse = instruments$t2d_se,
+  snps = instruments$SNP, exposure = "BMI", outcome = "Type 2 diabetes")
+ivw <- MendelianRandomization::mr_ivw(mr_data)
+print(ivw)
+print(MendelianRandomization::mr_egger(mr_data))
+print(MendelianRandomization::mr_median(mr_data))
+# 3. Convert the IVW estimate to an odds ratio and summarise variation across instruments.
+print(c(OR_per_SD_BMI = exp(ivw@Estimate)))
+q <- ivw@Heter.Stat[1]
+df <- nrow(instruments) - 1
+print(c(Q = q, df = df, I2_percent = 100 * max(0, 1 - df / q)))
+guided_write(instruments, guided_path(cfg, "C.7", "harmonised_instruments.tsv"))
+```
+
+`postgwas_harmonise()` removes rows without T2D estimates and checks that both studies report the same allele pair. It reverses the sign of the T2D effect if the two studies used opposite [effect alleles](../docs/glossary.md#effect-allele). It drops a [palindromic SNP](../docs/glossary.md#palindromic-snp), an A/T or C/G pair that looks the same on both DNA strands, when its BMI allele frequency lies between 0.42 and 0.58. Near 0.5 the frequency gives too little information to resolve the orientation.
+
+As an optional route, TwoSampleMR can run `format_data()`, `harmonise_data()` and `mr()` on the local tables.
+
+<details><summary>Show the expected result</summary>
+
+543 instruments, 2 without T2D statistics, 9 ambiguous palindromic variants dropped, 532 used.
+
+| Method | Log-odds per SD of BMI | SE |
+| --- | ---: | ---: |
+| IVW | 0.794 | 0.076 |
+| MR-Egger | 0.965 | 0.193 |
+| Weighted median | 0.922 | 0.099 |
+
+The IVW 95% [confidence interval](../docs/glossary.md#ci) is 0.646 to 0.943 on the log-odds scale. An interval from a 95% procedure covers the underlying value in 95% of repeated studies under its assumptions. The IVW odds ratio is exp(0.794) = 2.21 per SD of BMI.
+
+Cochran's Q measures how much the individual variant estimates differ beyond sampling error. Q is 846.6 on 531 degrees of freedom (df, here the number of instruments minus one). I2 is 37.3%, an estimate of the share of variation in instrument estimates beyond sampling error.
+
+The MR-Egger intercept is -0.003 (95% CI -0.009 to 0.003, p = 0.34). This test gives little evidence of a systematic direct effect. The three effect estimates point in the same direction. The IVW estimates across instruments still vary more than expected by chance.
+
+<!-- verification_note:start -->
+Validation: reference results measured on Windows 11 with R 4.5.2 after aligning the alleles and excluding ambiguous palindromic variants.
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+If your instrument count differs, use the supplied table and check the counts before fitting. Check that you passed `t2d_beta_aligned` as the outcome effect. If a method fails to load, rerun the package command in C.1 and inspect the first installation error.
+
+</details>
+
+### Quick check
+
+What does the IVW odds ratio of 2.21 mean under the MR assumptions?
+
+<details><summary>Show the answer</summary>
+
+The estimated odds of T2D are 2.21 times as high per SD higher genetically predicted BMI. Odds and probability use different scales.
+
+</details>
+
+### Files created
+
+`sC-7_harmonised_instruments.tsv`. R prints the estimates.
+
+## C.8 Heritability and genetic correlation {#step-c-8}
+
+<!-- step_meta: {"actions":[],"required_commands":[],"where":{},"success_line":"SNP heritability: T2D 0.208 on the liability scale, BMI 0.204. Genetic correlation: 0.475.","student_summary":"Use LD score regression to estimate how much variation the modelled SNPs explain in each trait and how similar their effects are across traits.","student_plink_options":[]} -->
+
+### What we do
+
+Estimate SNP heritability for T2D and BMI. Then estimate their genetic correlation. Allow about 25 minutes to work through the results.
+
+The statistics come from EPIC-InterAct and the GIANT and UK Biobank BMI study, with European reference LD scores and the HapMap3 SNP list. [Cai et al. 2020](https://doi.org/10.1038/s41597-020-00716-7), [Pulit et al. 2019](https://doi.org/10.1093/hmg/ddy327), [Bulik-Sullivan et al. 2015](https://doi.org/10.1038/ng.3211), [International HapMap 3 Consortium 2010](https://doi.org/10.1038/nature09298).
+
+### Why
+
+An LD score sums the squared correlations between a SNP and nearby variants. SNPs with higher scores track more neighbouring genetic variation. If many variants affect a trait, SNPs with high scores tend to have larger GWAS test statistics. [LD score regression](../docs/glossary.md#ld-score-regression) fits a line to this relationship. It uses the slope to estimate the genetic contribution. The cross-trait analysis compares the signed association statistics for the two traits and estimates how their genetic effects vary together. [Bulik-Sullivan et al. 2015](https://doi.org/10.1038/ng.3211), [Bulik-Sullivan et al. 2015](https://doi.org/10.1038/ng.3406).
+
+T2D has two observed categories, case and control. The liability scale treats these categories as the result of an unobserved, continuous tendency to develop T2D. The conversion uses the sample prevalence of 9,978 / 22,326 = 0.447 and assumes a population prevalence of 0.08. Prevalence is the fraction of people with the condition. A different population prevalence would change the liability-scale heritability.
+
+The single-trait intercept is the fitted baseline of the regression. A value above 1 can reflect inflation from factors such as [population stratification](../docs/glossary.md#population-stratification), differences in ancestry that can affect the association tests. The cross-trait intercept can reflect correlated errors, including those from shared participants. A value near zero gives no sign of sample overlap. The intercept alone cannot establish that the samples were independent.
+
+### You need
+
+The two `sumstats/` tables and the `ldsc/` reference files. The tables use SNPs from HapMap3, a reference list assembled from studies of human genetic variation. The LD scores use samples of European [ancestry](../docs/glossary.md#ancestry), shared genetic origins, to match the study populations.
+
+### Command
+
+```{r sC-8}
+ldsc_results <- postgwas_ldsc(cfg)
+print(ldsc_results, row.names = FALSE)
+```
+
+`postgwas_ldsc()` extracts the reference files to its results folder and calls `GenomicSEM::munge()` to prepare the statistics against the HapMap3 SNP list. `GenomicSEM::ldsc()` fits the single-trait and cross-trait regressions. The helper divides the estimated genetic covariance, the joint variation in genetic effects, by the square root of the product of the two heritabilities to get the correlation. Its reported correlation SE uses the same rescaling of the covariance SE. [Grotzinger et al. 2019](https://doi.org/10.1038/s41562-019-0566-x).
+
+<details><summary>Show the expected result</summary>
+
+SNP heritability: T2D 0.208 on the liability scale, BMI 0.204. Genetic correlation: 0.475. The run takes about 1 minute.
+
+| Quantity | Estimate | SE |
+| --- | ---: | ---: |
+| T2D liability SNP heritability | 0.208 | 0.024 |
+| BMI SNP heritability | 0.204 | 0.006 |
+| Genetic correlation | 0.475 | 0.037 |
+| T2D intercept | 1.006 | |
+| BMI intercept | 1.027 | |
+| Cross-trait intercept | -0.0095 | |
+
+The positive correlation means that alleles associated with higher BMI tend also to be associated with higher T2D liability.
+
+<!-- verification_note:start -->
+Validation: reference results measured on Windows 11 with R 4.5.2 and the supplied statistics and reference files.
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+If the helper reports missing files, check the `sumstats/` and `ldsc/` folders. If many alleles fail to match, check that you used the supplied HapMap3 files and the supplied European reference scores.
+
+</details>
+
+### Quick check
+
+Does the genetic correlation estimate give the effect of BMI on T2D?
+
+<details><summary>Show the answer</summary>
+
+No. It expresses how similar the estimated genetic effects are across the two traits. It gives no direction of effect.
+
+</details>
+
+### Files created
+
+`sC-8_ldsc/` contains the extracted reference files, prepared summary statistics and analysis logs. R prints the estimate table.
+
+## C.9 Gene tests with MAGMA (optional) {#step-c-9}
+
+<!-- step_meta: {"actions":[],"required_commands":[],"where":{},"success_line":"18,215 genes tested. Five pass the Bonferroni threshold of 2.7e-06.","student_summary":"Read the supplied MAGMA gene results and count the genes that pass the multiple-testing threshold. You can also run the analysis on chromosome 10.","student_plink_options":[]} -->
+
+### What we do
+
+Read the supplied gene test results for T2D. Allow about 15 minutes to inspect the table. The optional local run takes about 30 minutes including preparation.
+
+The supplied MAGMA results use EPIC-InterAct statistics, NCBI gene coordinates and the European 1000 Genomes reference genotypes. [Cai et al. 2020](https://doi.org/10.1038/s41597-020-00716-7), [de Leeuw et al. 2015](https://doi.org/10.1371/journal.pcbi.1004219), [1000 Genomes Project Consortium 2015](https://doi.org/10.1038/nature15393).
+
+### Why
+
+MAGMA assigns SNPs to genes by position. The supplied analysis includes SNPs inside the gene or up to 10 kb from either end. MAGMA combines SNP evidence into a gene p-value and accounts for LD between those SNPs. This avoids counting correlated evidence as independent. A small gene p-value can reflect association anywhere in the group of assigned SNPs.
+
+[Bonferroni correction](../docs/glossary.md#bonferroni) divides the chosen error rate, 0.05, by the number of genes tested. It limits the probability of at least one false positive across all the tests. The supplied file contains tests across the genome, so use its total number of genes.
+
+### You need
+
+`magma/t2d_epic_interact.genes.out.tsv.gz` in the Module C data. The supplied results are enough for the command below.
+
+### Command
+
+```{r sC-9}
+gene_tests <- postgwas_magma(cfg)
+print(c(tested = nrow(gene_tests), threshold = 0.05 / nrow(gene_tests),
+        significant = sum(gene_tests$bonferroni)))
+print(head(gene_tests[c("SYMBOL", "NSNPS", "P", "bonferroni")]), row.names = FALSE)
+```
+
+`postgwas_magma()` reads the supplied gene results, sorts them by p-value and marks those below the Bonferroni threshold. `NSNPS` counts the SNPs used in each gene test.
+
+<details><summary>Show the expected result</summary>
+
+18,215 genes tested. Five pass the Bonferroni threshold of 2.7e-06. The threshold is 0.05/18,215.
+
+| Gene | p-value | Passes |
+| --- | ---: | --- |
+| TCF7L2 | 3.6e-16 | Yes |
+| HHEX | 6.9e-09 | Yes |
+| ZC3H4 | 4.1e-07 | Yes |
+| CDKAL1 | 1.1e-06 | Yes |
+| KCNQ1 | 1.5e-06 | Yes |
+| IGF2BP2 | 3.1e-06 | No |
+
+MAGMA uses random sampling to estimate the ZC3H4 p-value. A seed is a starting number that makes the random sequence repeatable. The supplied result uses seed 20261202. Two unseeded runs gave 1.9e-06 and 1.0e-06.
+
+<!-- verification_note:start -->
+Validation: reference results measured on Windows 11 with MAGMA 1.10. The supplied table comes from the seeded whole-genome analysis.
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+If the gene count differs, check that you opened the whole-genome results from the data package. For errors in the optional run, check the MAGMA log for the first missing file. The reference genotypes and gene coordinates must use the same build.
+
+</details>
+
+### Quick check
+
+Why should you include the number of genes tested when reporting the MAGMA result?
+
+<details><summary>Show the answer</summary>
+
+The number sets the Bonferroni threshold. A chromosome-only run tests fewer genes, so its threshold differs from the threshold for the whole genome.
+
+</details>
+
+### Files created
+
+Reading the supplied results creates no files. The optional run writes the prepared input tables, the gene annotation and the gene test results under `sC-9_magma/` in the course output folder.
+
+<details><summary>Another approach (optional)</summary>
+
+**Run MAGMA on chromosome 10.** Download MAGMA 1.10 from the author's page. Put the executable in `bin/` as `magma.exe` on Windows or `magma` on macOS and Linux. MAGMA may not be redistributed. The macOS executable needs Rosetta, Apple's compatibility layer for Intel programs, on Apple Silicon. That configuration is untested. On macOS or Linux, give the executable run permission if needed. [Official MAGMA page](https://github.com/cadeleeuw/MAGMA).
+
+Download `g1000_eur.zip` (505.7 MB). Extract it into `results/guided/sC-9_magma/` in the standard project layout. Check that the `g1000_eur.bed`, `g1000_eur.bim`, `g1000_eur.fam` and `g1000_eur.synonyms` files are directly in that folder. Allow several GB of space for the extracted files. [1000 Genomes reference for MAGMA](https://zenodo.org/records/24716621).
+
+Save `NCBI37.3.gene.loc` from the MAGMA auxiliary files and `GCST90006934_buildGRCh37.tsv.gz` from the GWAS Catalog in the same folder. Use the full T2D file. The regional extract and HapMap3 subset in the Module C pack omit variants that the gene analysis can use. [MAGMA auxiliary files](https://github.com/cadeleeuw/MAGMA/tree/main/auxiliary), [EPIC-InterAct summary statistics](https://ftp.ebi.ac.uk/pub/databases/gwas/summary_statistics/GCST90006001-GCST90007000/GCST90006934/).
+
+Run this preparation code in the RStudio Console. It keeps chromosome 10 genes and writes SNP identifiers and p-values for chromosome 10.
+
+```{r sC-9_prepare_magma, eval=FALSE}
+source("R/guided.R")
+magma_dir <- "results/guided/sC-9_magma"
+gene_locations <- read.table(file.path(magma_dir, "NCBI37.3.gene.loc"),
+                             colClasses = "character", quote = "", comment.char = "")
+write.table(gene_locations[gene_locations[[2]] == "10", ],
+            file.path(magma_dir, "NCBI37.3.chr10.gene.loc"),
+            quote = FALSE, row.names = FALSE, col.names = FALSE, sep = "\t")
+
+t2d_path <- file.path(magma_dir, "GCST90006934_buildGRCh37.tsv.gz")
+header <- names(read.delim(t2d_path, nrows = 0))
+keep <- c("chromosome", "variant_id", "p_value")
+stopifnot(all(keep %in% header))
+t2d <- read.delim(t2d_path, colClasses = ifelse(header %in% keep, "character", "NULL"),
+                  quote = "", comment.char = "")
+chr10 <- t2d[t2d$chromosome == "10" & startsWith(t2d$variant_id, "rs"),
+             c("variant_id", "p_value")]
+names(chr10) <- c("SNP", "P")
+guided_write(chr10, file.path(magma_dir, "t2d_chr10_p.tsv"))
+```
+
+Run these two commands from the project root in a [terminal](../docs/glossary.md#terminal), a window for running system commands. On Windows replace `./bin/magma` with `.\bin\magma.exe`. These commands do not run during notebook rendering.
+
+```{bash sC-9_magma, eval=FALSE}
+./bin/magma --annotate window=10,10 --snp-loc results/guided/sC-9_magma/g1000_eur.bim --gene-loc results/guided/sC-9_magma/NCBI37.3.chr10.gene.loc --out results/guided/sC-9_magma/t2d_chr10
+./bin/magma --bfile results/guided/sC-9_magma/g1000_eur synonyms=results/guided/sC-9_magma/g1000_eur.synonyms --pval results/guided/sC-9_magma/t2d_chr10_p.tsv N=22326 --gene-annot results/guided/sC-9_magma/t2d_chr10.genes.annot --seed 20261202 --out results/guided/sC-9_magma/t2d_chr10
+```
+
+On Windows add `.txt` to the `.genes.annot` input name in the second command if MAGMA writes that suffix. Use the file name the first command created.
+
+`--annotate` assigns SNPs from `--snp-loc` to the chromosome 10 genes in `--gene-loc`. `window=10,10` extends both gene boundaries by 10 kb. `--bfile` names the reference genotype files used to estimate LD. `synonyms=` supplies alternate SNP identifiers for matching to the reference. `--pval` reads the T2D p-values, and `N=22326` sets the GWAS sample size. `--gene-annot` reads the SNP assignments from the first command. `--seed 20261202` fixes the random sequence. `--out` names the output prefix for each command.
+
+The chromosome 10 gene analysis took 116 seconds on a Windows PC. It tested 713 genes. The top gene was TCF7L2 (gene ID 6934, p = 3.6e-16), followed by HHEX (gene ID 3087, p = 6.9e-09).
+
+</details>
+
+## C.10 What the results support {#step-c-10}
+
+Reading, about 2 minutes. You can come back to it later.
+
+<!-- step_meta: {"actions": [], "required_commands": [], "where": {}, "success_line": "Report the estimate, the inputs that define it and the assumptions that matter.", "student_summary": "Summarise what each analysis supports. Practise writing one claim with the estimate, the inputs and the main assumptions.", "student_kind": "reading"} -->
+
+### What we do
+
+Write one sentence about a result and one about its assumptions. Allow about 10 minutes including the writing exercise.
+
+### Why
+
+| Analysis | What it supports | What to report |
+| --- | --- | --- |
+| Fine-mapping | Candidates for a regional association under the model. | Window, variant filters, LD source, credible set coverage and leading PIPs. |
+| Nearby genes | A description of which genes lie closest. | Genome build, annotation source and distances. |
+| Colocalisation | Support for a shared variant or distinct signals under the tested hypotheses. | Both traits, tissue, window, variant matching and posterior probabilities. State the one-signal-per-trait assumption. |
+| Mendelian randomisation | An estimated exposure effect if the instruments satisfy the assumptions. | Units, estimate, uncertainty, instrument selection, sensitivity estimates and possible sample overlap. |
+| LD score regression | The genetic contribution to each trait and similarity of genetic effects. | LD reference, prevalence assumption, heritabilities, genetic correlation, standard errors and intercepts. |
+| MAGMA | Gene-level association under the chosen SNP assignments and LD model. | Assignment window, reference, number of genes and multiple-testing threshold. |
+
+### You need
+
+The results from C.3 and C.5 to C.9. Include C.4 if you ran it.
+
+### Command
+
+No code to run. This is a reading-only step.
+
+<details><summary>Show the expected result</summary>
+
+Report the estimate, the inputs that define it and the assumptions that matter.
+
+<!-- verification_note:start -->
+Validation: reading step.
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+If a claim mixes results from different steps, return to the method that produced each estimate and check its units and inputs.
+
+</details>
+
+### Quick check
+
+What should a sentence about the C.6 result for CASP7 include?
+
+<details><summary>Show the answer</summary>
+
+In the supplied chromosome 10 window, the T2D and bulk pancreas CASP7 signals support distinct variants under the one-signal-per-trait model (PP.H3 1.000).
+
+</details>
+
+### Files created
+
+None.
+
+## Module C recap {#module-c-recap}
+
+- Fine-mapping uses association estimates and LD to rank candidate variants.
+- A strong regional association can still leave uncertainty about individual variants.
+- Gene distances describe the region. Colocalisation tests for a shared signal in a specified tissue and window.
+- Mendelian randomisation estimates an exposure effect under assumptions about the genetic instruments.
+- LD score regression estimates SNP heritability and genetic correlation.
+- MAGMA combines variant evidence by gene and accounts for LD.
+
+**Next:** Module C is an additional module. Return to the main path at any time.

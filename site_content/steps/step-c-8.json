@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.1",
+  "id": "C.8",
+  "module": "C",
+  "step": 8,
+  "anchor": "step-c-8",
+  "title": "Heritability and genetic correlation",
+  "source": "lessons/module_C_post_gwas.Rmd",
+  "source_sha256": "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4",
+  "verification": "unverified",
+  "blocks": {
+    "what_we_do": "Estimate SNP heritability for T2D and BMI. Then estimate their genetic correlation. Allow about 25 minutes to work through the results.\n\nThe statistics come from EPIC-InterAct and the GIANT and UK Biobank BMI study, with European reference LD scores and the HapMap3 SNP list. [Cai et al. 2020](https://doi.org/10.1038/s41597-020-00716-7), [Pulit et al. 2019](https://doi.org/10.1093/hmg/ddy327), [Bulik-Sullivan et al. 2015](https://doi.org/10.1038/ng.3211), [International HapMap 3 Consortium 2010](https://doi.org/10.1038/nature09298).",
+    "why": "An LD score sums the squared correlations between a SNP and nearby variants. SNPs with higher scores track more neighbouring genetic variation. If many variants affect a trait, SNPs with high scores tend to have larger GWAS test statistics. [LD score regression](docs/glossary.md#ld-score-regression) fits a line to this relationship. It uses the slope to estimate the genetic contribution. The cross-trait analysis compares the signed association statistics for the two traits and estimates how their genetic effects vary together. [Bulik-Sullivan et al. 2015](https://doi.org/10.1038/ng.3211), [Bulik-Sullivan et al. 2015](https://doi.org/10.1038/ng.3406).\n\nT2D has two observed categories, case and control. The liability scale treats these categories as the result of an unobserved, continuous tendency to develop T2D. The conversion uses the sample prevalence of 9,978 / 22,326 = 0.447 and assumes a population prevalence of 0.08. Prevalence is the fraction of people with the condition. A different population prevalence would change the liability-scale heritability.\n\nThe single-trait intercept is the fitted baseline of the regression. A value above 1 can reflect inflation from factors such as [population stratification](docs/glossary.md#population-stratification), differences in ancestry that can affect the association tests. The cross-trait intercept can reflect correlated errors, including those from shared participants. A value near zero gives no sign of sample overlap. The intercept alone cannot establish that the samples were independent.",
+    "you_need": "The two `sumstats/` tables and the `ldsc/` reference files. The tables use SNPs from HapMap3, a reference list assembled from studies of human genetic variation. The LD scores use samples of European [ancestry](docs/glossary.md#ancestry), shared genetic origins, to match the study populations.",
+    "command": "```{r sC-8}\nldsc_results <- postgwas_ldsc(cfg)\nprint(ldsc_results, row.names = FALSE)\n```\n\n`postgwas_ldsc()` extracts the reference files to its results folder and calls `GenomicSEM::munge()` to prepare the statistics against the HapMap3 SNP list. `GenomicSEM::ldsc()` fits the single-trait and cross-trait regressions. The helper divides the estimated genetic covariance, the joint variation in genetic effects, by the square root of the product of the two heritabilities to get the correlation. Its reported correlation SE uses the same rescaling of the covariance SE. [Grotzinger et al. 2019](https://doi.org/10.1038/s41562-019-0566-x).",
+    "expected_result": "SNP heritability: T2D 0.208 on the liability scale, BMI 0.204. Genetic correlation: 0.475. The run takes about 1 minute.\n\n| Quantity | Estimate | SE |\n| --- | ---: | ---: |\n| T2D liability SNP heritability | 0.208 | 0.024 |\n| BMI SNP heritability | 0.204 | 0.006 |\n| Genetic correlation | 0.475 | 0.037 |\n| T2D intercept | 1.006 | |\n| BMI intercept | 1.027 | |\n| Cross-trait intercept | -0.0095 | |\n\nThe positive correlation means that alleles associated with higher BMI tend also to be associated with higher T2D liability.\n\n\nValidation: reference results measured on Windows 11 with R 4.5.2 and the supplied statistics and reference files.",
+    "troubleshooting": "If the helper reports missing files, check the `sumstats/` and `ldsc/` folders. If many alleles fail to match, check that you used the supplied HapMap3 files and the supplied European reference scores.",
+    "quick_check": "Does the genetic correlation estimate give the effect of BMI on T2D?\n\n<details><summary>Show the answer</summary>\n\nNo. It expresses how similar the estimated genetic effects are across the two traits. It gives no direction of effect.\n\n</details>",
+    "files_created": "`sC-8_ldsc/` contains the extracted reference files, prepared summary statistics and analysis logs. R prints the estimate table."
+  },
+  "setup_code": "source(\"R/guided.R\")\ncfg <- guided_init()\nif (!exists(\"postgwas_check_module\", mode = \"function\")) {\n  module_c <- Sys.getenv(\"COURSE_MODULE_C_DIR\", unset = file.path(cfg$data_dir, \"module_c\"))\n  helpers <- c(\"R/postgwas.R\", file.path(module_c, \"R\", \"postgwas.R\"))\n  if (!any(file.exists(helpers))) stop(\"Run the download command of step C.1 in the Console.\")\n  source(helpers[file.exists(helpers)][1])\n  postgwas_check_module()\n}",
+  "r_commands": [
+    {
+      "label": "sC-8",
+      "code": "ldsc_results <- postgwas_ldsc(cfg)\nprint(ldsc_results, row.names = FALSE)",
+      "run_by_default": true
+    }
+  ],
+  "notebook_only_expected_code": [],
+  "plink": {
+    "applicable": false,
+    "commands": [],
+    "options": []
+  },
+  "figures": [],
+  "student_summary": "Use LD score regression to estimate how much variation the modelled SNPs explain in each trait and how similar their effects are across traits.",
+  "student_plink_options": [],
+  "actions": [],
+  "success_line": "SNP heritability: T2D 0.208 on the liability scale, BMI 0.204. Genetic correlation: 0.475.",
+  "verification_notes": [
+    "\nValidation: reference results measured on Windows 11 with R 4.5.2 and the supplied statistics and reference files.\n"
+  ],
+  "student_expected_result": "SNP heritability: T2D 0.208 on the liability scale, BMI 0.204. Genetic correlation: 0.475. The run takes about 1 minute.\n\n| Quantity | Estimate | SE |\n| --- | ---: | ---: |\n| T2D liability SNP heritability | 0.208 | 0.024 |\n| BMI SNP heritability | 0.204 | 0.006 |\n| Genetic correlation | 0.475 | 0.037 |\n| T2D intercept | 1.006 | |\n| BMI intercept | 1.027 | |\n| Cross-trait intercept | -0.0095 | |\n\nThe positive correlation means that alleles associated with higher BMI tend also to be associated with higher T2D liability."
+}

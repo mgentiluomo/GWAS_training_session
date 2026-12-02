@@ -1,0 +1,197 @@
+{
+  "schema_version": "1.1",
+  "id": "C.3",
+  "module": "C",
+  "step": 3,
+  "anchor": "step-c-3",
+  "title": "Fine-map L1 on chromosome 3",
+  "source": "lessons/module_C_post_gwas.Rmd",
+  "source_sha256": "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4",
+  "verification": "unverified",
+  "blocks": {
+    "what_we_do": "Run [PLINK 2](docs/glossary.md#plink-2) on the region around the L1 lead from step 7.5. Use SuSiE to rank the variants and find a 95% credible set. Allow about 20 minutes to work through the commands and the result.",
+    "why": "`postgwas_region()` tests variants within 500 kilobases (kb, thousands of DNA base pairs) of the lead. It uses the [logistic regression](docs/glossary.md#logistic-regression) model of step 6.4, which estimates the effect on disease odds per extra copy of an allele. An [allele](docs/glossary.md#allele) is one version of the DNA at a site. The model adjusts for age, sex and ten [principal components](docs/glossary.md#pca-pc), scores that describe broad patterns of genetic variation. The helper computes signed LD from the same samples. It stores the correlations in a square table with the variants in the same order down the rows and across the columns.\n\nSuSiE-RSS fits a model with up to 10 separate variant effects by default. It takes an association z statistic for each variant and the signed LD. The z statistic divides the estimated effect by its [standard error](docs/glossary.md#standard-error), a measure of uncertainty. The sign of a z statistic depends on which allele PLINK tested. The helper flips the sign when A1, the [tested allele](docs/glossary.md#a1), is REF, the [reference allele](docs/glossary.md#reference-allele). Every statistic then refers to ALT, the alternate allele. The helper puts the z statistics in the same order as the LD table. A sign or order mismatch can change the set. [Wang et al. 2020](https://doi.org/10.1111/rssb.12388), [Zou et al. 2022](https://doi.org/10.1371/journal.pgen.1010299).",
+    "you_need": "The final genotypes and sample file from step 5.7 and the covariates from step 6.3. The L1 lead is at position 163,224,115 on chromosome 3 in [GRCh38](docs/glossary.md#grch38), the reference version that defines the coordinates.",
+    "command": "```{r sC-3}\n# 1. Test the region and obtain signed LD from the course samples.\nl1 <- postgwas_region(cfg, \"C.3\", \"3\", 163224115)\nstopifnot(nrow(l1$stats) == 42L)\nprint(c(variants = nrow(l1$stats), n = l1$n))\n# 2. Fit SuSiE and print the credible sets and the leading probabilities.\nl1_fit <- postgwas_finemap(l1)\nprint(l1_fit$sets, row.names = FALSE)\nprint(head(l1_fit$pip), row.names = FALSE)\n# 3. Save the probabilities and credible set summary.\nguided_write(l1_fit$pip, guided_path(cfg, \"C.3\", \"pip.tsv\"))\nguided_write(l1_fit$sets, guided_path(cfg, \"C.3\", \"credible_sets.tsv\"))\n```\n\n`postgwas_finemap()` returns the fitted model, a PIP table, a set summary and the member IDs of each reported set.\n\nPlain PLINK 2 commands (use `bin\\plink2.exe` on Windows):\n\n```sh\nbin/plink2 --pfile results/guided/s5-7_state --chr 3 --from-bp 162724115 --to-bp 163724115 --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm sex hide-covar firth-fallback cols=+a1freq --out results/guided/sC-3_assoc --threads 2 --memory 2048\nbin/plink2 --pfile results/guided/s5-7_state --chr 3 --from-bp 162724115 --to-bp 163724115 --maf 0.01 --r-unphased square ref-based --out results/guided/sC-3_ld --threads 2 --memory 2048\n```\n\n`--pfile` reads the final genotype, variant and sample files with this prefix. `--chr` selects chromosome 3. `--from-bp` sets the first position of the window in base pairs. `--to-bp` sets the last position of the window in base pairs. `--maf` keeps variants whose less common allele has a frequency of at least 1%.\n\n`--covar` reads the covariate table and matches rows by sample ID. `--covar-name` selects age and the first ten scores that describe genetic variation across the samples. `--covar-variance-standardize` rescales the numerical covariates to mean zero and variance one for a stable fit. `--glm` fits a logistic model to estimate disease odds per extra copy of the tested allele. `sex` adjusts the model for recorded sex. `hide-covar` omits separate output rows for the adjustment factors. `firth-fallback` uses Firth correction for a more stable estimate when ordinary logistic fitting fails. `cols` with +a1freq, adds the tested allele frequency to the report. `--r-unphased` computes signed correlations from genotypes or dosages. With square, writes every pair in a square table. With ref-based, signs each pair relative to the reference alleles. `--out` sets the association or LD output prefix. `--threads 2` limits PLINK to two threads. `--memory 2048` gives it 2048 MiB of working memory.",
+    "expected_result": "The window runs from 162,724,115 to 163,724,115. 42 variants, n = 1,811. The fit reports one 95% credible set with 1 variant, 3:163224115:T:C, PIP 1.000. This is the lead variant (p = 3.2e-13). The next PIPs are 0. The run takes under 1 second.\n\n\nValidation: reference result measured on Windows 11 with R 4.5.2 and PLINK 2.0 b.1.4 on the 1,811 course samples (data release 2026.1).",
+    "troubleshooting": "If the variant count differs, check the data release, the 1% frequency filter and the window boundaries. If SuSiE reports mismatched input dimensions, check that both PLINK runs used the same inputs and that you passed the object returned by `postgwas_region()`.",
+    "quick_check": "What does PIP 1.000 tell you about this variant?\n\n<details><summary>Show the answer</summary>\n\nThe fitted model puts essentially all its inclusion probability for the signal on this variant among the variants analysed. The conclusion depends on the data and model.\n\n</details>",
+    "files_created": "`sC-3_assoc.Disease.glm.logistic.hybrid`, `sC-3_ld.unphased.vcor1`, its `.vars` file, the PLINK logs, `sC-3_pip.tsv` and `sC-3_credible_sets.tsv`."
+  },
+  "setup_code": "source(\"R/guided.R\")\ncfg <- guided_init()\nif (!exists(\"postgwas_check_module\", mode = \"function\")) {\n  module_c <- Sys.getenv(\"COURSE_MODULE_C_DIR\", unset = file.path(cfg$data_dir, \"module_c\"))\n  helpers <- c(\"R/postgwas.R\", file.path(module_c, \"R\", \"postgwas.R\"))\n  if (!any(file.exists(helpers))) stop(\"Run the download command of step C.1 in the Console.\")\n  source(helpers[file.exists(helpers)][1])\n  postgwas_check_module()\n}",
+  "r_commands": [
+    {
+      "label": "sC-3",
+      "code": "# 1. Test the region and obtain signed LD from the course samples.\nl1 <- postgwas_region(cfg, \"C.3\", \"3\", 163224115)\nstopifnot(nrow(l1$stats) == 42L)\nprint(c(variants = nrow(l1$stats), n = l1$n))\n# 2. Fit SuSiE and print the credible sets and the leading probabilities.\nl1_fit <- postgwas_finemap(l1)\nprint(l1_fit$sets, row.names = FALSE)\nprint(head(l1_fit$pip), row.names = FALSE)\n# 3. Save the probabilities and credible set summary.\nguided_write(l1_fit$pip, guided_path(cfg, \"C.3\", \"pip.tsv\"))\nguided_write(l1_fit$sets, guided_path(cfg, \"C.3\", \"credible_sets.tsv\"))",
+      "run_by_default": true
+    }
+  ],
+  "notebook_only_expected_code": [],
+  "plink": {
+    "applicable": true,
+    "commands": [
+      "bin/plink2 --pfile results/guided/s5-7_state --chr 3 --from-bp 162724115 --to-bp 163724115 --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm sex hide-covar firth-fallback cols=+a1freq --out results/guided/sC-3_assoc --threads 2 --memory 2048",
+      "bin/plink2 --pfile results/guided/s5-7_state --chr 3 --from-bp 162724115 --to-bp 163724115 --maf 0.01 --r-unphased square ref-based --out results/guided/sC-3_ld --threads 2 --memory 2048"
+    ],
+    "options": [
+      {
+        "name": "--chr",
+        "explanation_markdown": "`--chr` selects chromosome 3."
+      },
+      {
+        "name": "--covar",
+        "explanation_markdown": "`--covar` reads the covariate table and matches rows by sample ID."
+      },
+      {
+        "name": "--covar-name",
+        "explanation_markdown": "`--covar-name` selects age and the first ten scores that describe genetic variation across the samples."
+      },
+      {
+        "name": "--covar-variance-standardize",
+        "explanation_markdown": "`--covar-variance-standardize` rescales the numerical covariates to mean zero and variance one for a stable fit."
+      },
+      {
+        "name": "--from-bp",
+        "explanation_markdown": "`--from-bp` sets the first position of the window in base pairs."
+      },
+      {
+        "name": "--glm",
+        "explanation_markdown": "`--glm` fits a logistic model to estimate disease odds per extra copy of the tested allele."
+      },
+      {
+        "name": "--maf",
+        "explanation_markdown": "`--maf` keeps variants whose less common allele has a frequency of at least 1%."
+      },
+      {
+        "name": "--memory",
+        "explanation_markdown": "`--memory 2048` gives it 2048 MiB of working memory."
+      },
+      {
+        "name": "--out",
+        "explanation_markdown": "`--out` sets the association or LD output prefix."
+      },
+      {
+        "name": "--pfile",
+        "explanation_markdown": "`--pfile` reads the final genotype, variant and sample files with this prefix."
+      },
+      {
+        "name": "--r-unphased",
+        "explanation_markdown": "`--r-unphased` computes signed correlations from genotypes or dosages."
+      },
+      {
+        "name": "--threads",
+        "explanation_markdown": "`--threads 2` limits PLINK to two threads."
+      },
+      {
+        "name": "--to-bp",
+        "explanation_markdown": "`--to-bp` sets the last position of the window in base pairs."
+      }
+    ]
+  },
+  "figures": [],
+  "student_summary": "Compute association statistics and signed LD in the same chromosome 3 window. Use SuSiE to estimate variant probabilities and report the 95% credible set.",
+  "student_plink_options": [
+    {
+      "label": "test regional association",
+      "options": [
+        {
+          "name": "--pfile",
+          "explanation": "Reads the final genotype, variant and sample files with this prefix."
+        },
+        {
+          "name": "--chr",
+          "explanation": "Selects chromosome 3."
+        },
+        {
+          "name": "--from-bp",
+          "explanation": "Sets the first position of the window in base pairs."
+        },
+        {
+          "name": "--to-bp",
+          "explanation": "Sets the last position of the window in base pairs."
+        },
+        {
+          "name": "--maf",
+          "explanation": "Keeps variants whose less common allele has a frequency of at least 1%."
+        },
+        {
+          "name": "--covar",
+          "explanation": "Reads the covariate table and matches rows by sample ID."
+        },
+        {
+          "name": "--covar-name",
+          "explanation": "Selects age and the first ten scores that describe genetic variation across the samples."
+        },
+        {
+          "name": "--covar-variance-standardize",
+          "explanation": "Rescales the numerical covariates to mean zero and variance one for a stable fit."
+        },
+        {
+          "name": "--glm",
+          "explanation": "Fits a logistic model to estimate disease odds per extra copy of the tested allele.",
+          "modifiers": [
+            {
+              "name": "sex",
+              "explanation": "Adjusts the model for recorded sex."
+            },
+            {
+              "name": "hide-covar",
+              "explanation": "Omits separate output rows for the adjustment factors."
+            },
+            {
+              "name": "firth-fallback",
+              "explanation": "Uses Firth correction for a more stable estimate when ordinary logistic fitting fails."
+            },
+            {
+              "name": "cols",
+              "explanation": "With +a1freq, adds the tested allele frequency to the report."
+            }
+          ]
+        },
+        {
+          "name": "--out",
+          "explanation": "Sets the association output prefix."
+        }
+      ]
+    },
+    {
+      "label": "compute signed regional LD",
+      "options": [
+        {
+          "name": "--pfile",
+          "explanation": "Reads the final genotype, variant and sample files with this prefix."
+        },
+        {
+          "name": "--chr",
+          "explanation": "Selects chromosome 3."
+        },
+        {
+          "name": "--from-bp",
+          "explanation": "Sets the first position of the window in base pairs."
+        },
+        {
+          "name": "--to-bp",
+          "explanation": "Sets the last position of the window in base pairs."
+        },
+        {
+          "name": "--maf",
+          "explanation": "Keeps variants whose less common allele has a frequency of at least 1%."
+        },
+        {
+          "name": "--r-unphased",
+          "explanation": "Computes signed correlations from genotypes or dosages. With square, writes every pair in a square table. With ref-based, signs each pair relative to the reference alleles."
+        },
+        {
+          "name": "--out",
+          "explanation": "Sets the LD output prefix."
+        }
+      ]
+    }
+  ],
+  "actions": [],
+  "success_line": "42 variants, n = 1,811. The fit reports one 95% credible set with 1 variant, 3:163224115:T:C, PIP 1.000.",
+  "verification_notes": [
+    "\nValidation: reference result measured on Windows 11 with R 4.5.2 and PLINK 2.0 b.1.4 on the 1,811 course samples (data release 2026.1).\n"
+  ],
+  "student_expected_result": "The window runs from 162,724,115 to 163,724,115. 42 variants, n = 1,811. The fit reports one 95% credible set with 1 variant, 3:163224115:T:C, PIP 1.000. This is the lead variant (p = 3.2e-13). The next PIPs are 0. The run takes under 1 second."
+}

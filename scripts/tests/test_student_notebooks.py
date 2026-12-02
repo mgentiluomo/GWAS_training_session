@@ -567,6 +567,33 @@ class QuartoRendererTests(unittest.TestCase):
         self.assertEqual(values("module_a"), [p.removeprefix("module_a/") for p in data if p.startswith("module_a/")])
         self.assertEqual(values("output"), [f["path"] for f in meta["files"] if f["base"] == "output"])
 
+    def test_module_c_brings_its_own_helpers(self):
+        # Module C, like module A, loads R/postgwas.R from the project or from the module C data.
+        table = students.module_check_table(ROOT)
+        self.assertNotIn("`C` = list(", table)
+        notebook = (ROOT / "notebooks" / "module_C_post_gwas.qmd").read_text(encoding="utf-8")
+        chunk = notebook.split("#| label: moduleC_check\n", 1)[1].split("```", 1)[0]
+        self.assertNotIn("guided", chunk)
+        self.assertIn('helpers <- c("R/postgwas.R", file.path(module_dir, "R", "postgwas.R"))', chunk)
+        self.assertIn('Sys.getenv("COURSE_MODULE_C_DIR"', chunk)
+        self.assertIn("Run the download command of step C.1 in the Console", chunk)
+        self.assertNotIn("download_course_data", chunk)
+        self.assertTrue(chunk.rstrip().endswith("postgwas_check_module()"))
+
+    def test_module_c_inputs_match_module_meta(self):
+        # postgwas_module_inputs in R/postgwas.R repeats module_meta of the lesson; they must agree.
+        lesson = (ROOT / "lessons" / "module_C_post_gwas.Rmd").read_text(encoding="utf-8")
+        meta = json.loads(re.search(r"<!-- module_meta: (\{.*?\}) -->", lesson).group(1))["prerequisites"]
+        source = (ROOT / "R" / "postgwas.R").read_text(encoding="utf-8")
+        block = re.search(r"postgwas_module_inputs <- list\((.*?)\)\n", source, re.S).group(1)
+        values = lambda name: re.findall(r'"([^"]+)"', re.search(name + r" = (c\([^)]*\)|\"[^\"]*\")", block, re.S).group(1))
+        self.assertEqual(values("checkpoint"), [meta["checkpoint"]])
+        self.assertEqual(values("restart_step"), [meta["restart_step"]])
+        data = [f["path"] for f in meta["files"] if f["base"] == "data"]
+        self.assertTrue(all(p.startswith("module_c/") for p in data))
+        self.assertEqual(values("module_c"), [p.removeprefix("module_c/") for p in data])
+        self.assertEqual(values("output"), [f["path"] for f in meta["files"] if f["base"] == "output"])
+
 
 if __name__ == "__main__":
     unittest.main()

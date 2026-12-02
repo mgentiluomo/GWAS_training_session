@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.1",
+  "id": "C.1",
+  "module": "C",
+  "step": 1,
+  "anchor": "step-c-1",
+  "title": "Set up Module C",
+  "source": "lessons/module_C_post_gwas.Rmd",
+  "source_sha256": "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4",
+  "verification": "manual_required",
+  "blocks": {
+    "what_we_do": "Install the extra [R packages](docs/glossary.md#r-package), bundles of R functions for these analyses. Then download and verify the data. Allow about 15 minutes for setup.",
+    "why": "The install command uses ready-made packages on Windows and macOS. The download helper uses [SHA-256](docs/glossary.md#sha-256) checksums, digital fingerprints of the files, to check the archive, the file list and the extracted files. The archive is unencrypted and holds public summary statistics of real studies and supporting files. The helper asks for no password. Course project version 2026.5 introduced the `encrypted = FALSE` field.",
+    "you_need": "The course project, an internet connection and the saved files from checkpoint 6.3.",
+    "command": "Run both commands in order in the RStudio [Console](docs/glossary.md#console), the pane that executes R commands. They are skipped when the notebook renders. On Linux, `type = \"binary\"` does not apply. See the Posit Package Manager note in [step 0.5](lessons/module_00_preparation.Rmd#step-0-5) for how Linux package installation works in this course.\n\n```{r sC-1_packages, eval=FALSE}\n# 1. The two package repositories: CRAN and the MRC IEU R-universe.\ncran <- \"https://cloud.r-project.org\"\nmrc_ieu <- \"https://mrcieu.r-universe.dev\"\n# 2. Install the CRAN packages as ready-made binaries.\ninstall.packages(c(\"susieR\", \"coloc\", \"MendelianRandomization\", \"data.table\"), repos = cran, type = \"binary\")\n# 3. Install TwoSampleMR and GenomicSEM; CRAN stays in the list for the packages they need.\ninstall.packages(c(\"TwoSampleMR\", \"GenomicSEM\"), repos = c(MRCIEU = mrc_ieu, CRAN = cran), type = \"binary\")\n```\n\n```{r sC-1_data, eval=FALSE}\nsource(\"R/course.R\")\ndownload_course_data(destination = \"data/course/module_c\", release = list(\n  archive_url = \"https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-c-2026.1/module-c-data-2026.1.zip\",\n  manifest_url = \"https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-c-2026.1/MANIFEST.tsv\",\n  archive_sha256 = \"a0ccec72bf6ef092e04ca8d94bdc364d5917b7cfa742fcbbf7c36fb4c4aeeaf1\",\n  manifest_sha256 = \"aa1c679e9b13919dd3e5256c9aeb311cbe170314b2d6c03e1185f2eb2bc7ad01\",\n  encrypted = FALSE))\n```\n\nAfter both commands finish, run the notebook input check. `postgwas_check_module()` checks that you opened the project and that the required data, saved state and analysis packages are present.",
+    "expected_result": "Course data are ready: 13 files verified.\n\nThe notebook input check then prints `Module C input files and packages are present.`\n\n\nValidation: on Windows with the 2026.5 course code, the local copy of the 13-file package (86.4 MB) passed the archive, manifest and file checks without a password. The download from GitHub needs the published release module-c-2026.1.",
+    "troubleshooting": "If R asks for a password, check that the project is version 2026.5 or later. If the check reports a missing package, read the first error from the installation command. If the download stopped and left incomplete files, run the download again with `overwrite = TRUE`. A missing saved state requires checkpoint 6.3 before you continue.",
+    "quick_check": "Which command checks that the downloaded files match the release, and which check looks for your saved course state?\n\n<details><summary>Show the answer</summary>\n\n`download_course_data()` checks the download. `postgwas_check_module()` checks for the saved course state as well as the module inputs.\n\n</details>",
+    "files_created": "The `data/course/module_c` folder holds `annotation`, `coloc`, `ldsc`, `magma`, `mr`, `sumstats`, `R`, `README.md` and `ATTRIBUTION.md`. Installation also adds the requested packages to your R library."
+  },
+  "setup_code": "source(\"R/guided.R\")\ncfg <- guided_init()\nif (!exists(\"postgwas_check_module\", mode = \"function\")) {\n  module_c <- Sys.getenv(\"COURSE_MODULE_C_DIR\", unset = file.path(cfg$data_dir, \"module_c\"))\n  helpers <- c(\"R/postgwas.R\", file.path(module_c, \"R\", \"postgwas.R\"))\n  if (!any(file.exists(helpers))) stop(\"Run the download command of step C.1 in the Console.\")\n  source(helpers[file.exists(helpers)][1])\n  postgwas_check_module()\n}",
+  "r_commands": [
+    {
+      "label": "sC-1_packages",
+      "code": "# 1. The two package repositories: CRAN and the MRC IEU R-universe.\ncran <- \"https://cloud.r-project.org\"\nmrc_ieu <- \"https://mrcieu.r-universe.dev\"\n# 2. Install the CRAN packages as ready-made binaries.\ninstall.packages(c(\"susieR\", \"coloc\", \"MendelianRandomization\", \"data.table\"), repos = cran, type = \"binary\")\n# 3. Install TwoSampleMR and GenomicSEM; CRAN stays in the list for the packages they need.\ninstall.packages(c(\"TwoSampleMR\", \"GenomicSEM\"), repos = c(MRCIEU = mrc_ieu, CRAN = cran), type = \"binary\")",
+      "run_by_default": true,
+      "where": "console"
+    },
+    {
+      "label": "sC-1_data",
+      "code": "source(\"R/course.R\")\ndownload_course_data(destination = \"data/course/module_c\", release = list(\n  archive_url = \"https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-c-2026.1/module-c-data-2026.1.zip\",\n  manifest_url = \"https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-c-2026.1/MANIFEST.tsv\",\n  archive_sha256 = \"a0ccec72bf6ef092e04ca8d94bdc364d5917b7cfa742fcbbf7c36fb4c4aeeaf1\",\n  manifest_sha256 = \"aa1c679e9b13919dd3e5256c9aeb311cbe170314b2d6c03e1185f2eb2bc7ad01\",\n  encrypted = FALSE))",
+      "run_by_default": true,
+      "where": "console"
+    }
+  ],
+  "notebook_only_expected_code": [],
+  "plink": {
+    "applicable": false,
+    "commands": [],
+    "options": []
+  },
+  "figures": [],
+  "student_summary": "Install the Module C packages and download the public data. Run both commands in the RStudio Console before running the notebook input check.",
+  "student_plink_options": [],
+  "actions": [],
+  "success_line": "Course data are ready: 13 files verified.",
+  "verification_notes": [
+    "\nValidation: on Windows with the 2026.5 course code, the local copy of the 13-file package (86.4 MB) passed the archive, manifest and file checks without a password. The download from GitHub needs the published release module-c-2026.1.\n"
+  ],
+  "student_expected_result": "Course data are ready: 13 files verified.\n\nThe notebook input check then prints `Module C input files and packages are present.`"
+}

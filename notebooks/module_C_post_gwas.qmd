@@ -1,0 +1,619 @@
+---
+title: "Module C: Post-GWAS analysis"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    toc-title: "Contents"
+    toc-location: left
+    toc-expand: true
+    anchor-sections: true
+    code-copy: true
+    code-fold: false
+    code-overflow: wrap
+    embed-resources: true
+    include-after-body:
+      text: |
+        <script>
+        document.querySelectorAll('a[href$=".qmd"]').forEach(function (a) {
+          a.setAttribute('href', a.getAttribute('href').replace(/[.]qmd$/, '.html'));
+        });
+        </script>
+editor: visual
+editor_options:
+  chunk_output_type: console
+course_source_sha256: "a0767e61920909192f49328b1719f81f245be88fc1e61daad147622c128232f4"
+---
+
+Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
+Steps C.3 and C.4 use the simulated course data. Steps C.5 to C.9 use public summary statistics of real studies. Read each summary, run its chunk and compare your result with the expected result.
+The linked step pages explain the ideas and provide troubleshooting.
+
+::: {.callout-note title="In this module"}
+
+**Time.** About 2 hours 15 minutes for the core steps.
+
+**Before you start.** You need the full [checkpoint at step 6.3](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-3). The first code chunk checks the files that this module needs.
+
+**Steps.**
+
+- [C.1 Set up Module C](#step-c-1)
+- [C.2 From a GWAS hit to a candidate variant](#step-c-2)
+- [C.3 Fine-map L1 on chromosome 3](#step-c-3)
+- [C.4 Fine-map the imputed L4 locus (optional)](#step-c-4)
+- [C.5 Find nearby genes](#step-c-5)
+- [C.6 Colocalisation of GWAS and eQTL signals](#step-c-6)
+- [C.7 BMI and type 2 diabetes: Mendelian randomisation](#step-c-7)
+- [C.8 Heritability and genetic correlation](#step-c-8)
+- [C.9 Gene tests with MAGMA (optional)](#step-c-9)
+- [C.10 What the results support](#step-c-10)
+
+**Where the module ends.** This module has no checkpoint.
+
+:::
+
+```{r}
+#| label: moduleC_check
+if (!file.exists("config.R") && file.exists("../config.R")) setwd("..")
+module_dir <- Sys.getenv("COURSE_MODULE_C_DIR", unset = file.path(Sys.getenv("COURSE_DATA_DIR", unset = "data/course"), "module_c"))
+if (!dir.exists(module_dir)) stop("The module C data are not in ", module_dir, ". Run the download command of step C.1 in the Console, then run this chunk again.", call. = FALSE)
+helpers <- c("R/postgwas.R", file.path(module_dir, "R", "postgwas.R"))
+if (!any(file.exists(helpers))) stop("R/postgwas.R was not found in the project or in the module C data. Run the download command of step C.1 again with overwrite = TRUE, then run this chunk again.", call. = FALSE)
+source(helpers[file.exists(helpers)][1])
+postgwas_check_module()
+```
+
+```{r}
+#| label: moduleC_setup
+source("R/guided.R")
+cfg <- guided_init()
+if (!exists("postgwas_check_module", mode = "function")) {
+  module_c <- Sys.getenv("COURSE_MODULE_C_DIR", unset = file.path(cfg$data_dir, "module_c"))
+  helpers <- c("R/postgwas.R", file.path(module_c, "R", "postgwas.R"))
+  if (!any(file.exists(helpers))) stop("Run the download command of step C.1 in the Console.")
+  source(helpers[file.exists(helpers)][1])
+  postgwas_check_module()
+}
+```
+
+## Step C.1 · Set up Module C {#step-c-1}
+
+Install the Module C packages and download the public data. Run both commands in the RStudio Console before running the notebook input check.
+
+[Read step C.1 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-1).
+
+```{r}
+#| label: sC-1_packages
+#| eval: false
+cran <- "https://cloud.r-project.org"  # <1>
+mrc_ieu <- "https://mrcieu.r-universe.dev"
+install.packages(c("susieR", "coloc", "MendelianRandomization", "data.table"), repos = cran, type = "binary")  # <2>
+install.packages(c("TwoSampleMR", "GenomicSEM"), repos = c(MRCIEU = mrc_ieu, CRAN = cran), type = "binary")  # <3>
+```
+
+1. The two package repositories: CRAN and the MRC IEU R-universe.
+2. Install the CRAN packages as ready-made binaries.
+3. Install TwoSampleMR and GenomicSEM; CRAN stays in the list for the packages they need.
+
+```{r}
+#| label: sC-1_data
+#| eval: false
+source("R/course.R")
+download_course_data(destination = "data/course/module_c", release = list(
+  archive_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-c-2026.1/module-c-data-2026.1.zip",
+  manifest_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-c-2026.1/MANIFEST.tsv",
+  archive_sha256 = "a0ccec72bf6ef092e04ca8d94bdc364d5917b7cfa742fcbbf7c36fb4c4aeeaf1",
+  manifest_sha256 = "aa1c679e9b13919dd3e5256c9aeb311cbe170314b2d6c03e1185f2eb2bc7ad01",
+  encrypted = FALSE))
+```
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+Course data are ready: 13 files verified.
+
+The notebook input check then prints `Module C input files and packages are present.`
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+## Step C.2 · From a GWAS hit to a candidate variant {#step-c-2}
+
+Variants that tend to be inherited together can share a GWAS signal. A credible set expresses uncertainty about which variant accounts for that signal under a model.
+
+[Read step C.2 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-2).
+
+::: {.callout-note title="What you do"}
+
+Read this step on the [course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-2). There is no code to run.
+
+:::
+
+## Step C.3 · Fine-map L1 on chromosome 3 {#step-c-3}
+
+Compute association statistics and signed LD in the same chromosome 3 window. Use SuSiE to estimate variant probabilities and report the 95% credible set.
+
+[Read step C.3 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-3).
+
+```{r}
+#| label: sC-3
+l1 <- postgwas_region(cfg, "C.3", "3", 163224115)  # <1>
+stopifnot(nrow(l1$stats) == 42L)
+print(c(variants = nrow(l1$stats), n = l1$n))
+l1_fit <- postgwas_finemap(l1)  # <2>
+print(l1_fit$sets, row.names = FALSE)
+print(head(l1_fit$pip), row.names = FALSE)
+guided_write(l1_fit$pip, guided_path(cfg, "C.3", "pip.tsv"))  # <3>
+guided_write(l1_fit$sets, guided_path(cfg, "C.3", "credible_sets.tsv"))
+```
+
+1. Test the region and obtain signed LD from the course samples.
+2. Fit SuSiE and print the credible sets and the leading probabilities.
+3. Save the probabilities and credible set summary.
+
+### What each option does
+
+**Command 1: test regional association**
+
+| Option or modifier | What it does |
+| --- | --- |
+| `--pfile` | Reads the final genotype, variant and sample files with this prefix. |
+| `--chr` | Selects chromosome 3. |
+| `--from-bp` | Sets the first position of the window in base pairs. |
+| `--to-bp` | Sets the last position of the window in base pairs. |
+| `--maf` | Keeps variants whose less common allele has a frequency of at least 1%. |
+| `--covar` | Reads the covariate table and matches rows by sample ID. |
+| `--covar-name` | Selects age and the first ten scores that describe genetic variation across the samples. |
+| `--covar-variance-standardize` | Rescales the numerical covariates to mean zero and variance one for a stable fit. |
+| `--glm` | Fits a logistic model to estimate disease odds per extra copy of the tested allele. |
+| &nbsp;&nbsp;&rarr; `sex` | Adjusts the model for recorded sex. |
+| &nbsp;&nbsp;&rarr; `hide-covar` | Omits separate output rows for the adjustment factors. |
+| &nbsp;&nbsp;&rarr; `firth-fallback` | Uses Firth correction for a more stable estimate when ordinary logistic fitting fails. |
+| &nbsp;&nbsp;&rarr; `cols` | With +a1freq, adds the tested allele frequency to the report. |
+| `--out` | Sets the association output prefix. |
+
+**Command 2: compute signed regional LD**
+
+| Option or modifier | What it does |
+| --- | --- |
+| `--pfile` | Reads the final genotype, variant and sample files with this prefix. |
+| `--chr` | Selects chromosome 3. |
+| `--from-bp` | Sets the first position of the window in base pairs. |
+| `--to-bp` | Sets the last position of the window in base pairs. |
+| `--maf` | Keeps variants whose less common allele has a frequency of at least 1%. |
+| `--r-unphased` | Computes signed correlations from genotypes or dosages. With square, writes every pair in a square table. With ref-based, signs each pair relative to the reference alleles. |
+| `--out` | Sets the LD output prefix. |
+
+Every command also uses `--threads 2` (PLINK runs at most two tasks at the same time) and `--memory 2048` (PLINK uses at most about 2 GB of memory).
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+The window runs from 162,724,115 to 163,724,115. 42 variants, n = 1,811. The fit reports one 95% credible set with 1 variant, 3:163224115:T:C, PIP 1.000. This is the lead variant (p = 3.2e-13). The next PIPs are 0. The run takes under 1 second.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+These commands are shown for reference. Run the R chunk above to follow the course.
+R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.exe`.
+
+```sh
+bin/plink2 --pfile results/guided/s5-7_state --chr 3 --from-bp 162724115 --to-bp 163724115 --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm sex hide-covar firth-fallback cols=+a1freq --out results/guided/sC-3_assoc --threads 2 --memory 2048
+bin/plink2 --pfile results/guided/s5-7_state --chr 3 --from-bp 162724115 --to-bp 163724115 --maf 0.01 --r-unphased square ref-based --out results/guided/sC-3_ld --threads 2 --memory 2048
+```
+
+:::
+
+## Step C.4 · Fine-map the imputed L4 locus (optional) {#step-c-4}
+
+If you completed Module A, repeat fine-mapping around the chromosome 18 lead using imputed dosages. Compare the 95% and 90% credible set results.
+
+[Read step C.4 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-4).
+
+```{r}
+#| label: sC-4
+dose <- file.path(cfg$data_dir, "module_a", "imputed", "chr18.dose.vcf.gz")
+if (!file.exists(dose)) {
+  cat("The chromosome 18 dosage file is missing, so this optional step was skipped.\n")
+} else {
+  l4 <- postgwas_region(cfg, "C.4", "chr18", 38106879, dose = dose)  # <1>
+  print(c(variants = nrow(l4$stats), n = l4$n))
+  l4_fit <- postgwas_finemap(l4)  # <2>
+  l4_fit_90 <- postgwas_finemap(l4, coverage = 0.9)
+  print(l4_fit$sets, row.names = FALSE)
+  print(l4_fit_90$sets, row.names = FALSE)
+  print(head(l4_fit$pip, 4), row.names = FALSE)
+  print(l4_fit$pip[l4_fit$pip$ID == "chr18:38042715:G:A", ], row.names = FALSE)
+  guided_write(l4_fit$pip, guided_path(cfg, "C.4", "pip.tsv"))  # <3>
+  guided_write(l4_fit$sets, guided_path(cfg, "C.4", "credible_sets.tsv"))
+  guided_write(l4_fit_90$sets, guided_path(cfg, "C.4", "credible_sets_90.tsv"))
+}
+```
+
+1. Test the imputed region and compute LD from the dosages.
+2. Inspect the 95% and 90% set summaries and the leading PIPs.
+3. Save the probabilities and both credible set summaries.
+
+### What each option does
+
+**Command 1: test regional association**
+
+| Option or modifier | What it does |
+| --- | --- |
+| `--vcf` | Reads the chromosome 18 VCF file. |
+| &nbsp;&nbsp;&rarr; `dosage` | With DS, reads the expected number of alternate alleles. |
+| `--double-id` | Uses the VCF sample name as both the family and individual identifiers. |
+| `--extract-if-info` | Keeps variants with imputation R2 of at least 0.3. Keep the quotes. |
+| `--update-sex` | Reads the recorded sex from the sample file. |
+| &nbsp;&nbsp;&rarr; `col-num` | With 3, reads sex from column 3. |
+| `--pheno` | Reads case and control status from the sample file. |
+| `--pheno-name` | Selects the Disease column. |
+| `--chr` | Selects chromosome 18. |
+| `--from-bp` | Sets the first position of the window in base pairs. |
+| `--to-bp` | Sets the last position of the window in base pairs. |
+| `--maf` | Keeps variants whose less common allele has a frequency of at least 1%. |
+| `--covar` | Reads the covariate table and matches rows by sample ID. |
+| `--covar-name` | Selects age and the first ten scores that describe genetic variation across the samples. |
+| `--covar-variance-standardize` | Rescales the numerical covariates to mean zero and variance one for a stable fit. |
+| `--glm` | Fits a logistic model to estimate disease odds per extra copy of the tested allele. |
+| &nbsp;&nbsp;&rarr; `sex` | Adjusts the model for recorded sex. |
+| &nbsp;&nbsp;&rarr; `hide-covar` | Omits separate output rows for the adjustment factors. |
+| &nbsp;&nbsp;&rarr; `firth-fallback` | Uses Firth correction for a more stable estimate when ordinary logistic fitting fails. |
+| &nbsp;&nbsp;&rarr; `cols` | With +a1freq, adds the tested allele frequency to the report. |
+| `--out` | Sets the association output prefix. |
+
+**Command 2: compute signed regional LD**
+
+| Option or modifier | What it does |
+| --- | --- |
+| `--vcf` | Reads the chromosome 18 VCF file. |
+| &nbsp;&nbsp;&rarr; `dosage` | With DS, reads the expected number of alternate alleles. |
+| `--double-id` | Uses the VCF sample name as both the family and individual identifiers. |
+| `--extract-if-info` | Keeps variants with imputation R2 of at least 0.3. Keep the quotes. |
+| `--update-sex` | Reads the recorded sex from the sample file. |
+| &nbsp;&nbsp;&rarr; `col-num` | With 3, reads sex from column 3. |
+| `--pheno` | Reads case and control status from the sample file. |
+| `--pheno-name` | Selects the Disease column. |
+| `--chr` | Selects chromosome 18. |
+| `--from-bp` | Sets the first position of the window in base pairs. |
+| `--to-bp` | Sets the last position of the window in base pairs. |
+| `--maf` | Keeps variants whose less common allele has a frequency of at least 1%. |
+| `--r-unphased` | Computes signed correlations from genotypes or dosages. With square, writes every pair in a square table. With ref-based, signs each pair relative to the reference alleles. |
+| `--out` | Sets the LD output prefix. |
+
+Every command also uses `--threads 2` (PLINK runs at most two tasks at the same time) and `--memory 2048` (PLINK uses at most about 2 GB of memory).
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+The window runs from 37,606,879 to 38,606,879, within 500 kb of the step A.9 lead. 3,689 variants, n = 1,811. No 95% credible set. No 90% credible set with coverage = 0.9.
+
+| Variant | PIP |
+| --- | ---: |
+| chr18:38106879:G:C (p = 4.2e-08) | 0.061 |
+| chr18:38092561:A:T | 0.054 |
+| chr18:38119474:C:T | 0.050 |
+| chr18:38116132:A:G | 0.050 |
+
+The L4 risk variant chr18:38042715:G:A has PIP 0.002. The run takes about 15 seconds. The LD file is about 139 MB of text.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+These commands are shown for reference. Run the R chunk above to follow the course.
+R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.exe`.
+
+```sh
+bin/plink2 --vcf data/course/module_a/imputed/chr18.dose.vcf.gz dosage=DS --double-id --extract-if-info "R2 >= 0.3" --update-sex results/guided/s5-7_state.psam col-num=3 --pheno results/guided/s5-7_state.psam --pheno-name Disease --chr chr18 --from-bp 37606879 --to-bp 38606879 --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --glm sex hide-covar firth-fallback cols=+a1freq --out results/guided/sC-4_assoc --threads 2 --memory 2048
+bin/plink2 --vcf data/course/module_a/imputed/chr18.dose.vcf.gz dosage=DS --double-id --extract-if-info "R2 >= 0.3" --update-sex results/guided/s5-7_state.psam col-num=3 --pheno results/guided/s5-7_state.psam --pheno-name Disease --chr chr18 --from-bp 37606879 --to-bp 38606879 --maf 0.01 --r-unphased square ref-based --out results/guided/sC-4_ld --threads 2 --memory 2048
+```
+
+:::
+
+## Step C.5 · Find nearby genes {#step-c-5}
+
+Find the three closest protein-coding genes to each of the three lead variants. Compare a lead with a nearby gene and a lead in a region with few genes.
+
+[Read step C.5 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-5).
+
+```{r}
+#| label: sC-5
+nearby <- postgwas_nearby_genes(cfg, c("9:96426973:A:G", "3:163224115:T:C", "12:120965921:G:A"))
+print(nearby, row.names = FALSE)
+guided_write(nearby, guided_path(cfg, "C.5", "nearby_genes.tsv"))
+```
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+The nearest protein-coding gene to 3:163224115 is OTOL1, 1,720.1 kb away.
+
+| Lead | Closest gene | Second | Third |
+| --- | --- | --- | --- |
+| 9:96426973 | ZNF367, 8.3 kb | HABP4, 23.2 kb | SLC35D2, 43.3 kb |
+| 3:163224115 | OTOL1, 1,720.1 kb | SI, 1,754.8 kb | SPTSSB, 1,851.2 kb |
+| 12:120965921 | HNF1A, 11.9 kb | C12orf43, 36.5 kb | OASL, 54.4 kb |
+
+The chromosome 3 lead sits in a gene desert, a long stretch with few genes.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+## Step C.6 · Colocalisation of GWAS and eQTL signals {#step-c-6}
+
+Compare a BMI signal with gene expression in adipose tissue, and the type 2 diabetes signal with gene expression in pancreas. Read the probabilities for a shared variant, for a trait signal only and for two distinct variants.
+
+[Read step C.6 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-6).
+
+```{r}
+#| label: sC-6
+l3mbtl3 <- postgwas_coloc(cfg, "ENSG00000198945", trait = "bmi")  # <1>
+tcf7l2 <- postgwas_coloc(cfg, "ENSG00000148737")
+casp7 <- postgwas_coloc(cfg, "ENSG00000165806")
+print(l3mbtl3[c("snps", "eqtl_min_p", "gwas_min_p", "top")])  # <2>
+print(tcf7l2[c("snps", "eqtl_min_p", "gwas_min_p")])
+print(casp7[c("snps", "eqtl_min_p", "gwas_min_p")])
+coloc_probabilities <- rbind(L3MBTL3 = l3mbtl3$probabilities, TCF7L2 = tcf7l2$probabilities, CASP7 = casp7$probabilities)  # <3>
+print(coloc_probabilities)
+```
+
+1. BMI with L3MBTL3 in adipose tissue; T2D with TCF7L2 and CASP7 in the pancreas.
+2. Check how many variants matched and the smallest p-value for each trait.
+3. Compare the probabilities for the five hypotheses.
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+L3MBTL3 and BMI: PP.H4 1.000. TCF7L2 and T2D: PP.H4 0.086. CASP7 and T2D: PP.H3 1.000.
+
+| Trait and gene | Shared SNPs | Smallest trait p-value | Smallest eQTL p-value | PP.H0 | PP.H1 | PP.H2 | PP.H3 | PP.H4 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| BMI, L3MBTL3 (adipose) | 557 | 2.1e-11 | 6.3e-27 | 0 | 0 | 0 | 0.000 | 1.000 |
+| T2D, TCF7L2 (pancreas) | 2,876 | 1.5e-38 | 9.7e-05 | 0 | 0.724 | 0 | 0.190 | 0.086 |
+| T2D, CASP7 (pancreas) | 2,440 | 1.5e-38 | 3.7e-14 | 0 | 0 | 0 | 1.000 | 0.000 |
+
+For L3MBTL3, the variant with the largest share of PP.H4 is rs6569648. The other genes of the adipose window give PP.H4 below 0.06. The T2D lead in its window is rs7903146 (p = 1.5e-38 in the GWAS Catalog copy).
+
+For TCF7L2, the largest probability favours a T2D signal only. There is little support for colocalisation in bulk pancreas. For CASP7, the largest probability favours two distinct signals.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+## Step C.7 · BMI and type 2 diabetes: Mendelian randomisation {#step-c-7}
+
+Align the BMI and type 2 diabetes effects to the same allele. Compare three Mendelian randomisation estimates and express the main result as an odds ratio.
+
+[Read step C.7 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-7).
+
+```{r}
+#| label: sC-7
+instruments <- postgwas_harmonise(cfg)  # <1>
+print(attr(instruments, "counts"))
+mr_data <- MendelianRandomization::mr_input(  # <2>
+  bx = instruments$bmi_beta, bxse = instruments$bmi_se,
+  by = instruments$t2d_beta_aligned, byse = instruments$t2d_se,
+  snps = instruments$SNP, exposure = "BMI", outcome = "Type 2 diabetes")
+ivw <- MendelianRandomization::mr_ivw(mr_data)
+print(ivw)
+print(MendelianRandomization::mr_egger(mr_data))
+print(MendelianRandomization::mr_median(mr_data))
+print(c(OR_per_SD_BMI = exp(ivw@Estimate)))  # <3>
+q <- ivw@Heter.Stat[1]
+df <- nrow(instruments) - 1
+print(c(Q = q, df = df, I2_percent = 100 * max(0, 1 - df / q)))
+guided_write(instruments, guided_path(cfg, "C.7", "harmonised_instruments.tsv"))
+```
+
+1. Align the effects to the same allele and check how many instruments remain.
+2. Supply the aligned estimates and their standard errors to the three methods.
+3. Convert the IVW estimate to an odds ratio and summarise variation across instruments.
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+543 instruments, 2 without T2D statistics, 9 ambiguous palindromic variants dropped, 532 used.
+
+| Method | Log-odds per SD of BMI | SE |
+| --- | ---: | ---: |
+| IVW | 0.794 | 0.076 |
+| MR-Egger | 0.965 | 0.193 |
+| Weighted median | 0.922 | 0.099 |
+
+The IVW 95% [confidence interval](#glossary-ci) is 0.646 to 0.943 on the log-odds scale. An interval from a 95% procedure covers the underlying value in 95% of repeated studies under its assumptions. The IVW odds ratio is exp(0.794) = 2.21 per SD of BMI.
+
+Cochran's Q measures how much the individual variant estimates differ beyond sampling error. Q is 846.6 on 531 degrees of freedom (df, here the number of instruments minus one). I2 is 37.3%, an estimate of the share of variation in instrument estimates beyond sampling error.
+
+The MR-Egger intercept is -0.003 (95% CI -0.009 to 0.003, p = 0.34). This test gives little evidence of a systematic direct effect. The three effect estimates point in the same direction. The IVW estimates across instruments still vary more than expected by chance.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+## Step C.8 · Heritability and genetic correlation {#step-c-8}
+
+Use LD score regression to estimate how much variation the modelled SNPs explain in each trait and how similar their effects are across traits.
+
+[Read step C.8 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-8).
+
+```{r}
+#| label: sC-8
+ldsc_results <- postgwas_ldsc(cfg)
+print(ldsc_results, row.names = FALSE)
+```
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+SNP heritability: T2D 0.208 on the liability scale, BMI 0.204. Genetic correlation: 0.475. The run takes about 1 minute.
+
+| Quantity | Estimate | SE |
+| --- | ---: | ---: |
+| T2D liability SNP heritability | 0.208 | 0.024 |
+| BMI SNP heritability | 0.204 | 0.006 |
+| Genetic correlation | 0.475 | 0.037 |
+| T2D intercept | 1.006 | |
+| BMI intercept | 1.027 | |
+| Cross-trait intercept | -0.0095 | |
+
+The positive correlation means that alleles associated with higher BMI tend also to be associated with higher T2D liability.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+## Step C.9 · Gene tests with MAGMA (optional) {#step-c-9}
+
+Read the supplied MAGMA gene results and count the genes that pass the multiple-testing threshold. You can also run the analysis on chromosome 10.
+
+[Read step C.9 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-9).
+
+```{r}
+#| label: sC-9
+gene_tests <- postgwas_magma(cfg)
+print(c(tested = nrow(gene_tests), threshold = 0.05 / nrow(gene_tests),
+        significant = sum(gene_tests$bonferroni)))
+print(head(gene_tests[c("SYMBOL", "NSNPS", "P", "bonferroni")]), row.names = FALSE)
+```
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+18,215 genes tested. Five pass the Bonferroni threshold of 2.7e-06. The threshold is 0.05/18,215.
+
+| Gene | p-value | Passes |
+| --- | ---: | --- |
+| TCF7L2 | 3.6e-16 | Yes |
+| HHEX | 6.9e-09 | Yes |
+| ZC3H4 | 4.1e-07 | Yes |
+| CDKAL1 | 1.1e-06 | Yes |
+| KCNQ1 | 1.5e-06 | Yes |
+| IGF2BP2 | 3.1e-06 | No |
+
+MAGMA uses random sampling to estimate the ZC3H4 p-value. A seed is a starting number that makes the random sequence repeatable. The supplied result uses seed 20261202. Two unseeded runs gave 1.9e-06 and 1.0e-06.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+::: {.callout-tip title="Another approach (optional)" collapse="true"}
+
+**Run MAGMA on chromosome 10.** Download MAGMA 1.10 from the author's page. Put the executable in `bin/` as `magma.exe` on Windows or `magma` on macOS and Linux. MAGMA may not be redistributed. The macOS executable needs Rosetta, Apple's compatibility layer for Intel programs, on Apple Silicon. That configuration is untested. On macOS or Linux, give the executable run permission if needed. [Official MAGMA page](https://github.com/cadeleeuw/MAGMA).
+
+Download `g1000_eur.zip` (505.7 MB). Extract it into `results/guided/sC-9_magma/` in the standard project layout. Check that the `g1000_eur.bed`, `g1000_eur.bim`, `g1000_eur.fam` and `g1000_eur.synonyms` files are directly in that folder. Allow several GB of space for the extracted files. [1000 Genomes reference for MAGMA](https://zenodo.org/records/24716621).
+
+Save `NCBI37.3.gene.loc` from the MAGMA auxiliary files and `GCST90006934_buildGRCh37.tsv.gz` from the GWAS Catalog in the same folder. Use the full T2D file. The regional extract and HapMap3 subset in the Module C pack omit variants that the gene analysis can use. [MAGMA auxiliary files](https://github.com/cadeleeuw/MAGMA/tree/main/auxiliary), [EPIC-InterAct summary statistics](https://ftp.ebi.ac.uk/pub/databases/gwas/summary_statistics/GCST90006001-GCST90007000/GCST90006934/).
+
+Run this preparation code in the RStudio Console. It keeps chromosome 10 genes and writes SNP identifiers and p-values for chromosome 10.
+
+```{r}
+#| label: sC-9_prepare_magma
+#| eval: false
+source("R/guided.R")
+magma_dir <- "results/guided/sC-9_magma"
+gene_locations <- read.table(file.path(magma_dir, "NCBI37.3.gene.loc"),
+                             colClasses = "character", quote = "", comment.char = "")
+write.table(gene_locations[gene_locations[[2]] == "10", ],
+            file.path(magma_dir, "NCBI37.3.chr10.gene.loc"),
+            quote = FALSE, row.names = FALSE, col.names = FALSE, sep = "\t")
+
+t2d_path <- file.path(magma_dir, "GCST90006934_buildGRCh37.tsv.gz")
+header <- names(read.delim(t2d_path, nrows = 0))
+keep <- c("chromosome", "variant_id", "p_value")
+stopifnot(all(keep %in% header))
+t2d <- read.delim(t2d_path, colClasses = ifelse(header %in% keep, "character", "NULL"),
+                  quote = "", comment.char = "")
+chr10 <- t2d[t2d$chromosome == "10" & startsWith(t2d$variant_id, "rs"),
+             c("variant_id", "p_value")]
+names(chr10) <- c("SNP", "P")
+guided_write(chr10, file.path(magma_dir, "t2d_chr10_p.tsv"))
+```
+
+
+Run these two commands from the project root in a [terminal](#glossary-terminal), a window for running system commands. On Windows replace `./bin/magma` with `.\bin\magma.exe`. These commands do not run during notebook rendering.
+
+```{bash sC-9_magma, eval=FALSE}
+./bin/magma --annotate window=10,10 --snp-loc results/guided/sC-9_magma/g1000_eur.bim --gene-loc results/guided/sC-9_magma/NCBI37.3.chr10.gene.loc --out results/guided/sC-9_magma/t2d_chr10
+./bin/magma --bfile results/guided/sC-9_magma/g1000_eur synonyms=results/guided/sC-9_magma/g1000_eur.synonyms --pval results/guided/sC-9_magma/t2d_chr10_p.tsv N=22326 --gene-annot results/guided/sC-9_magma/t2d_chr10.genes.annot --seed 20261202 --out results/guided/sC-9_magma/t2d_chr10
+```
+
+On Windows add `.txt` to the `.genes.annot` input name in the second command if MAGMA writes that suffix. Use the file name the first command created.
+
+`--annotate` assigns SNPs from `--snp-loc` to the chromosome 10 genes in `--gene-loc`. `window=10,10` extends both gene boundaries by 10 kb. `--bfile` names the reference genotype files used to estimate LD. `synonyms=` supplies alternate SNP identifiers for matching to the reference. `--pval` reads the T2D p-values, and `N=22326` sets the GWAS sample size. `--gene-annot` reads the SNP assignments from the first command. `--seed 20261202` fixes the random sequence. `--out` names the output prefix for each command.
+
+The chromosome 10 gene analysis took 116 seconds on a Windows PC. It tested 713 genes. The top gene was TCF7L2 (gene ID 6934, p = 3.6e-16), followed by HHEX (gene ID 3087, p = 6.9e-09).
+
+:::
+
+## Step C.10 · What the results support {#step-c-10}
+
+Summarise what each analysis supports. Practise writing one claim with the estimate, the inputs and the main assumptions.
+
+[Read step C.10 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-10).
+
+::: {.callout-note title="What you do"}
+
+Read this step on the [course website](https://www.manuelgentiluomo.it/teaching/gwas/module-c/step-c-10). There is no code to run.
+
+:::
+
+## Glossary terms used in this notebook {#glossary}
+
+These entries repeat the course glossary so that every link in this notebook works offline.
+
+### CI {#glossary-ci .unlisted}
+
+Confidence interval expressing uncertainty under model assumptions.
+
+### Terminal {#glossary-terminal .unlisted}
+
+A window where you type commands for the computer itself, outside R. Other names are command prompt and shell.
+
+## Where next {#where-next}
+
+- Module C is an additional module. The main path is modules 0 to 7: [course home](https://www.manuelgentiluomo.it/teaching/gwas).
+- This module on the course website: [Module C](https://www.manuelgentiluomo.it/teaching/gwas/module-c)
