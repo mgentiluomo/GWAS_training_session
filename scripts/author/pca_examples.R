@@ -29,7 +29,12 @@ write_example <- function(id, title, description, axes, sliders, groups, stats, 
   if (!is.null(tables)) spec$tables <- tables
   if (!is.null(threshold_marker)) spec$threshold_marker <- threshold_marker
   path <- file.path(out_dir, paste0(id, ".json"))
-  jsonlite::write_json(spec, path, auto_unbox = TRUE, digits = NA, pretty = FALSE)
+  # Unix line end on every system (.gitattributes keeps site_content JSON as LF): write_json() would use CRLF
+  # on Windows, so the rebuilt file would differ from the committed one.
+  con <- file(path, "wb")
+  writeLines(as.character(jsonlite::toJSON(spec, auto_unbox = TRUE, digits = NA, pretty = FALSE)), con, sep = "
+")
+  close(con)
   cat(sprintf("%-16s %3d frames %7.1f kB\n", id, length(frames), file.size(path) / 1000))
 }
 slider <- function(name, label, values, labels = NULL) {
