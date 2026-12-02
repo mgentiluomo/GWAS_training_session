@@ -1,0 +1,34 @@
+---
+title: "Platform check notebook"
+format:
+  html:
+    embed-resources: true
+execute:
+  echo: true
+---
+
+A short notebook for the platform checks. It loads the course functions, runs PLINK 2 from R and fits a tiny
+SuSiE model, so the render uses knitr, the course code, PLINK and a module C package.
+
+```{r setup, include=FALSE}
+# Quarto runs the chunks in scripts/ci; the course code expects the project root.
+knitr::opts_knit$set(root.dir = normalizePath(if (file.exists("config.R")) "." else "../.."))
+```
+
+```{r}
+source("R/course.R")
+exe <- file.path("bin", if (.Platform$OS.type == "windows") "plink2.exe" else "plink2")
+system2(exe, "--version", stdout = TRUE)[1]
+```
+
+```{r}
+# Two correlated variants; the second carries the signal.
+R <- matrix(c(1, 0.8, 0.8, 1), 2)
+fit <- susieR::susie_rss(z = c(4, 6), R = R, n = 1000, L = 1, verbose = FALSE)
+round(fit$pip, 3)
+```
+
+```{r}
+R.version.string
+Sys.info()[["sysname"]]
+```

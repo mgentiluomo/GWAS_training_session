@@ -1,0 +1,63 @@
+# Platform checks for the student setup: R and the course packages, the module C packages, an AES-256 archive
+# opened with the archive package (as download_course_data() does), PLINK 2 prepared as at step 0.6, and the
+# render of a short Quarto notebook. Runs on Apple Silicon, Intel macOS and Windows.
+# No course data and no course password are used: the test archive and its password are made during the run.
+name: Platform checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/2026.5-release]
+    paths:
+      - ".github/workflows/platform-checks.yml"
+      - "scripts/ci/**"
+      - "R/**"
+      - "third_party/plink2/**"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-14: Apple Silicon (arm64). macos-15-intel: Intel (x86_64); the macos-13 image is retired.
+        os: [macos-14, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: quarto-dev/quarto-actions/setup@v2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Make an AES-256 test archive with a password made for this run
+        run: |
+          python -m pip install --disable-pip-version-check pyzipper==0.3.6
+          python scripts/ci/make_aes_zip.py ci-work
+
+      - name: Course packages, module C packages, AES archive and PLINK 2
+        run: Rscript scripts/ci/platform_check.R ci-work
+
+      - name: Render a short notebook
+        run: quarto render scripts/ci/smoke.qmd --to html
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: platform-check-${{ matrix.os }}
+          path: |
+            ci-work/report.txt
+            scripts/ci/smoke.html
+          if-no-files-found: warn
