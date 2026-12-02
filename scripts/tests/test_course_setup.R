@@ -220,6 +220,43 @@ local({
       stopifnot(prompted == 1L)
     }, finally = { course$course_password_prompt <- original_prompt })
   })
+  test("encrypted = FALSE extracts without a password and never prompts", {
+    original_prompt <- course$course_password_prompt
+    course$course_password_prompt <- function() stop("The password prompt must not open for public data")
+    open_release <- c(release, list(encrypted = FALSE))
+    tryCatch({
+      dest <- file.path(root, "public-download")
+      messages <- capture.output(course$download_course_data(destination = dest, release = open_release), type = "message")
+      stopifnot(file.exists(file.path(dest, "example.txt")), any(grepl("1 files verified", messages, fixed = TRUE)))
+      dest <- file.path(root, "public-local")
+      course$download_course_data(destination = dest, release = open_release, zip_path = zip)
+      stopifnot(file.exists(file.path(dest, "example.txt")))
+      msg <- error_message(course$download_course_data(secret, file.path(root, "public-password"), open_release, zip_path = zip))
+      stopifnot(grepl("not encrypted", msg, fixed = TRUE), !dir.exists(file.path(root, "public-password")),
+                !grepl(secret, msg, fixed = TRUE))
+      for (value in list(NA, "no", c(FALSE, FALSE))) {
+        bad <- release
+        bad$encrypted <- value
+        msg <- error_message(course$download_course_data(destination = file.path(root, "public-bad"), release = bad, zip_path = zip))
+        stopifnot(grepl("encrypted must be TRUE or FALSE", msg, fixed = TRUE), !dir.exists(file.path(root, "public-bad")))
+      }
+      tampered <- open_release
+      tampered$manifest_sha256 <- strrep("0", 64)
+      msg <- error_message(course$download_course_data(destination = file.path(root, "public-tampered"), release = tampered,
+                                                       zip_path = zip))
+      stopifnot(grepl("SHA-256", msg, fixed = TRUE), !dir.exists(file.path(root, "public-tampered")))
+    }, finally = { course$course_password_prompt <- original_prompt })
+  })
+  test("encrypted = TRUE behaves as a release without the field", {
+    original_prompt <- course$course_password_prompt
+    prompted <- 0L
+    course$course_password_prompt <- function() { prompted <<- prompted + 1L; secret }
+    tryCatch({
+      course$download_course_data(destination = file.path(root, "explicit-encrypted"),
+                                  release = c(release, list(encrypted = TRUE)), zip_path = zip)
+      stopifnot(prompted == 1L, file.exists(file.path(root, "explicit-encrypted", "example.txt")))
+    }, finally = { course$course_password_prompt <- original_prompt })
+  })
   test("complete rerun verifies saved manifest without downloads, prompt or file chooser", {
     before <- downloads
     dest <- file.path(root, "verified")

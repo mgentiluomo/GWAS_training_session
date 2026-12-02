@@ -94,6 +94,16 @@ download_course_data <- function(password = NULL, destination = "data/course", r
   if (!all(grepl("^[a-fA-F0-9]{64}$", unlist(release[c("archive_sha256", "manifest_sha256")])))) {
     stop("The course configuration needs approved SHA-256 checksums for both downloads.", call. = FALSE)
   }
+  # Optional field: encrypted = FALSE marks a release of public data (module C) that is not encrypted.
+  # Without the field the release is encrypted, as every release before 2026.5.
+  if (!is.null(release$encrypted) &&
+      (!is.logical(release$encrypted) || length(release$encrypted) != 1L || is.na(release$encrypted))) {
+    stop("In the release settings, encrypted must be TRUE or FALSE.", call. = FALSE)
+  }
+  encrypted <- !isFALSE(release$encrypted)
+  if (!encrypted && !is.null(password)) {
+    stop("This data release is not encrypted. Remove the password argument and run the command again.", call. = FALSE)
+  }
   if (!is.character(destination) || length(destination) != 1L || is.na(destination) || !nzchar(destination)) {
     stop("Choose a new folder for the course data.", call. = FALSE)
   }
@@ -184,20 +194,28 @@ download_course_data <- function(password = NULL, destination = "data/course", r
          call. = FALSE)
   }
   manifest <- course_manifest(manifest_path)
-  if (is.null(password)) {
-    password <- course_password_prompt()
+  if (encrypted) {
+    if (is.null(password)) {
+      password <- course_password_prompt()
+    }
+    if (!is.character(password) || length(password) != 1L || is.na(password) || !nzchar(password)) {
+      stop("Enter the course password supplied by the instructor.", call. = FALSE)
+    }
+    members <- course_archive_call(archive::archive(zip, password = password))
+  } else {
+    members <- course_archive_call(archive::archive(zip))
   }
-  if (!is.character(password) || length(password) != 1L || is.na(password) || !nzchar(password)) {
-    stop("Enter the course password supplied by the instructor.", call. = FALSE)
-  }
-  members <- course_archive_call(archive::archive(zip, password = password))
   if (anyDuplicated(members$path) || !setequal(members$path, manifest$path) ||
       !all(members$size[match(manifest$path, members$path)] == as.numeric(manifest$bytes))) {
     stop("The archive contents do not match the approved manifest.", call. = FALSE)
   }
   payload <- file.path(work, "payload")
   dir.create(payload)
-  course_archive_call(archive::archive_extract(zip, dir = payload, password = password))
+  if (encrypted) {
+    course_archive_call(archive::archive_extract(zip, dir = payload, password = password))
+  } else {
+    course_archive_call(archive::archive_extract(zip, dir = payload))
+  }
   paths <- file.path(payload, manifest$path)
   if (!all(file.exists(paths)) || any(dir.exists(paths)) ||
       !all(file.info(paths)$size == as.numeric(manifest$bytes)) ||
