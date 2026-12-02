@@ -23,8 +23,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-14: Apple Silicon (arm64). macos-15-intel: Intel (x86_64); the macos-13 image is retired.
-        os: [macos-14, macos-15-intel, windows-latest]
+        # macos-15: Apple Silicon (arm64). macos-15-intel: Intel (x86_64). GitHub has retired the macos-13 and
+        # macos-14 images (macos-14 was refused on 2 December 2026).
+        os: [macos-15, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
