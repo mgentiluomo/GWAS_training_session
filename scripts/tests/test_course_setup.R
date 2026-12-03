@@ -249,17 +249,21 @@ local({
       msg <- error_message(course$download_module_a_data(secret, destination = file.path(root, "module_a_nozip"),
         release = release, zip_path = file.path(root, "absent.zip")))
       stopifnot(grepl("download_module_a_data(zip_path = file.choose())", msg, fixed = TRUE))
-      # config.R of this project: module_a_release names module-a-2026.2; without its checksums nothing is downloaded.
+      # config.R of this project: module_a_release names the published release module-a-2026.2 and pins it.
       settings <- new.env(parent = baseenv())
       sys.source("config.R", envir = settings)
       cfg <- settings$course_settings$module_a_release
       stopifnot(grepl("/module-a-2026.2/module-a-data-2026.2.zip$", cfg$archive_url),
-                grepl("/module-a-2026.2/MANIFEST.tsv$", cfg$manifest_url))
+                grepl("/module-a-2026.2/MANIFEST.tsv$", cfg$manifest_url),
+                identical(cfg$archive_sha256, "9f49c80784161fa092c04375eba6b32d07c9410307fe60a6c5dbf2de2b157c35"),
+                identical(cfg$manifest_sha256, "593a12a8b08750c5d4ef45d0df1664998ce9e2f9fe47dd435c5811ab08657f45"))
+      # Without checksums nothing is downloaded.
       before <- downloads
-      if (anyNA(unlist(cfg[c("archive_sha256", "manifest_sha256")]))) {
-        msg <- error_message(course$download_module_a_data(secret, destination = file.path(root, "module_a_cfg")))
-        stopifnot(grepl("module A data release is not configured", msg, fixed = TRUE), downloads == before)
-      }
+      unpinned <- utils::modifyList(cfg, list(archive_sha256 = NA_character_))
+      msg <- error_message(course$download_module_a_data(secret, destination = file.path(root, "module_a_cfg"),
+        release = unpinned))
+      stopifnot(grepl("module A data release is not configured", msg, fixed = TRUE),
+                downloads == before)
       # The course data keep their own window and command.
       stopifnot(identical(formals(course$download_course_data)$destination, "data/course"),
                 identical(formals(course$download_module_a_data)$destination, "data/course/module_a"))

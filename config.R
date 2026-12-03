@@ -14,8 +14,8 @@ course_settings <- list(
   module_a_release = list(
     archive_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-a-2026.2/module-a-data-2026.2.zip",
     manifest_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-a-2026.2/MANIFEST.tsv",
-    archive_sha256 = NA_character_,
-    manifest_sha256 = NA_character_
+    archive_sha256 = "9f49c80784161fa092c04375eba6b32d07c9410307fe60a6c5dbf2de2b157c35",
+    manifest_sha256 = "593a12a8b08750c5d4ef45d0df1664998ce9e2f9fe47dd435c5811ab08657f45"
   ),
   plink2 = Sys.getenv("PLINK2_BIN", unset = ""),
   tested_plink_version = "PLINK v2.0.0-b.1.4 (7 Nov 2026)",
