@@ -6,6 +6,10 @@ name: Platform checks
 
 on:
   workflow_dispatch:
+  # Once a month (the 1st, 06:00 UTC), to see when a new R, package or runner image breaks the setup.
+  # GitHub runs schedules only from the default branch: this line takes effect after the merge.
+  schedule:
+    - cron: "0 6 1 * *"
   push:
     branches: [course/2026.5-release]
     paths:
