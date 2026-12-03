@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "ff1f5f1a12b6505a80c26e6f5905149509d98207592a4135309710a15e11bfca"
+course_source_sha256: "baa2fd7511fc974b0a197d5ef023a467cb37f4a6b22c857879988e506b2aaebf"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -276,11 +276,11 @@ No PLINK options are used in this step.
 | Class | Variants | In the panel | Median R2 | Median true r² | R2 below 0.3 | R2 at least 0.8 | Mean R2 minus true r² |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | MAC 1 | 9 | 89% | 0.22 | 0.35 | 88% | 0% | -0.16 |
-| MAC 2 to 4 | 368 | 81% | 0.33 | 0.00 | 45% | 4% | +0.28 |
-| below 0.5% | 6,244 | 83% | 0.37 | 0.00 | 40% | 5% | +0.22 |
-| 0.5 to 1% | 2,027 | 95% | 0.47 | 0.06 | 18% | 6% | +0.28 |
-| 1 to 5% | 3,358 | 100% | 0.65 | 0.35 | 3% | 20% | +0.25 |
-| at least 5% | 7,826 | 100% | 0.79 | 0.70 | 0% | 47% | +0.13 |
+| MAC 2 to 4 | 370 | 81% | 0.33 | 0.00 | 45% | 4% | +0.28 |
+| below 0.5% | 6,239 | 83% | 0.37 | 0.00 | 40% | 5% | +0.22 |
+| 0.5 to 1% | 2,033 | 95% | 0.47 | 0.06 | 18% | 7% | +0.28 |
+| 1 to 5% | 3,347 | 100% | 0.65 | 0.35 | 3% | 20% | +0.25 |
+| at least 5% | 7,834 | 100% | 0.79 | 0.70 | 0% | 47% | +0.13 |
 | all | 19,832 | 94% | 0.62 | 0.35 | 14% | 26% | +0.19 |
 
 How to read it:
@@ -323,7 +323,7 @@ We test the imputed variants of the region around locus L4 for association with 
 #| label: sA-9
 module_a <- file.path(cfg$data_dir, "module_a")  # <1>
 assoc <- imputation_association(cfg, file.path(module_a, "imputed", "chr18.dose.vcf.gz"))
-stopifnot(nrow(assoc) == 8334L)  # <2>
+stopifnot(nrow(assoc) == 8333L)  # <2>
 print(imputation_l4(assoc))  # <3>
 ```
 
@@ -358,13 +358,13 @@ Every command also uses `--threads 2` (PLINK runs at most two tasks at the same 
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-8,334 variants tested. The L4 variant chr18:38042715:G:A: imputation R2 0.95, odds ratio 1.47, p-value 1.7e-06.
+8,333 variants tested. The L4 variant chr18:38042715:G:A: imputation R2 0.95, odds ratio 1.46, p-value 1.7e-06.
 
 | Analysis | Variant | Frequency | R2 | Odds ratio | p-value |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Array sites (main analysis) | best: `18:38107932:C:A`, 65 kb away | 0.25 | measured | 1.49 | 6.6e-07 |
-| Imputed | the L4 variant itself | 0.28 | 0.95 | 1.47 | 1.7e-06 |
-| Imputed | best in the region: `chr18:38106879:G:C` | 0.41 | 0.81 | 1.54 | 4.2e-08 |
+| Array sites (main analysis) | best: `18:38107932:C:A`, 65 kb away | 0.25 | measured | 1.49 | 7.1e-07 |
+| Imputed | the L4 variant itself | 0.28 | 0.95 | 1.46 | 1.7e-06 |
+| Imputed | best in the region: `chr18:38106879:G:C` | 0.41 | 0.82 | 1.54 | 4.9e-08 |
 | True genotypes (only in a simulation) | the L4 variant | 0.29 | | 1.46 | 1.3e-06 |
 | True genotypes (only in a simulation) | best in the region | 0.37 | | 1.46 | 1.6e-07 |
 
@@ -374,7 +374,7 @@ What this example shows:
 
 - The L4 variant is imputed well. Its result is almost the same as with its true genotype.
 - It is not the top of its region. Variants 50 to 80 kb away, in LD with it, give smaller p-values. This happens in real studies too: the lead variant is not necessarily the cause (step 7.6).
-- After imputation the best variant crosses 5e-08. With the true genotypes, the region does not go below 1.6e-07. Here, part of the "genome-wide significant" result comes from noise in the dosages of a variant with R2 0.81. Noise can push a p-value up as well as down; in this region it pushed it down.
+- After imputation the best variant crosses 5e-08. With the true genotypes, the region does not go below 1.6e-07. Here, part of the "genome-wide significant" result comes from noise in the dosages of a variant with R2 0.82. Noise can push a p-value up as well as down; in this region it pushed it down.
 
 :::
 
