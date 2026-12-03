@@ -2,12 +2,12 @@
 course_settings <- list(
   # "demo" = reproducible, simulated practice data; "course" = original class data.
   mode = "demo",
-  # Published classroom data release data-2026.1. Never store a password here.
+  # Published classroom data release data-2026.2. Never store a password here.
   data_release = list(
-    archive_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/data-2026.1/course-data-2026.1.zip",
-    manifest_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/data-2026.1/MANIFEST.tsv",
-    archive_sha256 = "56d79a5b4c33b7f94b3ae1661ca0e3ee3bda3a51a458ce09e02ecfef490eb04d",
-    manifest_sha256 = "50cba1db8927314bdf4443a4ddf8730fdaff82c1e895c409ff1da9e36c45ec1c"
+    archive_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/data-2026.2/course-data-2026.2.zip",
+    manifest_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/data-2026.2/MANIFEST.tsv",
+    archive_sha256 = "633a3f38bddad3bd8983151e20bb5f84c0293bae07c543f0388cfbb565d53c3b",
+    manifest_sha256 = "a93c0f8ee2d0ed04bcf6d31466b41e4bbeffd7e9956d6e5c940779a7ecb9b9da"
   ),
   plink2 = Sys.getenv("PLINK2_BIN", unset = ""),
   tested_plink_version = "PLINK v2.0.0-b.1.4 (7 Nov 2026)",

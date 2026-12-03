@@ -333,7 +333,7 @@ class CourseExportsTests(unittest.TestCase):
         self.assertNotIn("yourname", json.dumps(record))
         self.assertIn("download_course_data(zip_path = file.choose())", record["blocks"]["troubleshooting"])
         self.assertIn("download_course_data(overwrite = TRUE)", record["blocks"]["troubleshooting"])
-        self.assertIn("108 files verified. Nothing to do.", record["blocks"]["expected_result"])
+        self.assertIn("111 files verified. Nothing to do.", record["blocks"]["expected_result"])
 
     def test_site_setup_keeps_helpers_and_excludes_notebook_rendering(self):
         for record in self.records:

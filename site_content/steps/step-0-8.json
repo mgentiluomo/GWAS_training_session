@@ -6,7 +6,7 @@
   "anchor": "step-0-8",
   "title": "Run the setup check",
   "source": "lessons/module_00_preparation.Rmd",
-  "source_sha256": "31d31e6cb06407247e25a4bbf1080f073f52f7c4185eb8f51c0665c3e22281aa",
+  "source_sha256": "12cd5066e43c628fcda62465b41cc9168c57face149fbd4117006d3ef07c1294",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Run the setup check. It tests the R packages, the [locale](docs/glossary.md#locale) (your computer's language and number settings), the integrity of the genotype files, and a small PLINK read and write operation. This test uses 20 [variants](docs/glossary.md#variant), which are DNA positions that differ between people. At the end you should see the message `Preflight passed.`",

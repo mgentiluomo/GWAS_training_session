@@ -6,7 +6,7 @@
 # Interactive installation/download chunks are omitted; no password is stored here.
 
 # Source: lessons/module_00_preparation.Rmd
-# SHA-256: 31d31e6cb06407247e25a4bbf1080f073f52f7c4185eb8f51c0665c3e22281aa
+# SHA-256: 12cd5066e43c628fcda62465b41cc9168c57face149fbd4117006d3ef07c1294
 
 # Chunk: s0-4_project
 # 1. Show the folder where R looks for files.

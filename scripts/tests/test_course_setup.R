@@ -231,21 +231,21 @@ local({
       identical(hash(file.path(dest, "example.txt")), original_manifest$sha256),
       identical(hash(paste0(dest, ".MANIFEST.tsv")), release$manifest_sha256))
   })
-  test("complete 108-file synthetic rerun prints the classroom result without a prompt", {
-    dest <- file.path(root, "synthetic-108")
+  test("complete 111-file synthetic rerun prints the classroom result without a prompt", {
+    dest <- file.path(root, "synthetic-111")
     dir.create(dest)
-    for (i in 1:108) writeLines(paste("Synthetic fixture", i), file.path(dest, paste0(i, ".txt")))
+    for (i in 1:111) writeLines(paste("Synthetic fixture", i), file.path(dest, paste0(i, ".txt")))
     paths <- list.files(dest, full.names = TRUE)
-    manifest108 <- data.frame(path = basename(paths), bytes = file.info(paths)$size,
+    manifest111 <- data.frame(path = basename(paths), bytes = file.info(paths)$size,
       sha256 = vapply(paths, hash, character(1)))
     sidecar <- paste0(dest, ".MANIFEST.tsv")
-    write.table(manifest108, sidecar, sep = "\t", quote = FALSE, row.names = FALSE)
-    release108 <- release
-    release108$manifest_sha256 <- hash(sidecar)
+    write.table(manifest111, sidecar, sep = "\t", quote = FALSE, row.names = FALSE)
+    release111 <- release
+    release111$manifest_sha256 <- hash(sidecar)
     before <- downloads
-    messages <- capture.output(course$download_course_data(destination = dest, release = release108), type = "message")
+    messages <- capture.output(course$download_course_data(destination = dest, release = release111), type = "message")
     stopifnot(downloads == before,
-      any(grepl("Course data are already ready: 108 files verified. Nothing to do.", messages, fixed = TRUE)))
+      any(grepl("Course data are already ready: 111 files verified. Nothing to do.", messages, fixed = TRUE)))
   })
   test("incomplete rerun identifies missing files and gives a backup command", {
     dest <- file.path(root, "incomplete")
@@ -380,11 +380,11 @@ local({
     save_manifest(original_manifest)
   })
   # The old 55-file stage 1 archive is no longer used.
-  # Opt in only with the published 108-file archive. Supply its password at runtime.
+  # Opt in only with the published 111-file archive (data-2026.2). Supply its password at runtime.
   test_archive_dir <- Sys.getenv("COURSE_TEST_RELEASE_ARCHIVE_DIR")
   if (nzchar(test_archive_dir)) {
-    test("published 108-file AES-256 archive, correct and wrong password", {
-      zip <- file.path(test_archive_dir, "course-data-2026.1.zip")
+    test("published 111-file AES-256 archive, correct and wrong password", {
+      zip <- file.path(test_archive_dir, "course-data-2026.2.zip")
       manifest_file <- file.path(test_archive_dir, "MANIFEST.tsv")
       supplied <- Sys.getenv("COURSE_RELEASE_PASSWORD")
       stopifnot(nzchar(supplied))
@@ -392,7 +392,7 @@ local({
       # Use the checksum pins from config.R, not hashes calculated from these inputs.
       dest <- file.path(root, "published-release")
       course$download_course_data(supplied, dest, zip_path = zip)
-      stopifnot(length(list.files(dest, recursive = TRUE, all.files = TRUE, no.. = TRUE)) == 108L)
+      stopifnot(length(list.files(dest, recursive = TRUE, all.files = TRUE, no.. = TRUE)) == 111L)
       msg <- error_message(course$download_course_data(secret, file.path(root, "wrong-passphrase"), zip_path = zip))
       stopifnot(grepl("The password is wrong", msg, fixed = TRUE),
                 !grepl(supplied, msg, fixed = TRUE), !dir.exists(file.path(root, "wrong-passphrase")),
