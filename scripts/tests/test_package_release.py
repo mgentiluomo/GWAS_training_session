@@ -67,7 +67,7 @@ class PackagingTests(unittest.TestCase):
         self.assertNotIn("truth", " ".join(release.MODULE_A_DIRECTORIES))
 
     def test_module_a_helpers_must_match_the_branch(self):
-        self.assertEqual(release.PACKAGES["module-a"]["pinned"], {"R/imputation.R": "course/2026-guided-training"})
+        self.assertEqual(release.PACKAGES["module-a"]["pinned"], {"R/imputation.R": "course/2026.5-release"})
         source = self.root / "stage-module-a-pinned"
         (source / "R").mkdir(parents=True)
         committed = b"# helpers on the branch\n"
@@ -76,7 +76,7 @@ class PackagingTests(unittest.TestCase):
         release.check_pinned_files(source, "module-a", read)
         # A different copy (here only the line ends) stops the packager and says what to do.
         (source / "R" / "imputation.R").write_bytes(committed.replace(b"\n", b"\r\n"))
-        with self.assertRaisesRegex(ValueError, "differs from R/imputation.R on branch course/2026-guided-training. Copy it again"):
+        with self.assertRaisesRegex(ValueError, "differs from R/imputation.R on branch course/2026.5-release. Copy it again"):
             release.check_pinned_files(source, "module-a", read)
         (source / "R" / "imputation.R").unlink()
         with self.assertRaisesRegex(ValueError, "is missing or differs"):

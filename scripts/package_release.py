@@ -33,11 +33,11 @@ PACKAGES = {
              "archive": "course-data-2026.2", "stage_prefix": "classroom-stage-",
              "source": "classroom-stage-2026.2", "output": "release-data-2026.2"},
     "module-a": {"directories": MODULE_A_DIRECTORIES, "top_files": {"README_simulated.txt", "panel_samples.tsv"},
-                 "files": {"R/imputation.R"}, "archive": "module-a-data-2026.1", "stage_prefix": "stage-module-a-",
-                 "source": "stage-module-a-2026.1", "output": "release-module-a-2026.1",
+                 "files": {"R/imputation.R"}, "archive": "module-a-data-2026.2", "stage_prefix": "stage-module-a-",
+                 "source": "stage-module-a-2026.2", "output": "release-module-a-2026.2",
                  # A named file must equal its committed copy on this branch (read with git, so line ends
                  # of the working tree do not matter).
-                 "pinned": {"R/imputation.R": "course/2026-guided-training"}},
+                 "pinned": {"R/imputation.R": "course/2026.5-release"}},
 }
 
 
@@ -231,10 +231,10 @@ def main() -> None:
                         help="main: the course data; module-a: the imputation module (stage-module-a-* folder)")
     parser.add_argument("--source", type=Path,
                         help="main: the verified staging folder (default classroom-stage-2026.2) or the older "
-                             "sim2026/student folder; module-a: a stage-module-a-* folder (default stage-module-a-2026.1)")
+                             "sim2026/student folder; module-a: a stage-module-a-* folder (default stage-module-a-2026.2)")
     parser.add_argument("--output", type=Path,
                         help="a NEW folder under codex_work; an existing folder is refused "
-                             "(default release-data-2026.2 or release-module-a-2026.1)")
+                             "(default release-data-2026.2 or release-module-a-2026.2)")
     parser.add_argument("--min-password-length", type=int, default=12)
     parser.add_argument("--sevenzip", type=Path, default=Path(r"C:\Program Files\7-Zip\7z.exe"))
     parser.add_argument("--dry-run", action="store_true",
