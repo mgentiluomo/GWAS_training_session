@@ -481,3 +481,16 @@ Search for encrypted data ZIPs (`course-data-*.zip`, `module-a-data-*.zip`) in t
 **For 2026.5.** Step 0.7 and `docs/troubleshooting.md`: say in the local fallback that the saved ZIP is opened
 by `download_course_data(zip_path = ...)` only, never with a double click (File Explorer cannot open AES-256).
 The JSON of modules 0 to 7 are not changed now.
+
+## Module A on the 2026.2 cohort (3 December 2026)
+
+Done on `course/2026.5-release`. No release, no merge, no website sync.
+
+- Generator: the truth-region generator of `course/module-a-data` is ported (`make_sim2026.py`, `sim2026_core.py`). A new build from it (`sim2026_2026.5`) gives the same 18 student files as `sim2026` and the same truth content as the module A build of 2026.1.
+- Cohort: checkpoint 5.7 of `data-2026.2`, 1,811 samples. Against 2026.1: only in 2026.1 SIM26_0017, SIM26_0423, SIM26_0678, SIM26_1264; only in 2026.2 SIM26_1088, SIM26_1291, SIM26_1329, SIM26_1636.
+- Reference panel: 1,521 samples, none of the 1,051 donors of the simulated genomes (checked on the sample list of both panel files). Panel, genetic maps and `panel_samples.tsv` are unchanged from 2026.1.
+- Targets: 161 sites on chr18 and 277 on chr22. Masking: the same 22 sites as 2026.1; median R2 0.70, median true r2 0.46, concordance 89.2%.
+- Stage `stage-module-a-2026.2`: 22 files, MANIFEST SHA-256 `593a12a8b08750c5d4ef45d0df1664998ce9e2f9fe47dd435c5811ab08657f45`. It equals the dry run of `package_release.py --package module-a`.
+- Lesson A.7 to A.9, exports and notebook: numbers from a render of the module A notebook in a clean project with an AES-256 test ZIP of the stage (Windows 11, R 4.5.2, PLINK 2.0 b.1.4). Two renders gave the same output. A.9: 8,333 variants; L4 OR 1.46, p 1.7e-06; best imputed variant R2 0.82, p 4.9e-08; best array variant p 7.1e-07. Figure A.8 redrawn.
+- `download_module_a_data()` in `R/course.R`, with its own password window. `R/imputation.R` no longer asks to extract the data by hand: its messages name `download_module_a_data()`. This closes the note of Phase 3 above.
+- Still open: the encryption by the author, then the SHA-256 pins of `module_a_release` in `config.R`.

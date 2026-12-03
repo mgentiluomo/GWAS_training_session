@@ -241,3 +241,21 @@ gh release create data-2026.2 C:\WEB_site\data_sources\codex_work\release-data-2
 6. Test as a student on a new folder: `download_course_data()` with the new password, then `where_am_i()`, then `check_step("2.8")`. Then run `scripts/run_main_path.R` and compare `step_counts.tsv` with `build_report_2026.2.md` (instructor folder).
 
 The project release 2026.5 and the data release 2026.2 must go out together. The new project does not work with `data-2026.1`, because the checkpoint folders of module 6 are renumbered and the list of long-range LD regions is in the new data (`pca_reference/highLD_b38.bed`).
+
+## Module A data release module-a-2026.2 (for the 2026.5 course)
+
+Module A of the 2026.5 course uses the cohort of checkpoint 5.7 of `data-2026.2` (1,811 samples). Its data are a new release, `module-a-2026.2`, with its own password. Nothing here was run by the assistant: no archive exists and no password was used.
+
+- Stage: `codex_work/stage-module-a-2026.2/`, 22 files, 229,683,412 bytes. Its manifest is `stage-module-a-2026.2.MANIFEST.tsv`, SHA-256 `593a12a8b08750c5d4ef45d0df1664998ce9e2f9fe47dd435c5811ab08657f45` (in `stage-module-a-2026.2.MANIFEST.tsv.sha256`).
+- Packaging rule: `--package module-a` reads `stage-module-a-2026.2` and writes `release-module-a-2026.2/module-a-data-2026.2.zip`. It stops if `R/imputation.R` of the stage differs from the file on `origin/course/2026.5-release`.
+- Dry run (no ZIP, no password): its MANIFEST.tsv equals the stage manifest.
+
+1. Encrypt. The author script `codex_work/module-a-2026.2/encrypt/encrypt_module_a_2026.2.ps1` runs the dry run in a temporary worktree of the branch and compares it with the stage manifest. It asks for the password twice (hidden) and encrypts. Then it tests the ZIP with the password and with a wrong one, extracts it and compares every file with MANIFEST.tsv. It prints the SHA-256 of the ZIP and of MANIFEST.tsv.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\WEB_site\data_sources\codex_work\module-a-2026.2\encrypt\encrypt_module_a_2026.2.ps1
+```
+
+2. Create the GitHub release `module-a-2026.2` with `module-a-data-2026.2.zip`, `MANIFEST.tsv` and `SHA256SUMS.txt`. Keep the password out of the notes.
+
+3. Put the two printed SHA-256 values in `config.R`, in `module_a_release` (`archive_sha256` and `manifest_sha256`). Students then run `download_module_a_data()` at step A.1. It asks for the password in its own window, "Module A data password:".
