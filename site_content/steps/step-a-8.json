@@ -6,7 +6,7 @@
   "anchor": "step-a-8",
   "title": "Is the imputed variant good?",
   "source": "lessons/module_A_imputation.Rmd",
-  "source_sha256": "992becd1916db8fd0955b7ff566e3145a81403b2d0841227825ad1d9c6958dc6",
+  "source_sha256": "ff1f5f1a12b6505a80c26e6f5905149509d98207592a4135309710a15e11bfca",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Read the quality measures of the imputed output on chromosome 22. Then compare the quality that Minimac4 reports with the true quality, measured against the true genotypes of the simulation.",

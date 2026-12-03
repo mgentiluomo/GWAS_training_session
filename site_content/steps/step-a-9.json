@@ -6,7 +6,7 @@
   "anchor": "step-a-9",
   "title": "Test imputed variants for association",
   "source": "lessons/module_A_imputation.Rmd",
-  "source_sha256": "992becd1916db8fd0955b7ff566e3145a81403b2d0841227825ad1d9c6958dc6",
+  "source_sha256": "ff1f5f1a12b6505a80c26e6f5905149509d98207592a4135309710a15e11bfca",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Test the imputed variants of the region around locus L4 for association, with the model of the main analysis. Then compare the simulated risk variant of L4 with the best variant of the region.",

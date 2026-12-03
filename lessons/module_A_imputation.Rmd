@@ -78,7 +78,7 @@ The code steps A.7 to A.9 need the module A data. Get them now, once:
 1. Request the password on the [data access page](https://www.manuelgentiluomo.it/teaching/gwas/data-access). The same email gives the password of the course data and the password of module A.
 2. Open your project in RStudio and run the command below in the Console. It downloads the module A data, checks them, asks for the password and puts them in the folder `data/course/module_a`. Like the course data of step 0.7, the data are an [encrypted archive](../docs/glossary.md#encrypted-archive).
 
-The password window says "Course data password:". Enter the module A password from the email, not the course data password.
+The password window says "Module A data password:". Enter the module A password from the email, not the course data password.
 
 Do not open or extract the ZIP file with File Explorer or Finder. They cannot open this kind of encrypted file. The command does everything.
 
@@ -87,14 +87,10 @@ You do not change any file of your project. Your project stays as you downloaded
 ### Command
 
 ```{r sA-1_data, eval=FALSE}
-# 1. Load the course download function.
+# 1. Load the course download functions.
 source("R/course.R")
 # 2. Download the module A data, check them and put them in data/course/module_a.
-download_course_data(destination = "data/course/module_a", release = list(
-  archive_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-a-2026.1/module-a-data-2026.1.zip",
-  manifest_url = "https://github.com/mgentiluomo/GWAS_training_session/releases/download/module-a-2026.1/MANIFEST.tsv",
-  archive_sha256 = "623e15a87a3f9a8e4fd743b6b31ff352840e841fbea2921f004a9e0df123770b",
-  manifest_sha256 = "46d63ba77ddbc7fd8e079064d12781e79c2f95809900669b1c42fd3aece74ac4"))
+download_module_a_data()
 ```
 
 <details><summary>Show the expected result</summary>
@@ -109,11 +105,11 @@ The command prints `Course data are ready: 22 files verified.` The folder `data/
 
 If the idea is not clear, read the glossary entries for haplotype and LD, then read the step again.
 
-"The password is wrong": you probably entered the course data password. Run the command again and enter the module A password from the email.
+"The password is wrong": you probably entered the course data password. Run `download_module_a_data()` again and enter the module A password from the email.
 
-"The download stopped before the end": the connection was slow or broken. Run the same command again.
+"The download stopped before the end": the connection was slow or broken. Run `download_module_a_data()` again.
 
-"Existing course data at data/course/module_a could not be verified": an earlier attempt left the folder incomplete. Run the command again with `overwrite = TRUE` after `destination = "data/course/module_a"`. The old folder is kept as a dated backup.
+"Existing course data at data/course/module_a could not be verified": an earlier attempt left the folder incomplete. Run `download_module_a_data(overwrite = TRUE)`. The old folder is kept as a dated backup.
 
 </details>
 
@@ -131,7 +127,7 @@ Imputation copies alleles from matching haplotypes in the reference panel. If no
 
 The folder `data/course/module_a` (22 files) and `data/course/module_a.MANIFEST.tsv`, the list of the files with their checksums.
 
-Checksums and licence of the module A data: [release module-a-2026.1](https://github.com/mgentiluomo/GWAS_training_session/releases/tag/module-a-2026.1). You do not download anything there: the command above does it.
+Checksums and licence of the module A data: [release module-a-2026.2](https://github.com/mgentiluomo/GWAS_training_session/releases/tag/module-a-2026.2). You do not download anything there: the command above does it.
 
 ## A.2 Phasing, then imputation {#step-a-2}
 

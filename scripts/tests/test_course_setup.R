@@ -209,15 +209,60 @@ local({
   test("omitted password requests the prompt; supplied password bypasses it", {
     original_prompt <- course$course_password_prompt
     prompted <- 0L
-    course$course_password_prompt <- function() {
+    labels <- character()
+    course$course_password_prompt <- function(label = "Course data password: ") {
       prompted <<- prompted + 1L
+      labels <<- c(labels, label)
       secret
     }
     tryCatch({
       course$download_course_data(destination = file.path(root, "prompted"), release = release, zip_path = zip)
-      stopifnot(prompted == 1L)
+      stopifnot(prompted == 1L, identical(labels, "Course data password: "))
       course$download_course_data(secret, file.path(root, "not-prompted"), release, zip_path = zip)
       stopifnot(prompted == 1L)
+    }, finally = { course$course_password_prompt <- original_prompt })
+  })
+  test("download_module_a_data: its own password window, recovery command and configuration", {
+    original_prompt <- course$course_password_prompt
+    labels <- character()
+    course$course_password_prompt <- function(label = "Course data password: ") {
+      labels <<- c(labels, label)
+      secret
+    }
+    tryCatch({
+      before <- downloads
+      dest <- file.path(root, "module_a")
+      course$download_module_a_data(destination = dest, release = release, zip_path = zip)
+      stopifnot(identical(labels, "Module A data password: "), downloads == before,
+                identical(hash(file.path(dest, "example.txt")), original_manifest$sha256))
+      # Network route, as in step A.1.
+      course$download_module_a_data(destination = file.path(root, "module_a_net"), release = release)
+      stopifnot(downloads == before + 2L, identical(labels, rep("Module A data password: ", 2)))
+      # An incomplete folder: the advice names download_module_a_data(), not download_course_data().
+      broken <- file.path(root, "module_a_broken")
+      dir.create(broken)
+      writeLines("x", file.path(broken, "stray.txt"))
+      msg <- error_message(course$download_module_a_data(secret, destination = broken, release = release))
+      stopifnot(grepl("download_module_a_data(destination = ", msg, fixed = TRUE),
+                !grepl("download_course_data", msg, fixed = TRUE))
+      # A missing local ZIP names the module A function too.
+      msg <- error_message(course$download_module_a_data(secret, destination = file.path(root, "module_a_nozip"),
+        release = release, zip_path = file.path(root, "absent.zip")))
+      stopifnot(grepl("download_module_a_data(zip_path = file.choose())", msg, fixed = TRUE))
+      # config.R of this project: module_a_release names module-a-2026.2; without its checksums nothing is downloaded.
+      settings <- new.env(parent = baseenv())
+      sys.source("config.R", envir = settings)
+      cfg <- settings$course_settings$module_a_release
+      stopifnot(grepl("/module-a-2026.2/module-a-data-2026.2.zip$", cfg$archive_url),
+                grepl("/module-a-2026.2/MANIFEST.tsv$", cfg$manifest_url))
+      before <- downloads
+      if (anyNA(unlist(cfg[c("archive_sha256", "manifest_sha256")]))) {
+        msg <- error_message(course$download_module_a_data(secret, destination = file.path(root, "module_a_cfg")))
+        stopifnot(grepl("module A data release is not configured", msg, fixed = TRUE), downloads == before)
+      }
+      # The course data keep their own window and command.
+      stopifnot(identical(formals(course$download_course_data)$destination, "data/course"),
+                identical(formals(course$download_module_a_data)$destination, "data/course/module_a"))
     }, finally = { course$course_password_prompt <- original_prompt })
   })
   test("complete rerun verifies saved manifest without downloads, prompt or file chooser", {

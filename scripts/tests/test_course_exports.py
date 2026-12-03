@@ -174,6 +174,17 @@ class CourseExportsTests(unittest.TestCase):
                 saved = json.loads((ROOT / "site_content" / "steps" / (record["anchor"] + ".json")).read_text(encoding="utf-8"))
                 self.assertEqual(saved, record)
 
+    def test_module_a_download_is_one_short_call_with_its_own_password_window(self):
+        record = next(r for r in exports.export_additional_steps() if r["id"] == "A.1")
+        code = [line for c in record["r_commands"] for line in c["code"].splitlines() if not line.lstrip().startswith("#")]
+        self.assertEqual(code, ['source("R/course.R")', "download_module_a_data()"])
+        text = json.dumps(record)
+        self.assertIn('Module A data password:', text)
+        self.assertNotIn('Course data password:', text)
+        self.assertNotIn("archive_sha256", text)
+        self.assertIn("download_module_a_data(overwrite = TRUE)", record["blocks"]["troubleshooting"])
+        self.assertNotIn("module-a-2026.1", text)
+
     def test_every_command_option_has_an_explanation(self):
         for record in self.records:
             flags = {token for command in record["plink"]["commands"] for token in shlex.split(command) if token.startswith("--")}

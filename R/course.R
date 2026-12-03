@@ -83,26 +83,45 @@ course_existing_data <- function(destination, manifest_path, manifest_sha256) {
   }, error = function(e) fail("The saved manifest or a data file could not be read safely."))
 }
 
-course_password_prompt <- function() {
+course_password_prompt <- function(label = "Course data password: ") {
   if (!interactive()) stop("Supply the course password through the password argument in a non-interactive session.", call. = FALSE)
   if (!requireNamespace("getPass", quietly = TRUE)) {
     stop("The getPass package is missing. Run source('scripts/preflight.R') first.", call. = FALSE)
   }
-  getPass::getPass("Course data password: ")
+  getPass::getPass(label)
 }
 
+# The course data (step 0.7). The release is read from config.R (data_release).
 download_course_data <- function(password = NULL, destination = "data/course", release = NULL,
                                  zip_path = NULL, manifest_path = NULL, overwrite = FALSE) {
+  course_download_release(password, destination, release, zip_path, manifest_path, overwrite,
+                          setting = "data_release", command = "download_course_data",
+                          default_destination = "data/course", prompt = "Course data password: ",
+                          not_configured = "The classroom data release is not configured. Ask the instructor for the approved course configuration.")
+}
+
+# The module A data (step A.1). The release is read from config.R (module_a_release). The password window says
+# "Module A data password:", so students know which password of the email goes there.
+download_module_a_data <- function(password = NULL, destination = "data/course/module_a", release = NULL,
+                                   zip_path = NULL, manifest_path = NULL, overwrite = FALSE) {
+  course_download_release(password, destination, release, zip_path, manifest_path, overwrite,
+                          setting = "module_a_release", command = "download_module_a_data",
+                          default_destination = "data/course/module_a", prompt = "Module A data password: ",
+                          not_configured = "The module A data release is not configured in this project. Download the current course project or ask the instructor for help.")
+}
+
+# Download (or read a local ZIP), check SHA-256, ask for the password, extract and verify every file.
+course_download_release <- function(password, destination, release, zip_path, manifest_path, overwrite,
+                                    setting, command, default_destination, prompt, not_configured) {
   if (is.null(release)) {
     settings <- new.env(parent = baseenv())
     sys.source("config.R", envir = settings)
-    release <- settings$course_settings$data_release
+    release <- settings$course_settings[[setting]]
   }
   keys <- c("archive_url", "manifest_url", "archive_sha256", "manifest_sha256")
   if (!is.list(release) || !all(keys %in% names(release)) ||
       !all(vapply(release[keys], function(x) is.character(x) && length(x) == 1L && !is.na(x), logical(1)))) {
-    stop("The classroom data release is not configured. Ask the instructor for the approved course configuration.",
-         call. = FALSE)
+    stop(not_configured, call. = FALSE)
   }
   if (!all(grepl("^[a-fA-F0-9]{64}$", unlist(release[c("archive_sha256", "manifest_sha256")])))) {
     stop("The course configuration needs approved SHA-256 checksums for both downloads.", call. = FALSE)
@@ -127,8 +146,8 @@ download_course_data <- function(password = NULL, destination = "data/course", r
       return(invisible(normalizePath(destination, winslash = "/", mustWork = TRUE)))
     }
     if (!overwrite) {
-      command <- if (identical(destination, "data/course")) "download_course_data(overwrite = TRUE)" else
-        paste0("download_course_data(destination = ", encodeString(destination, quote = '"'), ", overwrite = TRUE)")
+      command <- if (identical(destination, default_destination)) paste0(command, "(overwrite = TRUE)") else
+        paste0(command, "(destination = ", encodeString(destination, quote = '"'), ", overwrite = TRUE)")
       stop("Existing course data at ", destination, " could not be verified. ", status$reason,
         "\nRun: ", command,
         "\nThis verifies a fresh copy, then moves the old folder and manifest to a dated backup before replacing them.",
@@ -150,7 +169,7 @@ download_course_data <- function(password = NULL, destination = "data/course", r
         !nzchar(zip_path) || !file.exists(zip_path) || dir.exists(zip_path)) {
       tried <- paste(zip_path, collapse = ", ")
       stop("The local ZIP file was not found: ", tried,
-        ". Choose the published ZIP with download_course_data(zip_path = file.choose()).", call. = FALSE)
+        ". Choose the published ZIP with ", command, "(zip_path = file.choose()).", call. = FALSE)
     }
     if (is.null(local_manifest)) local_manifest <- file.path(dirname(zip_path), "MANIFEST.tsv")
     if (!is.character(local_manifest) || length(local_manifest) != 1L || is.na(local_manifest) ||
@@ -161,7 +180,8 @@ download_course_data <- function(password = NULL, destination = "data/course", r
     if (!is.null(local_manifest)) stop("Supply zip_path when using a local manifest.", call. = FALSE)
     urls <- unlist(release[c("archive_url", "manifest_url")])
     if (any(!nzchar(urls))) {
-      stop("The classroom data release is not configured. Download the current course project or ask the instructor for help.", call. = FALSE)
+      stop(if (identical(setting, "data_release")) "The classroom data release is not configured. Download the current course project or ask the instructor for help." else
+        not_configured, call. = FALSE)
     }
     if (!all(grepl("^https://", urls))) stop("Course downloads must use HTTPS URLs.", call. = FALSE)
   }
@@ -198,7 +218,7 @@ download_course_data <- function(password = NULL, destination = "data/course", r
   }
   manifest <- course_manifest(manifest_path)
   if (is.null(password)) {
-    password <- course_password_prompt()
+    password <- course_password_prompt(prompt)
   }
   if (!is.character(password) || length(password) != 1L || is.na(password) || !nzchar(password)) {
     stop("Enter the course password supplied by the instructor.", call. = FALSE)

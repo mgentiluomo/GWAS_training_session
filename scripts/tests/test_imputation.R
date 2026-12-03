@@ -195,7 +195,7 @@ local({
   file.copy(file.path(repo, "R", "imputation.R"), file.path(module_a, "R", "imputation.R"))
   dir.create(file.path(project, "data", "course", "array"))
   writeLines("x", file.path(project, "data", "course", "array", "sim2026_array_annotation.tsv"))
-  expect_error(run_chunk(), "Some module A data are missing. Extract the module A data into data/course/module_a. Missing: data/course/module_a/imputed/chr18.dose.vcf.gz")
+  expect_error(run_chunk(), "Some module A data are missing in data/course/module_a. Run download_module_a_data() in the Console (step A.1). Missing: data/course/module_a/imputed/chr18.dose.vcf.gz")
   for (f in imputation_module_inputs$module_a) {
     dir.create(dirname(file.path(module_a, f)), recursive = TRUE, showWarnings = FALSE)
     writeLines("x", file.path(module_a, f))

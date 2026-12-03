@@ -13,7 +13,8 @@ imputation_regions <- function() {
 # Folder of the module A data. COURSE_MODULE_A_DIR can point to another folder.
 imputation_data_dir <- function(cfg) {
   path <- Sys.getenv("COURSE_MODULE_A_DIR", unset = file.path(cfg$data_dir, "module_a"))
-  if (!dir.exists(path)) stop("The module A data were not found in ", path, ". Extract them there or set COURSE_MODULE_A_DIR.")
+  if (!dir.exists(path)) stop("The module A data were not found in ", path, ". Run download_module_a_data() in the Console (step A.1), ",
+       "or set COURSE_MODULE_A_DIR.")
   normalizePath(path, winslash = "/", mustWork = TRUE)
 }
 
@@ -45,7 +46,8 @@ imputation_check_module <- function() {
   }
   module_a_files <- file.path(module_a_dir, spec$module_a)
   if (any(!file.exists(module_a_files))) {
-    stop("Some module A data are missing. Extract the module A data into ", module_a_dir, ". Missing: ",
+    stop("Some module A data are missing in ", module_a_dir, ". Run download_module_a_data() in the Console ",
+         "(step A.1). Missing: ",
          paste(module_a_files[!file.exists(module_a_files)], collapse = ", "), call. = FALSE)
   }
   output_files <- file.path(output_dir, spec$output)
