@@ -18,7 +18,7 @@
     "quick_check": "After imputation, a variant with R2 0.81 crosses the genome-wide threshold, while the array site next to it does not. Is the imputed result a discovery?\n\n<details><summary>Show the answer</summary>\n\nNot yet. In this example the true genotypes do not reach the threshold: part of the result comes from noise in the dosages. Report the R2 of every variant you discuss, look at the measured neighbours, and confirm by direct genotyping or in another study.\n\n</details>",
     "files_created": "`sA-9_chr18_assoc.Disease.glm.logistic.hybrid` and the log files."
   },
-  "setup_code": "source(\"R/guided.R\")\ncfg <- guided_init()",
+  "setup_code": "source(\"R/guided.R\")\ncfg <- guided_init()\n\nmodule_dir <- Sys.getenv(\"COURSE_MODULE_A_DIR\", unset = file.path(Sys.getenv(\"COURSE_DATA_DIR\", unset = \"data/course\"), \"module_a\"))\nif (!dir.exists(module_dir)) stop(\"The module A data are not in \", module_dir, \". Run the download command of step A.1 in the Console, then run this chunk again.\", call. = FALSE)\nhelpers <- c(\"R/imputation.R\", file.path(module_dir, \"R\", \"imputation.R\"))\nif (!any(file.exists(helpers))) stop(\"R/imputation.R was not found in the project or in the module A data. Run the download command of step A.1 again with overwrite = TRUE, then run this chunk again.\", call. = FALSE)\nsource(helpers[file.exists(helpers)][1])\nimputation_check_module()",
   "r_commands": [
     {
       "label": "sA-9",

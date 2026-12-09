@@ -384,6 +384,41 @@ def step_metadata(metadata: dict, record: dict) -> dict:
     return result
 
 
+# Additional modules bring their own helpers in their data release, so that the student project (and its
+# R/guided.R) stays as released. The first chunk sources R/<helpers> of the project if it is there, otherwise the
+# copy in the module data, and runs the input check defined in that file.
+# The website shows the same lines in the setup of every step whose R code runs by default (A.7 to A.9),
+# so that a student who follows the step pages loads the helpers too.
+# The chunk never downloads: when the data folder is missing it points to the download command of its step.
+ADDITIONAL_HELPERS = {"A": {"file": "imputation.R", "folder": "module_a", "variable": "COURSE_MODULE_A_DIR",
+                            "check": "imputation_check_module()", "download_step": "A.1"}}
+
+
+def additional_loader(code: str) -> list[str]:
+    spec = ADDITIONAL_HELPERS[code]
+    return [
+        f'module_dir <- Sys.getenv("{spec["variable"]}", unset = file.path(Sys.getenv("COURSE_DATA_DIR", unset = "data/course"), "{spec["folder"]}"))',
+        f'if (!dir.exists(module_dir)) stop("The module {code} data are not in ", module_dir, ". Run the download command of step '
+        f'{spec["download_step"]} in the Console, then run this chunk again.", call. = FALSE)',
+        f'helpers <- c("R/{spec["file"]}", file.path(module_dir, "R", "{spec["file"]}"))',
+        f'if (!any(file.exists(helpers))) stop("R/{spec["file"]} was not found in the project or in the module {code} data. '
+        f'Run the download command of step {spec["download_step"]} again with overwrite = TRUE, then run this chunk again.", call. = FALSE)',
+        "source(helpers[file.exists(helpers)][1])",
+        spec["check"],
+    ]
+
+
+def step_setup(setup: list[str], module: str, r_commands: list[dict]) -> str:
+    """Setup shown above the command of a step. Steps of an additional module whose code runs by default also load
+    the helpers of that module, which come with its data release."""
+    if not r_commands:
+        return ""
+    parts = list(setup)
+    if module in ADDITIONAL_HELPERS and any(command["run_by_default"] for command in r_commands):
+        parts.append("\n".join(additional_loader(module)))
+    return "\n\n".join(parts)
+
+
 def export_steps(root: Path = ROOT) -> list[dict]:
     records = []
     for path in notebook_paths(root):
@@ -483,7 +518,7 @@ def lesson_steps(path: Path, root: Path, step_pattern: re.Pattern) -> list[dict]
                   "title": match.group(3), "source": path.relative_to(root).as_posix(),
                   "source_sha256": hashlib.sha256(text.encode()).hexdigest(),
                   "verification": verification,
-                  "blocks": blocks, "setup_code": "\n\n".join(setup) if r_commands else "", "r_commands": r_commands,
+                  "blocks": blocks, "setup_code": step_setup(setup, match.group(1), r_commands), "r_commands": r_commands,
                   "notebook_only_expected_code": expected_render_code,
                   "plink": {"applicable": bool(commands), "commands": commands, "options": options},
                   "figures": figures}
