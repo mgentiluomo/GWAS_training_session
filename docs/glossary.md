@@ -783,3 +783,19 @@ A biallelic site has two alleles. A multiallelic site has more than two, so its 
 ### dbSNP {#dbsnp}
 
 A public catalogue of short genetic variants. Records can have an rs identifier. Its strand information does not automatically establish the plus strand of a particular genome build.
+
+### VEP: Variant Effect Predictor {#vep}
+
+A public tool of Ensembl that says, for each variant, which genes and transcripts it overlaps and what it may change, for example one amino acid in a protein. It can add scores and allele frequencies from other resources. Module P uses it through the internet.
+
+### Canonical transcript {#canonical-transcript}
+
+A gene can be read into several transcripts, which differ in the parts they keep. The canonical transcript is the one that a database chooses to represent the gene. Annotation tools often report the consequence of a variant on this transcript.
+
+### gnomAD {#gnomad}
+
+The Genome Aggregation Database: allele frequencies from the exomes and genomes of hundreds of thousands of people, given for the whole sample and for groups of similar ancestry. A frequency from gnomAD shows how common a variant is in large populations.
+
+### 1000 Genomes Project {#1000-genomes}
+
+An international project that sequenced the genomes of 2,504 people from 26 populations. Its data are a common reference for allele frequencies, LD and imputation. Module 5 uses a subset of it as the PCA reference.
