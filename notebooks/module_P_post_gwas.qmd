@@ -1,0 +1,415 @@
+---
+title: "Module P: Post-GWAS analysis"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    toc-title: "Contents"
+    toc-location: left
+    toc-expand: true
+    anchor-sections: true
+    code-copy: true
+    code-fold: false
+    code-overflow: wrap
+    embed-resources: true
+    include-after-body:
+      text: |
+        <script>
+        document.querySelectorAll('a[href$=".qmd"]').forEach(function (a) {
+          a.setAttribute('href', a.getAttribute('href').replace(/[.]qmd$/, '.html'));
+        });
+        </script>
+editor: visual
+editor_options:
+  chunk_output_type: console
+course_source_sha256: "90337fa961bca6a007958efac242a6c6f8c916abd3c7df83c4c236234ed14b02"
+---
+
+Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
+All data are simulated. Read each summary, run its chunk and compare your result with the expected result.
+The linked step pages explain the ideas and provide troubleshooting.
+
+::: {.callout-note title="In this module"}
+
+**Time.** About 1 hour and 30 minutes for the full route.
+
+**Before you start.** You need the full [checkpoint at step 6.8](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-8). The first code chunk checks the files that this module needs.
+
+**Steps.**
+
+- [P.1 From clumps to loci](#step-p-1)
+- [P.2 Conditional analysis](#step-p-2)
+- [P.3 Fine-mapping and credible sets](#step-p-3)
+- [P.4 Functional consequence of each variant](#step-p-4)
+
+**Where the module ends.** This module has no checkpoint.
+
+:::
+
+```{r}
+#| label: moduleP_check
+if (!file.exists("config.R") && file.exists("../config.R")) setwd("..")
+source("R/postgwas.R")
+postgwas_check_module()
+```
+
+```{r}
+#| label: moduleP_setup
+source("R/postgwas.R")
+```
+
+## Step P.1 · From clumps to loci {#step-p-1}
+
+We turn each clump of the GWAS into a locus: a window of 500,000 base pairs on each side of its lead variant. We save a table of the loci and a small genotype file set with only their variants, for the next steps.
+
+[Read step P.1 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-1).
+
+```{r}
+#| label: sP-1
+source("R/guided.R")  # <1>
+cfg <- guided_init()
+clumps <- guided_table(paste0(guided_path(cfg, "7.5", "clump"), ".clumps"))  # <2>
+stats <- guided_summary_stats(cfg)
+half_width <- 500000  # <3>
+lead <- stats[match(clumps$ID, stats$variant_id), ]
+names <- c("3" = "L1", "9" = "L2", "12" = "L3")
+loci <- data.frame(locus = unname(names[lead$chromosome]),
+  chromosome = lead$chromosome, start = pmax(1L, lead$base_pair_location - half_width),
+  end = lead$base_pair_location + half_width, lead = lead$variant_id,
+  rsid = guided_variant_labels(cfg, lead$chromosome, lead$base_pair_location, lead$variant_id),
+  effect_allele = lead$effect_allele, odds_ratio = signif(lead$odds_ratio, 3), p_value = signif(lead$p_value, 3),
+  stringsAsFactors = FALSE)
+loci <- loci[order(as.integer(loci$chromosome)), ]
+inside <- function(i) stats$chromosome == loci$chromosome[i] & stats$base_pair_location >= loci$start[i] &  # <4>
+  stats$base_pair_location <= loci$end[i] & valid_p(stats$p_value)
+loci$variants <- vapply(seq_len(nrow(loci)), function(i) sum(inside(i)), integer(1))
+loci$below_5e8 <- vapply(seq_len(nrow(loci)), function(i) sum(stats$p_value[inside(i)] < 5e-8), integer(1))
+loci$below_1e5 <- vapply(seq_len(nrow(loci)), function(i) sum(stats$p_value[inside(i)] < 1e-5), integer(1))
+print(loci, row.names = FALSE)
+guided_write(loci, guided_path(cfg, "P.1", "loci.tsv"))  # <5>
+writeLines(paste(loci$chromosome, loci$start, loci$end, loci$locus, sep = "\t"), guided_path(cfg, "P.1", "loci.bed1"))
+run_plink(cfg, c("--pfile", guided_path(cfg, "5.7"), "--extract", "bed1", guided_path(cfg, "P.1", "loci.bed1"),  # <6>
+  "--make-pgen", "--out", guided_path(cfg, "P.1", "loci")))
+stopifnot(nrow(loci) == 3L, sum(loci$below_5e8) == 8L)  # <7>
+```
+
+1. Load the course functions and find your files.
+2. Read the clumps of step 7.5 and the summary statistics of step 6.8.
+3. Define each locus as 500,000 base pairs on each side of its lead variant.
+4. Count the tested variants of each locus, and those below the two thresholds.
+5. Save the locus table, and the loci as a region file that PLINK reads (bed1: chromosome, start, end, name).
+6. Keep only the variants of the loci in a small genotype file set, for steps P.2 and P.3.
+7. Check the number of loci and of genome-wide significant variants.
+
+### What each option does
+
+| Option or modifier | What it does |
+| --- | --- |
+| `--pfile` | Reads s5-7_state.pgen, .pvar and .psam, which hold the final study genotypes and sample details. |
+| `--extract` | Keeps only the variants inside the regions listed in sP-1_loci.bed1. |
+| &nbsp;&nbsp;&rarr; `bed1` | Says that the region file has a chromosome, a start and an end on each line, with positions counted from 1. |
+| `--make-pgen` | Writes the kept variants as a new genotype file set: a .pgen, a .pvar and a .psam file. |
+| `--out` | Starts output file names with sP-1_loci, including sP-1_loci.pgen. |
+
+Every command also uses `--threads 2` (PLINK runs at most two tasks at the same time) and `--memory 2048` (PLINK uses at most about 2 GB of memory).
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+Three loci: L1 on chromosome 3, L2 on chromosome 9 and L3 on chromosome 12, with 202 variants in all.
+
+| Locus | Chromosome | Start | End | Lead | rsID | Effect allele | Odds ratio | p-value | Variants | Below 5e-8 | Below 1e-5 |
+| --- | --- | ---: | ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| L1 | 3 | 162,724,115 | 163,724,115 | `3:163224115:T:C` | rs1994750 | T | 1.75 | 3.23e-13 | 42 | 1 | 6 |
+| L2 | 9 | 95,926,973 | 96,926,973 | `9:96426973:A:G` | rs10820598 | G | 2.14 | 1.23e-16 | 66 | 4 | 4 |
+| L3 | 12 | 120,465,921 | 121,465,921 | `12:120965921:G:A` | rs7953249 | A | 0.624 | 6.53e-11 | 94 | 3 | 13 |
+
+The eight genome-wide significant variants of step 7.3 are all inside these loci. PLINK reports "202 variants remaining after main filters" and writes `sP-1_loci.pgen` for the 1,811 samples. At L3 the effect allele A lowers the odds of disease (odds ratio below 1).
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+These commands are shown for reference. Run the R chunk above to follow the course.
+R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.exe`.
+
+```sh
+bin/plink2 --pfile results/guided/s5-7_state --extract bed1 results/guided/sP-1_loci.bed1 --make-pgen --out results/guided/sP-1_loci --threads 2 --memory 2048
+```
+
+:::
+
+## Step P.2 · Conditional analysis {#step-p-2}
+
+We test each locus again with the model of the main analysis, adding the genotype of its lead variant as an extra factor. If another variant stays significant, the locus holds a second, independent signal.
+
+[Read step P.2 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-2).
+
+```{r}
+#| label: sP-2
+source("R/guided.R")  # <1>
+cfg <- guided_init()
+loci <- read.delim(guided_path(cfg, "P.1", "loci.tsv"), colClasses = c(chromosome = "character"))
+stats <- guided_summary_stats(cfg)
+conditional <- list()  # <2>
+for (i in seq_len(nrow(loci))) {
+  report <- guided_path(cfg, "P.2", paste0("conditional_chr", loci$chromosome[i]))
+  run_plink(cfg, c("--pfile", guided_path(cfg, "P.1", "loci"), "--chr", loci$chromosome[i],
+    "--maf", "0.01", "--covar", guided_path(cfg, "6.3", "covariates.tsv"), "--covar-name", "Age,PC1-PC10",
+    "--covar-variance-standardize", "--condition", loci$lead[i], "--glm", "sex", "hide-covar", "firth-fallback",
+    "--out", report))
+  conditional[[i]] <- guided_table(paste0(report, ".Disease.glm.logistic.hybrid"))
+}
+before <- vapply(seq_len(nrow(loci)), function(i) {  # <3>
+  min(stats$p_value[stats$chromosome == loci$chromosome[i] & stats$base_pair_location >= loci$start[i] &
+    stats$base_pair_location <= loci$end[i] & stats$variant_id != loci$lead[i] & valid_p(stats$p_value)])
+}, numeric(1))
+summary_table <- data.frame(locus = loci$locus, lead = loci$lead,
+  smallest_p_other_variants = signif(before, 3),
+  smallest_p_after_conditioning = signif(vapply(conditional, function(x) min(as.numeric(x$P), na.rm = TRUE), numeric(1)), 3),
+  variant_after_conditioning = vapply(conditional, function(x) x$ID[which.min(as.numeric(x$P))], character(1)),
+  below_5e8_after = vapply(conditional, function(x) sum(as.numeric(x$P) < 5e-8, na.rm = TRUE), integer(1)))
+print(summary_table, row.names = FALSE)
+guided_write(summary_table, guided_path(cfg, "P.2", "conditional_summary.tsv"))
+stopifnot(all(summary_table$below_5e8_after == 0L))
+i <- which(loci$chromosome == "12")  # <4>
+region <- stats[stats$chromosome == "12" & stats$base_pair_location >= loci$start[i] &
+  stats$base_pair_location <= loci$end[i] & valid_p(stats$p_value), ]
+second <- region$variant_id[order(region$p_value)][2]
+report <- guided_path(cfg, "P.2", "contrast_chr12")
+run_plink(cfg, c("--pfile", guided_path(cfg, "P.1", "loci"), "--chr", "12",
+  "--maf", "0.01", "--covar", guided_path(cfg, "6.3", "covariates.tsv"), "--covar-name", "Age,PC1-PC10",
+  "--covar-variance-standardize", "--condition", second, "--glm", "sex", "hide-covar", "firth-fallback",
+  "--out", report))
+contrast <- guided_table(paste0(report, ".Disease.glm.logistic.hybrid"))
+cat("Adjusted for", second, "- the lead", loci$lead[i], "now has p =",
+  signif(as.numeric(contrast$P[contrast$ID == loci$lead[i]]), 3), "\n")
+```
+
+1. Load the course functions and read the loci of step P.1.
+2. Test each locus again with the model of step 6.4, adjusted for its lead variant.
+3. Compare the smallest p-value of the other variants of each locus, before and after the adjustment.
+4. Contrast at L3: adjust for the second strongest variant instead of the lead.
+
+### What each option does
+
+| Option or modifier | What it does |
+| --- | --- |
+| `--pfile` | Reads sP-1_loci.pgen, .pvar and .psam, which hold the genotypes of the variants of the three loci. |
+| `--chr` | Keeps chromosome 3 only, where locus L1 lies. R runs the same command for chromosomes 9 and 12. |
+| `--maf` | Keeps variants whose less common allele has a frequency of at least 1% in the study group. |
+| `--covar` | Reads s6-3_covariates.tsv, matching age and genetic component scores to samples by their IDs. |
+| `--covar-name` | Selects Age and PC1 to PC10 as extra factors to adjust the disease comparison; each PC describes one pattern of genetic variation. |
+| `--covar-variance-standardize` | Rescales the numerical adjustment factors to mean zero and variance one, a common scale that helps the model calculation remain stable. |
+| `--condition` | Adds the genotype of the lead variant 3:163224115:T:C as one more adjustment factor in the model of every other variant. |
+| `--glm` | Fits a logistic model at each variant to estimate how each extra copy of the tested DNA version changes the odds of disease. |
+| &nbsp;&nbsp;&rarr; `sex` | Adds the recorded sex as an adjustment factor in the model. |
+| &nbsp;&nbsp;&rarr; `hide-covar` | Reports the genetic tests without separate rows for the effects of the adjustment factors. |
+| &nbsp;&nbsp;&rarr; `firth-fallback` | Uses Firth correction, which gives usable estimates when very few people carry the allele, when the ordinary model calculation fails. |
+| `--out` | Starts output file names with sP-2_conditional_chr3, including sP-2_conditional_chr3.Disease.glm.logistic.hybrid. |
+
+Every command also uses `--threads 2` (PLINK runs at most two tasks at the same time) and `--memory 2048` (PLINK uses at most about 2 GB of memory).
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+After conditioning on its lead, no locus has a variant below 5e-8.
+
+| Locus | Lead | Smallest p of the other variants, before | Smallest p after conditioning | Variant | Below 5e-8 after |
+| --- | --- | ---: | ---: | --- | ---: |
+| L1 | `3:163224115:T:C` | 5.32e-07 | 0.0326 | `3:163126285:C:T` | 0 |
+| L2 | `9:96426973:A:G` | 1.61e-13 | 0.0328 | `9:96261175:T:C` | 0 |
+| L3 | `12:120965921:G:A` | 1.45e-09 | 0.000205 | `12:121012210:G:A` | 0 |
+
+The contrast prints: "Adjusted for 12:120987058:A:G - the lead 12:120965921:G:A now has p = 0.00892".
+
+How to read it:
+
+- Each locus holds one signal. The other significant variants of L2 and L3 lose their signal once the lead is in the model: they were significant only because they are in LD with it.
+- The smallest p-value left, 0.000205 at L3, is far from 5e-8. Among about 200 tests, a value like this is expected by chance.
+- In the contrast, the lead of L3 keeps only a weak signal (p 0.0089). The two variants carry almost the same information. Conditional analysis cannot choose between them.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+These commands are shown for reference. Run the R chunk above to follow the course.
+R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.exe`.
+
+```sh
+bin/plink2 --pfile results/guided/sP-1_loci --chr 3 --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --condition 3:163224115:T:C --glm sex hide-covar firth-fallback --out results/guided/sP-2_conditional_chr3 --threads 2 --memory 2048
+```
+
+:::
+
+## Step P.3 · Fine-mapping and credible sets {#step-p-3}
+
+For each locus we compute the probability that each variant is the cause of the signal, from its effect and standard error only. We keep the smallest group of variants whose probabilities add up to 95%: the credible set. We write the variants to annotate in step P.4.
+
+[Read step P.3 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-3).
+
+```{r}
+#| label: sP-3
+source("R/guided.R")  # <1>
+cfg <- guided_init()
+loci <- read.delim(guided_path(cfg, "P.1", "loci.tsv"), colClasses = c(chromosome = "character"))
+stats <- guided_summary_stats(cfg)
+log_abf <- function(beta, se, prior_sd = 0.2) {  # <2>
+  v <- se^2
+  r <- prior_sd^2 / (prior_sd^2 + v)
+  0.5 * log(1 - r) + 0.5 * (beta / se)^2 * r
+}
+sets <- list()
+for (i in seq_len(nrow(loci))) {
+  region <- stats[stats$chromosome == loci$chromosome[i] & stats$base_pair_location >= loci$start[i] &
+    stats$base_pair_location <= loci$end[i] & valid_p(stats$p_value) & !is.na(stats$standard_error), ]
+  labf <- log_abf(region$beta, region$standard_error)  # <3>
+  region$posterior <- exp(labf - max(labf)) / sum(exp(labf - max(labf)))
+  region <- region[order(-region$posterior), ]  # <4>
+  keep <- seq_len(which(cumsum(region$posterior) >= 0.95)[1])
+  sets[[i]] <- data.frame(locus = loci$locus[i], region[keep, c("variant_id", "p_value", "posterior")],
+    cumulative = cumsum(region$posterior)[keep])
+}
+credible <- do.call(rbind, sets)  # <5>
+credible$posterior <- round(credible$posterior, 3)
+credible$cumulative <- round(credible$cumulative, 3)
+print(credible, row.names = FALSE)
+guided_write(credible, guided_path(cfg, "P.3", "credible_sets.tsv"))
+annotate <- unique(c(loci$lead, credible$variant_id))  # <6>
+writeLines(c("# Variants to annotate, from step P.3: lead variants and 95% credible sets (GRCh38).", annotate),
+  guided_path(cfg, "P.3", "variants_to_annotate.txt"))
+cat(length(annotate), "variants written to", guided_path(cfg, "P.3", "variants_to_annotate.txt"), "\n")
+stopifnot(length(annotate) == 4L)
+```
+
+1. Load the course functions and read the loci of step P.1.
+2. The approximate Bayes factor of Wakefield (2009) for each variant, on the log scale.
+3. Turn the Bayes factors into posterior probabilities that add up to 1 within the locus.
+4. Sort by posterior probability and keep variants until their sum reaches 0.95.
+5. Show and save the credible sets.
+6. Write the variants to annotate in step P.4: the lead variants and the credible-set variants.
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+Four variants to annotate: the three lead variants and one more variant at L3.
+
+| Locus | Variant | p-value | Posterior probability | Cumulative |
+| --- | --- | ---: | ---: | ---: |
+| L1 | `3:163224115:T:C` | 3.23e-13 | 1.000 | 1.000 |
+| L2 | `9:96426973:A:G` | 1.23e-16 | 0.994 | 0.994 |
+| L3 | `12:120965921:G:A` | 6.53e-11 | 0.904 | 0.904 |
+| L3 | `12:120987058:A:G` | 1.45e-09 | 0.063 | 0.967 |
+
+R prints "4 variants written to" followed by the path of `sP-3_variants_to_annotate.txt`.
+
+How to read it:
+
+- L1 and L2 have a credible set of one variant, the lead. The data point clearly to a single variant among those tested.
+- L3 needs two variants to reach 95%: the lead (0.904) and `12:120987058:A:G` (0.063). This agrees with the contrast of step P.2: the two variants carry almost the same signal.
+- These are the candidates among the tested variants. A cause that was not measured cannot appear in a set.
+
+**An extra example: chromosome 18.** Module A introduced locus L4, a simulated risk variant on chromosome 18 (`chr18:38042715:G:A`) that is not on the array. The best array variant of the region is `18:38107932:C:A` (p 6.6e-07), not genome-wide significant. The same code, applied to 500 kb on each side of it, gives a credible set of three array variants: `18:38107932:C:A` (0.477), `18:38065604:T:C` (0.261) and `18:38061617:T:C` (0.230). The simulated risk variant is not among them, because it was not measured. The set holds the measured variants in LD with it. These numbers come from the author's run, not from this chunk.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+::: {.callout-tip title="Another approach (optional)" collapse="true"}
+
+**SuSiE with the LD of the course cohort.** The method above assumes one causal variant per locus. SuSiE, the "sum of single effects" model, allows several, and builds one credible set for each signal it finds ([Wang et al. 2020](https://doi.org/10.1111/rssb.12388); [Zou et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35853082/) for its version on summary statistics). It needs the LD between every pair of variants of the locus, measured in the same people as the summary statistics. Here we have the genotypes, so we can measure it.
+
+Install the package once with `install.packages("susieR")`. Then, after step P.3, run this code in the Console:
+
+```r
+for (i in seq_len(nrow(loci))) {
+  prefix <- guided_path(cfg, "P.3", paste0("ld_chr", loci$chromosome[i]))
+  run_plink(cfg, c("--pfile", guided_path(cfg, "P.1", "loci"), "--chr", loci$chromosome[i], "--maf", "0.01",
+    "--r-unphased", "square", "ref-based", "--out", prefix))
+  ld <- as.matrix(read.table(paste0(prefix, ".unphased.vcor1")))
+  ids <- read.table(paste0(prefix, ".unphased.vcor1.vars"))$V1
+  region <- stats[match(ids, stats$variant_id), ]
+  alt <- vapply(strsplit(region$variant_id, ":", fixed = TRUE), `[`, character(1), 4)
+  z <- region$beta / region$standard_error * ifelse(region$effect_allele == alt, 1, -1)
+  fit <- susieR::susie_rss(z = z, R = ld, n = round(median(region$n)), L = 5)
+  cs <- susieR::susie_get_cs(fit, coverage = 0.95, Xcorr = ld)$cs
+  cat(loci$locus[i], ":", length(ids), "variants;", length(cs), "credible set(s):",
+    vapply(cs, function(s) paste(ids[s], collapse = ","), character(1)), "| max PIP", round(max(fit$pip), 3), "\n")
+}
+```
+
+The PLINK part, as typed in a terminal for chromosome 3: `bin/plink2 --pfile results/guided/sP-1_loci --chr 3 --maf 0.01 --r-unphased square ref-based --out results/guided/sP-3_ld_chr3 --threads 2 --memory 2048`. `--r-unphased square` writes the full table of correlations between every pair of variants. `ref-based` measures each correlation on the ALT allele of both variants. Keep it: without it, the signs of the correlations do not match the z-scores, and SuSiE finds false sets. The code also turns each effect into a z-score for the ALT allele, so that the signs match. `L = 5` allows up to five signals per locus. `Xcorr = ld` removes sets whose variants are not in LD with each other.
+
+**Expected result.** One credible set per locus, the same as above. L1: the lead alone, PIP 1. L2: the lead alone, PIP 0.998. L3: the lead and `12:120987058:A:G`, largest PIP 0.919. PIP is the posterior inclusion probability: the probability that the variant is one of the causes. Both methods agree, because each locus holds one signal.
+
+:::
+
+## Step P.4 · Functional consequence of each variant {#step-p-4}
+
+We send a list of variants to Ensembl VEP, a public service that says which gene each variant falls in, what it may change in the protein, how rare it is in large populations and whether ClinVar lists it. We save the answer as a table, so we can read it again without the internet.
+
+[Read step P.4 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-4).
+
+```{r}
+#| label: sP-4
+source("R/postgwas.R")  # <1>
+variant_file <- postgwas_output_path("sP-3_variants_to_annotate.txt")  # <2>
+vep <- annotate_vep(variant_file, out_prefix = postgwas_output_path("sP-4_vep"))  # <3>
+print(vep_view(vep))  # <4>
+```
+
+1. Load the module P helpers. They need no course data.
+2. Choose the variant list. To annotate your own list, change this line to: variant_file <- "my_variants.txt"
+3. Send the list to Ensembl VEP and save the answer. This needs the internet.
+4. Show the most useful columns, one row per variant.
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+The helper prints "Read 4 variant(s)", checks the reference alleles, sends the list, then prints "Annotated 4 variant(s) with Ensembl release 116." The table of the course variants:
+
+| Input | rsID | Allele | Gene | Consequence | Impact | CADD | gnomAD genomes | ClinVar |
+| --- | --- | --- | --- | --- | --- | ---: | ---: | --- |
+| `3:163224115:T:C` | rs1994750 | C | none (a non-coding RNA gene without a symbol) | intron_variant, non_coding_transcript_variant | MODIFIER | 0.614 | 0.6825 | none |
+| `9:96426973:A:G` | rs10820598 | G | none | intergenic_variant | MODIFIER | 1.685 | 0.2432 | none |
+| `12:120965921:G:A` | rs7953249 | A | HNF1A-AS1 | intron_variant, non_coding_transcript_variant | MODIFIER | 0.787 | 0.5815 | none |
+| `12:120987058:A:G` | rs7310409 | G | HNF1A | intron_variant | MODIFIER | 0.239 | 0.6139 | none |
+
+The AlphaMissense columns are empty: none of the four variants is missense. R prints an empty value as NA.
+
+How to read one row. `12:120987058:A:G` (rs7310409) lies in an intron of the gene HNF1A, on its canonical transcript. It does not change the protein, so its impact is MODIFIER. Its CADD score is 0.239, far below 10: nothing in the sequence marks it as harmful. The G allele has a frequency of 0.61 in gnomAD genomes, so it is common. ClinVar does not list it.
+
+What the table shows. All four variants are common and lie outside coding sequence. This is typical of GWAS signals. VEP cannot say what they do: that needs evidence on gene regulation. Remember that the course signals are simulated. HNF1A is a real gene with a real biology, but the simulated association at L3 says nothing about it.
+
+**The example file of the box.** If you annotate the three lines of `my_variants.txt` shown under "What we do", you get rows that show the other columns at work:
+
+| Input | Allele | Gene | Consequence | Impact | CADD | AlphaMissense | gnomAD genomes | ClinVar |
+| --- | --- | --- | --- | --- | ---: | --- | ---: | --- |
+| `rs429358` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+| `rs7903146` | T | TCF7L2 | intron_variant | MODIFIER | 4.102 | none | 0.2740 | risk_factor |
+| `19:44908684:T:C` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+
+The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score and an AlphaMissense prediction. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
+
+Annotations change between Ensembl releases: new transcripts, new scores and new ClinVar entries. If you run this step months later, some values can differ. The release you used is in `sP-4_vep_release.txt`. Always report it.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+## Where next {#where-next}
+
+- Module P is an additional module. The main path is modules 0 to 7: [course home](https://www.manuelgentiluomo.it/teaching/gwas).
+- This module on the course website: [Module P](https://www.manuelgentiluomo.it/teaching/gwas/module-p)

@@ -783,3 +783,55 @@ A biallelic site has two alleles. A multiallelic site has more than two, so its 
 ### dbSNP {#dbsnp}
 
 A public catalogue of short genetic variants. Records can have an rs identifier. Its strand information does not automatically establish the plus strand of a particular genome build.
+
+### VEP: Variant Effect Predictor {#vep}
+
+A public tool of Ensembl that says, for each variant, which genes and transcripts it overlaps and what it may change, for example one amino acid in a protein. It can add scores and allele frequencies from other resources. Module P uses it through the internet.
+
+### Canonical transcript {#canonical-transcript}
+
+A gene can be read into several transcripts, which differ in the parts they keep. The canonical transcript is the one that a database chooses to represent the gene. Annotation tools often report the consequence of a variant on this transcript.
+
+### gnomAD {#gnomad}
+
+The Genome Aggregation Database: allele frequencies from the exomes and genomes of hundreds of thousands of people, given for the whole sample and for groups of similar ancestry. A frequency from gnomAD shows how common a variant is in large populations.
+
+### 1000 Genomes Project {#1000-genomes}
+
+An international project that sequenced the genomes of 2,504 people from 26 populations. Its data are a common reference for allele frequencies, LD and imputation. Module 5 uses a subset of it as the PCA reference.
+
+### Locus {#locus}
+
+A region of the genome, here the stretch around a lead variant that holds an association signal. The plural is loci. Studies draw its boundaries in different ways, for example a fixed window on each side of the lead variant.
+
+### Conditional analysis {#conditional-analysis}
+
+A test of each variant of a region with the genotype of another variant, usually the lead, added to the model as a covariate. A variant that was significant only because of LD with the lead loses its signal. A variant with an independent effect keeps it.
+
+### Approximate Bayes factor {#approximate-bayes-factor}
+
+A number that compares two explanations of the data at one variant: "the variant has an effect" against "it has no effect". The approximation of Wakefield needs only the effect estimate, its standard error and a prior. A larger value means stronger support for an effect.
+
+### Prior {#prior}
+
+What we assume before we see the data. In fine-mapping, the prior on effect size says which effects are plausible, for example most odds ratios between 0.67 and 1.5. The result can change a little with a different prior.
+
+### Posterior probability {#posterior-probability}
+
+The probability of a statement after the data have been taken into account. In fine-mapping, it is the probability that a given variant is the causal one, under the assumptions of the method.
+
+### Credible set {#credible-set}
+
+The smallest group of variants whose posterior probabilities add up to a chosen level, usually 95%. Under the assumptions of the method, the set contains the causal variant with that probability. A small set means few candidates.
+
+### CADD {#cadd}
+
+Combined Annotation Dependent Depletion: a score of how harmful a variant may be, built from many annotations. On the phred scale, 10 means the top 10% of all possible single-letter changes in the genome, 20 the top 1% and 30 the top 0.1%.
+
+### AlphaMissense {#alphamissense}
+
+A prediction, from 0 to 1, of whether a missense variant damages its protein, with a class: likely benign, ambiguous or likely pathogenic. It exists only for variants that change one amino acid.
+
+### ClinVar {#clinvar}
+
+A public archive of human variants seen in patients, with their clinical classification, for example pathogenic, benign or risk factor, and the evidence behind it. Most common GWAS variants have no ClinVar entry.

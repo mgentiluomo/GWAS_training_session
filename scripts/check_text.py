@@ -58,8 +58,9 @@ def main() -> int:
         for anchor in GLOSSARY_LINK.findall(raw):
             if anchor not in anchors:
                 errors.append(f"{rel}: glossary link #{anchor} has no entry")
-        if path.name.startswith("module_"):
+        if path.name.startswith("module_") and not rel.startswith("docs/"):
             # Main-path lessons are module_00 to module_07; additional modules use a letter (module_A).
+            # Reports in docs/ may share the prefix (docs/module_p_report.md): they are not lessons.
             n = path.name.split("_")[1]
             n = str(int(n)) if n.isdigit() else n
             slug = n.lower()
