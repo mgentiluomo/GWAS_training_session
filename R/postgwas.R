@@ -321,3 +321,18 @@ read_vep_table <- function(path) {
   utils::read.delim(path, sep = "\t", quote = "", stringsAsFactors = FALSE, na.strings = "",
     fileEncoding = "UTF-8", colClasses = c(position = "numeric", chromosome = "character"))
 }
+
+# A short view of the annotation table for the Console: the most useful columns, with at most `clinvar_classes`
+# ClinVar classes per variant and the number of the others. The saved table keeps every class.
+vep_view <- function(table, clinvar_classes = 3L) {
+  columns <- c("input", "allele", "gene", "consequence", "impact", "cadd_phred", "alphamissense_class",
+    "af_gnomad_genomes", "clinvar")
+  view <- table[, columns]
+  classes <- strsplit(ifelse(is.na(view$clinvar), "", view$clinvar), ",", fixed = TRUE)
+  view$clinvar <- vapply(classes, function(x) {
+    if (!length(x)) return(NA_character_)
+    shown <- paste(utils::head(x, clinvar_classes), collapse = ",")
+    if (length(x) > clinvar_classes) paste0(shown, " (+", length(x) - clinvar_classes, " more)") else shown
+  }, character(1))
+  view
+}

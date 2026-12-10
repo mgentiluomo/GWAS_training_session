@@ -150,6 +150,14 @@ local({
 
   expect_error(postgwas_vep_table(list()), "The VEP answer has no variants.")
 
+  # The Console view keeps one row per variant and shortens long ClinVar lists, not the saved table.
+  long <- data.frame(input = c("a", "b", "c"), allele = "C", gene = "G", consequence = "x", impact = "LOW",
+    cadd_phred = 1, alphamissense_class = NA, af_gnomad_genomes = 0.1,
+    clinvar = c("p,q,r,s,t", "risk_factor", NA), stringsAsFactors = FALSE)
+  view <- vep_view(long)
+  stopifnot(identical(view$clinvar, c("p,q,r (+2 more)", "risk_factor", NA_character_)), nrow(view) == 3L,
+    identical(long$clinvar[1L], "p,q,r,s,t"))
+
   # The notebook check chunk and the module_meta of the lesson must list the same input files.
   lesson <- readLines("lessons/module_P_post_gwas.Rmd", warn = FALSE, encoding = "UTF-8")
   meta <- jsonlite::fromJSON(sub("^<!-- module_meta: (.*) -->$", "\\1", grep("^<!-- module_meta:", lesson, value = TRUE)))

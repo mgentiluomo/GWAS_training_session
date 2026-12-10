@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "97263a89f9615e991dc44ea8b8ad209627e5095e617b476bf01b2723daa3b41c"
+course_source_sha256: "90337fa961bca6a007958efac242a6c6f8c916abd3c7df83c4c236234ed14b02"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -310,6 +310,8 @@ How to read it:
 - L3 needs two variants to reach 95%: the lead (0.904) and `12:120987058:A:G` (0.063). This agrees with the contrast of step P.2: the two variants carry almost the same signal.
 - These are the candidates among the tested variants. A cause that was not measured cannot appear in a set.
 
+**An extra example: chromosome 18.** Module A introduced locus L4, a simulated risk variant on chromosome 18 (`chr18:38042715:G:A`) that is not on the array. The best array variant of the region is `18:38107932:C:A` (p 6.6e-07), not genome-wide significant. The same code, applied to 500 kb on each side of it, gives a credible set of three array variants: `18:38107932:C:A` (0.477), `18:38065604:T:C` (0.261) and `18:38061617:T:C` (0.230). The simulated risk variant is not among them, because it was not measured. The set holds the measured variants in LD with it. These numbers come from the author's run, not from this chunk.
+
 :::
 
 ::: {.callout-note title="PLINK terminal equivalent"}
@@ -358,7 +360,7 @@ We send a list of variants to Ensembl VEP, a public service that says which gene
 source("R/postgwas.R")  # <1>
 variant_file <- postgwas_output_path("sP-3_variants_to_annotate.txt")  # <2>
 vep <- annotate_vep(variant_file, out_prefix = postgwas_output_path("sP-4_vep"))  # <3>
-print(vep[, c("input", "allele", "gene", "consequence", "impact", "cadd_phred", "alphamissense_class", "af_gnomad_genomes", "clinvar")])  # <4>
+print(vep_view(vep))  # <4>
 ```
 
 1. Load the module P helpers. They need no course data.
@@ -386,6 +388,16 @@ The AlphaMissense columns are empty: none of the four variants is missense. R pr
 How to read one row. `12:120987058:A:G` (rs7310409) lies in an intron of the gene HNF1A, on its canonical transcript. It does not change the protein, so its impact is MODIFIER. Its CADD score is 0.239, far below 10: nothing in the sequence marks it as harmful. The G allele has a frequency of 0.61 in gnomAD genomes, so it is common. ClinVar does not list it.
 
 What the table shows. All four variants are common and lie outside coding sequence. This is typical of GWAS signals. VEP cannot say what they do: that needs evidence on gene regulation. Remember that the course signals are simulated. HNF1A is a real gene with a real biology, but the simulated association at L3 says nothing about it.
+
+**The example file of the box.** If you annotate the three lines of `my_variants.txt` shown under "What we do", you get rows that show the other columns at work:
+
+| Input | Allele | Gene | Consequence | Impact | CADD | AlphaMissense | gnomAD genomes | ClinVar |
+| --- | --- | --- | --- | --- | ---: | --- | ---: | --- |
+| `rs429358` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+| `rs7903146` | T | TCF7L2 | intron_variant | MODIFIER | 4.102 | none | 0.2740 | risk_factor |
+| `19:44908684:T:C` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+
+The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score and an AlphaMissense prediction. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
 
 Annotations change between Ensembl releases: new transcripts, new scores and new ClinVar entries. If you run this step months later, some values can differ. The release you used is in `sP-4_vep_release.txt`. Always report it.
 

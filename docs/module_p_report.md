@@ -174,3 +174,19 @@ The offline copy of the P.4 answer is in `C:\WEB_site\data_sources\module_p_stag
 6. P.4 shows only the course variants. A second short example with public variants (rs429358, rs7903146), as in the tests, would show a missense row with CADD, AlphaMissense and ClinVar. Should it be added for the annotation route?
 7. The recap says that further steps (P.5 to P.9) are "in preparation". Is this wording acceptable until they exist?
 8. The optional L4 example on chromosome 18 (question 4) is not in the lesson. It can be added to P.3 as a short note if you want it.
+
+## Decisions on the open questions (10 December 2026)
+
+The author accepted every proposal.
+
+| Question | Decision | Change |
+| --- | --- | --- |
+| 1. Multi-allelic rsIDs | Keep the rule: the row describes the most common alternative allele. | None. |
+| 2. Long ClinVar lists | Shorten them in the printed view only. | New helper `vep_view()`: at most three classes, then "(+N more)". The saved table keeps every class. Test added. |
+| 3. Window of 500 kb | Keep it. | None. |
+| 4 and 8. L4 example | Add a short note to P.3. | Expected result of P.3: the credible set of chromosome 18 (three array variants, posterior 0.477, 0.261 and 0.230), recomputed on Windows with the code of P.3. |
+| 5. Offline copy of P.4 | Add `sP-4_vep.tsv` to the next data release. | The lesson keeps its wording. Changing a release is the author's action: the files wait in `C:\WEB_site\data_sources\module_p_staging_20261210\`. |
+| 6. Public example in P.4 | Add it. | Expected result of P.4: the three lines of the example file, annotated on Windows with Ensembl release 116 (APOE missense, TCF7L2 intron with two alternative alleles). |
+| 7. "In preparation" | Keep the wording. | None. |
+
+Checks after these changes, each run on its own: lesson knitted again against the course data (exit 0, `sP-4_vep.tsv` unchanged), notebook export and `--check-notebooks`, step export, `test_course_exports.py`, `test_student_notebooks.py`, `check_text.py` (0 errors, 0 warnings), `check_course.R` and `test_postgwas.R`. All passed.
