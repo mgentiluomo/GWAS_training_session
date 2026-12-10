@@ -1,0 +1,275 @@
+[
+  {
+    "input": "rs429358",
+    "rsid": "rs429358",
+    "associations": {
+      "_embedded": {
+        "associations": [
+          {
+            "reported_trait": [
+              "Alzheimer's disease or parental history of Alzheimer's disease"
+            ],
+            "pvalue_mantissa": 1,
+            "pvalue_exponent": -5698,
+            "snp_effect_allele": [
+              "rs429358-T"
+            ],
+            "accession_id": "GCST91006198",
+            "pubmed_id": "42951976",
+            "first_author": "Uffelmann E",
+            "efo_traits": [
+              {
+                "efo_trait": "Alzheimer disease"
+              },
+              {
+                "efo_trait": "family history of Alzheimer\u2019s disease"
+              }
+            ]
+          },
+          {
+            "reported_trait": [
+              "Alzheimer's disease or parental history of Alzheimer's disease"
+            ],
+            "pvalue_mantissa": 3,
+            "pvalue_exponent": -5557,
+            "snp_effect_allele": [
+              "rs429358-T"
+            ],
+            "accession_id": "GCST91007322",
+            "pubmed_id": "42951976",
+            "first_author": "Uffelmann E",
+            "efo_traits": [
+              {
+                "efo_trait": "Alzheimer disease"
+              },
+              {
+                "efo_trait": "family history of Alzheimer\u2019s disease"
+              }
+            ]
+          }
+        ]
+      },
+      "page": {
+        "size": 200,
+        "totalElements": 1468,
+        "totalPages": 8,
+        "number": 0
+      }
+    },
+    "nearby": [
+      {
+        "rs_id": "rs769455",
+        "mapped_genes": [
+          "APOE"
+        ],
+        "locations": [
+          {
+            "chromosome_position": 44908783
+          }
+        ]
+      },
+      {
+        "rs_id": "rs7412",
+        "mapped_genes": [
+          "APOE"
+        ],
+        "locations": [
+          {
+            "chromosome_position": 44908822
+          }
+        ]
+      },
+      {
+        "rs_id": "rs429358",
+        "mapped_genes": [
+          "APOE"
+        ],
+        "locations": [
+          {
+            "chromosome_position": 44908684
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": "rs7903146",
+    "rsid": "rs7903146",
+    "associations": {
+      "_embedded": {
+        "associations": [
+          {
+            "reported_trait": [
+              "Type 2 diabetes"
+            ],
+            "pvalue_mantissa": 3,
+            "pvalue_exponent": -1315,
+            "snp_effect_allele": [
+              "rs7903146-T"
+            ],
+            "accession_id": "GCST90492734",
+            "pubmed_id": "38374256",
+            "first_author": "Suzuki K",
+            "efo_traits": [
+              {
+                "efo_trait": "type 2 diabetes mellitus"
+              }
+            ]
+          },
+          {
+            "reported_trait": [
+              "Type 2 diabetes"
+            ],
+            "pvalue_mantissa": 3,
+            "pvalue_exponent": -695,
+            "snp_effect_allele": [
+              "rs7903146-C"
+            ],
+            "accession_id": "GCST010555",
+            "pubmed_id": "32541925",
+            "first_author": "Vujkovic M",
+            "efo_traits": [
+              {
+                "efo_trait": "type 2 diabetes mellitus"
+              }
+            ]
+          }
+        ]
+      },
+      "page": {
+        "size": 200,
+        "totalElements": 353,
+        "totalPages": 2,
+        "number": 0
+      }
+    },
+    "nearby": [
+      {
+        "rs_id": "rs4267006",
+        "mapped_genes": [
+          "TCF7L2"
+        ],
+        "locations": [
+          {
+            "chromosome_position": 112999020
+          }
+        ]
+      },
+      {
+        "rs_id": "rs78025551",
+        "mapped_genes": [
+          "TCF7L2"
+        ],
+        "locations": [
+          {
+            "chromosome_position": 112998197
+          }
+        ]
+      },
+      {
+        "rs_id": "rs7903146",
+        "mapped_genes": [
+          "TCF7L2"
+        ],
+        "locations": [
+          {
+            "chromosome_position": 112998590
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": "19:44908684:T:C",
+    "rsid": "rs429358",
+    "associations": {
+      "_embedded": {
+        "associations": [
+          {
+            "reported_trait": [
+              "Alzheimer's disease or parental history of Alzheimer's disease"
+            ],
+            "pvalue_mantissa": 1,
+            "pvalue_exponent": -5698,
+            "snp_effect_allele": [
+              "rs429358-T"
+            ],
+            "accession_id": "GCST91006198",
+            "pubmed_id": "42951976",
+            "first_author": "Uffelmann E",
+            "efo_traits": [
+              {
+                "efo_trait": "Alzheimer disease"
+              },
+              {
+                "efo_trait": "family history of Alzheimer\u2019s disease"
+              }
+            ]
+          },
+          {
+            "reported_trait": [
+              "Alzheimer's disease or parental history of Alzheimer's disease"
+            ],
+            "pvalue_mantissa": 3,
+            "pvalue_exponent": -5557,
+            "snp_effect_allele": [
+              "rs429358-T"
+            ],
+            "accession_id": "GCST91007322",
+            "pubmed_id": "42951976",
+            "first_author": "Uffelmann E",
+            "efo_traits": [
+              {
+                "efo_trait": "Alzheimer disease"
+              },
+              {
+                "efo_trait": "family history of Alzheimer\u2019s disease"
+              }
+            ]
+          }
+        ]
+      },
+      "page": {
+        "size": 200,
+        "totalElements": 1468,
+        "totalPages": 8,
+        "number": 0
+      }
+    },
+    "nearby": [
+      {
+        "rs_id": "rs769455",
+        "mapped_genes": [
+          "APOE"
+        ],
+        "locations": [
+          {
+            "chromosome_position": 44908783
+          }
+        ]
+      },
+      {
+        "rs_id": "rs7412",
+        "mapped_genes": [
+          "APOE"
+        ],
+        "locations": [
+          {
+            "chromosome_position": 44908822
+          }
+        ]
+      },
+      {
+        "rs_id": "rs429358",
+        "mapped_genes": [
+          "APOE"
+        ],
+        "locations": [
+          {
+            "chromosome_position": 44908684
+          }
+        ]
+      }
+    ]
+  }
+]

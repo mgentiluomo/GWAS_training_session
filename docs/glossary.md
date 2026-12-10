@@ -835,3 +835,47 @@ A prediction, from 0 to 1, of whether a missense variant damages its protein, wi
 ### ClinVar {#clinvar}
 
 A public archive of human variants seen in patients, with their clinical classification, for example pathogenic, benign or risk factor, and the evidence behind it. Most common GWAS variants have no ClinVar entry.
+
+### Transcription factor {#transcription-factor}
+
+A protein that binds a short DNA sequence and switches nearby genes on or off. A variant inside its binding site can change how strongly it binds.
+
+### Chromatin accessibility {#chromatin-accessibility}
+
+How open the DNA is in a cell type. DNA wrapped tightly around proteins is closed. Open regions are where transcription factors can bind, so they often hold regulatory elements.
+
+### eQTL: expression quantitative trait locus {#eqtl}
+
+A variant whose alleles go with different expression levels of a gene in a tissue. The gene can be near the variant or far from it. An eQTL is an association, like a GWAS hit, and does not by itself show which variant is causal.
+
+### Colocalisation {#colocalisation}
+
+A test of whether two association signals in the same region, for example a GWAS signal and an eQTL, come from the same causal variant. Two signals can share a lead variant and still have different causal variants, because of LD.
+
+### Locus-to-gene score: L2G {#locus-to-gene}
+
+A score from 0 to 1 from the Open Targets Platform. It ranks the genes near a GWAS signal by how likely each one is to be the gene that the signal acts through. A machine learning model builds it from distance, eQTL, chromatin and coding evidence. It is a prediction, not a proof.
+
+### Mendelian randomisation {#mendelian-randomisation}
+
+A method that uses genetic variants as natural experiments to ask whether an exposure, for example body mass, causes an outcome, for example a disease. It works because alleles are given out at random at conception. It relies on strong assumptions that must be checked.
+
+### Polygenic score {#polygenic-score}
+
+A sum, for one person, of the effect alleles they carry at many variants, each weighted by its effect size from a GWAS. It estimates genetic liability to a trait. It needs effect sizes from a large GWAS that is independent of the people being scored.
+
+### Heritability {#heritability}
+
+The part of the variation of a trait between people in a population that is due to genetic differences. SNP heritability counts only the part captured by common variants on an array.
+
+### LD score regression {#ld-score-regression}
+
+A method that uses GWAS summary statistics and LD with nearby variants to estimate SNP heritability, and to tell true polygenic signal from inflation due to population structure. It needs very large samples.
+
+### Gene-based test {#gene-based-test}
+
+A test that combines the association results of all variants in or near a gene into one p-value for the gene. MAGMA is a widely used program for gene-based and gene-set tests.
+
+### Confidence interval {#confidence-interval}
+
+A range of values around an estimate that shows how precise it is. A 95% confidence interval is built so that, in many repeated studies, 95% of such intervals would contain the true value. For an odds ratio, an interval that does not include 1 matches a p-value below 0.05.

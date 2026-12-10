@@ -1,0 +1,95 @@
+[
+ {
+  "input": "rs429358",
+  "region": "19:44408684-45408684",
+  "window": 500000,
+  "genes": [
+   {
+    "id": "ENSG00000130203",
+    "external_name": "APOE",
+    "start": 44903787,
+    "end": 44909396,
+    "strand": 1,
+    "biotype": "protein_coding",
+    "seq_region_name": "19"
+   },
+   {
+    "id": "ENSG00000130208",
+    "external_name": "APOC1",
+    "start": 44913133,
+    "end": 44920054,
+    "strand": 1,
+    "biotype": "protein_coding",
+    "seq_region_name": "19"
+   },
+   {
+    "id": "ENSG00000130204",
+    "external_name": "TOMM40",
+    "start": 44890569,
+    "end": 44903695,
+    "strand": 1,
+    "biotype": "protein_coding",
+    "seq_region_name": "19"
+   }
+  ]
+ },
+ {
+  "input": "rs7903146",
+  "region": "10:112498590-113498590",
+  "window": 500000,
+  "genes": [
+   {
+    "id": "ENSG00000148737",
+    "external_name": "TCF7L2",
+    "start": 112950015,
+    "end": 113167678,
+    "strand": 1,
+    "biotype": "protein_coding",
+    "seq_region_name": "10"
+   },
+   {
+    "id": "ENSG00000151532",
+    "external_name": "VTI1A",
+    "start": 112446998,
+    "end": 112818897,
+    "strand": 1,
+    "biotype": "protein_coding",
+    "seq_region_name": "10"
+   }
+  ]
+ },
+ {
+  "input": "19:44908684:T:C",
+  "region": "19:44408684-45408684",
+  "window": 500000,
+  "genes": [
+   {
+    "id": "ENSG00000130203",
+    "external_name": "APOE",
+    "start": 44903787,
+    "end": 44909396,
+    "strand": 1,
+    "biotype": "protein_coding",
+    "seq_region_name": "19"
+   },
+   {
+    "id": "ENSG00000130208",
+    "external_name": "APOC1",
+    "start": 44913133,
+    "end": 44920054,
+    "strand": 1,
+    "biotype": "protein_coding",
+    "seq_region_name": "19"
+   },
+   {
+    "id": "ENSG00000130204",
+    "external_name": "TOMM40",
+    "start": 44890569,
+    "end": 44903695,
+    "strand": 1,
+    "biotype": "protein_coding",
+    "seq_region_name": "19"
+   }
+  ]
+ }
+]

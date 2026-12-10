@@ -190,3 +190,116 @@ The author accepted every proposal.
 | 7. "In preparation" | Keep the wording. | None. |
 
 Checks after these changes, each run on its own: lesson knitted again against the course data (exit 0, `sP-4_vep.tsv` unchanged), notebook export and `--check-notebooks`, step export, `test_course_exports.py`, `test_student_notebooks.py`, `check_text.py` (0 errors, 0 warnings), `check_course.R` and `test_postgwas.R`. All passed.
+
+## Session 2: steps P.5 to P.9 (10 December 2026)
+
+Branch `module-p/steps-5-9`, from `course/2026-guided-training` after the merge of PRs #1, #2 and #3.
+
+### Fix in P.1
+
+What changed: two sentences in the "Why" block of P.1. They say why the locus window (500 kb on each side) is wider than the 250 kb of clumping in step 7.5. Clumping groups correlated association results. A locus must also hold every variant that fine-mapping and annotation will look at.
+
+What ran (Windows 11, R 4.5.2, Python 3.12), each check on its own: notebook export, step export, `--check-notebooks`, `test_course_exports.py`, `test_student_notebooks.py`, `test_project_package.py`, `check_text.py` (0 errors, 0 warnings), `check_course.R` and `test_postgwas.R`. All passed. No code changed, so the lesson was not knitted again for this fix.
+
+### Steps P.5 and P.6
+
+What changed:
+
+- Lesson: steps P.5 (regulatory annotation) and P.6 (known associations and target genes), with the fixed blocks and a `step_meta` each. Both say at the start that they need the internet and how to continue from a saved copy. Both read only `sP-4_vep.tsv`, so the annotation route works without course data, password or `R/guided.R`. Both show the public example of P.4 (rs429358, rs7903146) beside the course variants.
+- `R/postgwas.R`: a shared request layer for public services. It throttles requests, retries on HTTP 429 and 5xx, and gives a clear message when a service is down. New helpers in the style of `annotate_vep()`: `annotate_regulomedb()`, `annotate_gtex()`, `annotate_gwas_catalog()`, `annotate_open_targets()`, with readers for their saved answers, `regulatory_summary()`, `known_summary()` and `read_postgwas_table()`. Each helper saves the raw JSON, a flat TSV and a release file with the date.
+- Numbers written as text (p-values, the strongest eQTL) always use a full stop, also when R uses a decimal comma. Codex found this bug; the test suite now runs with `OutDec = ","`.
+- Glossary: transcription factor, chromatin accessibility, eQTL, colocalisation, locus-to-gene score, and for P.8 Mendelian randomisation, polygenic score, heritability, LD score regression and gene-based test.
+
+Services, as documented and tested on 10 December 2026:
+
+| Service | Address | Release recorded |
+| --- | --- | --- |
+| RegulomeDB | `api.regulomedb.org/summary/` (the address of the "Download TSV" button of regulomedb.org) | version 3.0 beta |
+| GTEx | `gtexportal.org/api/v2/association/singleTissueEqtl` | GTEx Analysis v10, GENCODE v39 (pinned) |
+| GWAS Catalog | REST API v2, `/associations` and `/single-nucleotide-polymorphisms` | data release 2026-12-08 |
+| Open Targets Platform | GraphQL, `variant { credibleSetsView }` | 26.12 |
+
+What ran (Windows 11, R 4.5.2, httr2 1.3.0, Python 3.12):
+
+- The lesson knitted against the course data (exit 0, 53 seconds, no warning). RegulomeDB ranked 4 of 4 course variants 1f. GTEx gave 104 eQTLs. The GWAS Catalog gave 52 associations at 2 of 4 variants. Open Targets gave credible sets for 3 of 4 variants (HNF1A at L3, ZNF367 at L2). Every expected result comes from this run.
+- The public example ran through the same helpers (rank 1f; APOE and TCF7L2 eQTLs; 1,468 and 353 catalog associations; 1,833 and 879 credible sets, pointing to APOE and TCF7L2).
+- Checks, each on its own, all exit 0: notebook export, step export, `--check-notebooks`, `test_course_exports.py` (22 tests), `test_student_notebooks.py`, `test_project_package.py` (17 tests), `check_text.py` (0 errors), `check_course.R`, `test_postgwas.R`.
+
+Codex task: offline tests for the new helpers, with five small fixtures of public variants in `scripts/tests/fixtures/` (each below 7,000 bytes). I reviewed the diff and switched the suite to a decimal comma.
+
+Offline copy: `C:\WEB_site\data_sources\module_p_staging_20261210b\module_p\` holds the P.4, P.5 and P.6 answers for the course variants (16 files), with `SHA256SUMS.txt`. The P.4 table is identical to the first staging copy; only its raw JSON differs. It is not in any release.
+
+Open questions (the lesson uses the choice in brackets):
+
+1. GTEx v10 or v11 (v10: the release described in the GTEx papers; v11 also answers).
+2. RegulomeDB has no documented API. The helper uses the download address of the site (version 3.0 beta). It may change without notice; the saved copy is the fallback.
+3. GWAS Catalog nearby window (100 kb on each side).
+4. Should the next data release include the P.5 and P.6 answers? (The lessons say "if your course data include them".)
+
+### Steps P.7, P.8 and P.9, and the module frame
+
+What changed:
+
+- P.7 (integrated web platforms). A short R chunk writes `sP-7_variants_for_upload.vcf` from the P.4 table, with the new helper `write_upload_vcf()`. The student uploads it by hand to SNPnexus and compares the answer with P.4 to P.6. Nothing is sent from R, and nothing is scraped. OpenCRAVAT is the alternative. Its web version did not answer on 10 December 2026, so the lesson says so and points to the local installation. The "Why" block holds the table of classical resources (HaploReg v4.2, dbSNP, UCSC Genome Browser, LDlink, eQTL Catalogue, SpliceAI, ANNOVAR, ENCODE SCREEN, SNPnexus, OpenCRAVAT). Each row has what it does, genome build, access and a PubMed reference, and links only to the official site. One Gemini prompt marks a figure placeholder.
+- P.8 (what comes next, reading only, about 4 minutes, as the exporter counts). Colocalisation, Mendelian randomisation, polygenic scores, LD score regression for heritability, and MAGMA. Each has its question, its input, why the course cohort cannot be used, and two or three PubMed references.
+- P.9 (reporting the loci). An R chunk joins the files of P.1, P.3, P.4, P.5, P.6 and the summary statistics of step 6.8 with the new helper `locus_report()`, and writes `sP-9_locus_table.tsv`. The columns are: locus, lead, rsID, effect allele, odds ratio with 95% CI (exp(beta ± 1.96 SE)), p-value, credible-set size, gene and consequence, regulatory evidence, and known associations. A table lists the STREGA items that apply, with the step that covers each one. The item numbers and wording come from Table 1 of Little et al. 2009, read from the published table.
+- Module frame: the overview now covers what you learn, both routes and the time (about 3 hours for the full route, 1 hour 30 minutes for the annotation route). It says that steps P.4 to P.7 need the internet. The recap covers P.5 to P.9, and "in preparation" is gone. `module_meta` is unchanged: P.9 reads only files that P.1 to P.6 write and the step 6.8 file, which is already a prerequisite.
+- Glossary: confidence interval.
+- Tests: `test_postgwas.R` now also checks `write_upload_vcf()` (one line per distinct SNV, sorted) and `locus_report()` (the interval keeps trailing zeros, "not annotated" for a missing lead).
+
+What ran (Windows 11, R 4.5.2, Python 3.12):
+
+- The whole lesson knitted against the course data (exit 0, 1 minute, no warning). P.7 wrote 4 variants. P.9 wrote 3 loci: L1 1.75 (1.50 to 2.03), L2 2.14 (1.79 to 2.57), L3 0.624 (0.542 to 0.719). The P.5 and P.6 tables of this run are byte-identical to the staging copy.
+- Checks, each on its own, all exit 0: notebook export, step export, `--check-notebooks`, `test_course_exports.py`, `test_student_notebooks.py`, `test_project_package.py`, `check_text.py` (0 errors, 0 warnings), `check_course.R`, `test_postgwas.R`.
+- PubMed: every PMID of module P was checked against PubMed in this session (44 distinct PMIDs). New in P.8: Skrivankova 2021 (34698778), Wand 2021 (33692554), Bulik-Sullivan 2015 genetic correlation (26414676), Watanabe 2017 FUMA (29184056).
+
+Agents: one subagent read STREGA Table 1 for the exact item numbers. A second one read the official SNPnexus and OpenCRAVAT pages for their input formats. Codex was not used for these steps.
+
+Files waiting for the author:
+
+- The upload to SNPnexus was not run by me. The expected result of P.7 says what to compare, not exact SNPnexus values. Please run it once and check the steps of the browser list.
+- Two figure placeholders with Gemini prompts (P.1 and P.7).
+- The staging folder `C:\WEB_site\data_sources\module_p_staging_20261210b\` (not in any release).
+
+Open questions (the lesson uses the choice in brackets):
+
+5. Nearest gene for an intergenic lead. VEP over REST gives no nearest gene, so P.9 writes "no gene" at L2 and points to the regional plot of step 7.6 and to the eQTL genes. (Kept simple; a call to the Ensembl overlap endpoint could add it.)
+6. OpenCRAVAT web version did not answer. (SNPnexus is the main platform; OpenCRAVAT is an option.)
+7. Licences of SpliceAI and ANNOVAR. (The table says "see the licence" instead of stating it.)
+
+### Decisions on the open questions of P.5 to P.9 (10 December 2026)
+
+| Question | Decision | Change |
+| --- | --- | --- |
+| 1. GTEx release | v10 | None. |
+| 2. RegulomeDB address | Keep the "Download TSV" address. | P.5 now says that RegulomeDB does not document it as an API, that it may change without notice, and that the saved copy is then the fallback. |
+| 3. GWAS Catalog window | 100 kb | None. |
+| 4. Offline copy of P.5 and P.6 | Into the next data release, not now. | None in the lesson ("if your course data include them" stays). The files wait in the staging folder. |
+| 5. Nearest gene | Ensembl `overlap/region`, protein-coding genes, 500 kb on each side of the lead. | New helper `annotate_nearest_gene()`, its reader and a new column of the locus table. Offline test with a trimmed saved answer. |
+| 6. Platforms | SNPnexus main, OpenCRAVAT alternative. | None. |
+| 7. Licences | State the real licences, code and precomputed data separately. | P.7 table, checked on the official pages (below). |
+
+Nearest gene (P.9):
+
+- The Ensembl documentation of `GET overlap/region` allows regions of at most 5 Mb and a `biotype` filter. The helper asks for `feature=gene` and `biotype=protein_coding` in a 1 Mb window, one request per distinct position. It uses the throttling and retries of the other Ensembl calls. The distance is 0 inside a gene, otherwise the distance to the nearest end of the gene.
+- It saves `sP-9_nearest_genes.json`, `.tsv` and `_release.txt` (Ensembl release 116, the window and the date).
+- Course result: L1 none within 500,000 bp (a gene desert; the lead lies in a non-coding RNA gene), L2 ZNF367 at 8,503 bp, L3 HNF1A at 12,622 bp. The public example gives APOE and TCF7L2, both with the variant inside the gene.
+- Test fixture `scripts/tests/fixtures/ensembl_overlap_public_example.json` (1,859 bytes): the real answer for rs429358 and rs7903146, trimmed to the three nearest genes. The test also moves rs7903146 upstream of TCF7L2 to check a non-zero distance (50,015 bp), and checks "none within 500,000 bp".
+- Whole numbers with a thousands comma now use a helper that works with a decimal comma. The old `format(big.mark = ",")` call warned when R used a decimal comma. The text it writes is unchanged.
+
+Licences (P.7), from the official pages on 10 December 2026:
+
+- ANNOVAR, from its [download form](https://www.openbioinformatics.org/annovar/annovar_download_form.php): free for personal, academic and non-profit use; commercial users buy a licence from QIAGEN. The annotation databases keep their own terms; dbNSFP, for example, has academic and commercial versions.
+- SpliceAI, from its [repository](https://github.com/Illumina/SpliceAI) and [LICENSE](https://github.com/Illumina/SpliceAI/blob/master/LICENSE): code under the PolyForm Strict License 1.0.0 (non-commercial use only). The trained models are under CC BY-NC 4.0. The precomputed scores are free for academic and not-for-profit use, and other use needs a licence from Illumina. The repository has been archived (read-only) since April 2026.
+
+What ran (Windows 11, R 4.5.2, Python 3.12):
+
+- The whole lesson knitted against the course data (exit 0, no warning). The P.4 to P.6 tables of this run are byte-identical to the staging copy. Two sentences of P.9 were shortened after the run; no code changed.
+- Checks, each on its own, all exit 0: notebook export, step export, `--check-notebooks`, `test_course_exports.py`, `test_student_notebooks.py`, `test_project_package.py`, `check_text.py` (0 errors, 0 warnings), `check_course.R`, `test_postgwas.R`.
+- Agents: one subagent read the official ANNOVAR and SpliceAI pages. Codex was not used.
+
+Staging: `sP-9_nearest_genes.json`, `.tsv` and `_release.txt` were added to `C:\WEB_site\data_sources\module_p_staging_20261210b\module_p\` (now 19 files), and `SHA256SUMS.txt` was rebuilt and verified.
+
+Open question:
+
+8. Should the next data release also include `sP-9_nearest_genes.tsv`? (P.9 offers it as a saved copy, with the same wording as P.5 and P.6.)
