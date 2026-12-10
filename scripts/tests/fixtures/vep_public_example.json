@@ -1,0 +1,282 @@
+[
+ {
+  "input": "rs429358",
+  "seq_region_name": "19",
+  "allele_string": "T/C",
+  "end": 44908684,
+  "start": 44908684,
+  "colocated_variants": [
+   {
+    "allele_string": "HGMD_MUTATION",
+    "start": 44908684,
+    "id": "CM900020",
+    "seq_region_name": "19"
+   },
+   {
+    "allele_string": "COSMIC_MUTATION",
+    "start": 44908684,
+    "id": "COSV52985231",
+    "seq_region_name": "19"
+   },
+   {
+    "allele_string": "T/C",
+    "frequencies": {
+     "C": {
+      "eur": 0.1551,
+      "af": 0.1506,
+      "gnomadg": 0.1574,
+      "gnomade": 0.1476
+     }
+    },
+    "start": 44908684,
+    "clin_sig_allele": "C:pathogenic;C:drug_response;C:not_provided;C:risk_factor;C:uncertain_significance;C:conflicting_classifications_of_pathogenicity;C:likely_pathogenic;C:benign;C:pathogenic/established_risk_allele;C:association",
+    "clin_sig": [
+     "uncertain_significance",
+     "not_provided",
+     "benign",
+     "likely_pathogenic",
+     "pathogenic",
+     "drug_response",
+     "other",
+     "risk_factor",
+     "association",
+     "protective",
+     "established_risk_allele"
+    ],
+    "id": "rs429358",
+    "seq_region_name": "19"
+   }
+  ],
+  "assembly_name": "GRCh38",
+  "most_severe_consequence": "missense_variant",
+  "transcript_consequences": [
+   {
+    "cadd_phred": 16.6,
+    "alphamissense": {
+     "am_pathogenicity": 0.0365,
+     "am_class": "likely_benign"
+    },
+    "transcript_id": "ENST00000252486",
+    "variant_allele": "C",
+    "consequence_terms": [
+     "missense_variant"
+    ],
+    "impact": "MODERATE",
+    "gene_id": "ENSG00000130203",
+    "amino_acids": "C/R",
+    "canonical": 1,
+    "gene_symbol": "APOE"
+   }
+  ],
+  "id": "rs429358",
+  "variant_class": "SNV"
+ },
+ {
+  "variant_class": "SNV",
+  "id": "rs7903146",
+  "assembly_name": "GRCh38",
+  "most_severe_consequence": "intron_variant",
+  "transcript_consequences": [
+   {
+    "consequence_terms": [
+     "intron_variant"
+    ],
+    "cadd_phred": 4.102,
+    "impact": "MODIFIER",
+    "gene_symbol": "TCF7L2",
+    "variant_allele": "T",
+    "gene_id": "ENSG00000148737",
+    "transcript_id": "ENST00000355995",
+    "canonical": 1
+   },
+   {
+    "gene_symbol": "TCF7L2",
+    "variant_allele": "G",
+    "gene_id": "ENSG00000148737",
+    "canonical": 1,
+    "transcript_id": "ENST00000355995",
+    "cadd_phred": 2.984,
+    "consequence_terms": [
+     "intron_variant"
+    ],
+    "impact": "MODIFIER"
+   }
+  ],
+  "start": 112998590,
+  "colocated_variants": [
+   {
+    "seq_region_name": "10",
+    "start": 112998590,
+    "id": "CS065626",
+    "allele_string": "HGMD_MUTATION"
+   },
+   {
+    "clin_sig_allele": "G:likely_risk_allele;T:risk_factor",
+    "start": 112998590,
+    "clin_sig": [
+     "risk_factor",
+     "likely_risk_allele"
+    ],
+    "id": "rs7903146",
+    "allele_string": "C/G/T",
+    "frequencies": {
+     "T": {
+      "gnomadg": 0.274,
+      "af": 0.2278,
+      "eur": 0.3171
+     }
+    },
+    "seq_region_name": "10"
+   }
+  ],
+  "allele_string": "C/G/T",
+  "input": "rs7903146",
+  "seq_region_name": "10",
+  "end": 112998590
+ },
+ {
+  "variant_class": "SNV",
+  "id": "rs10811661",
+  "transcript_consequences": [
+   {
+    "consequence_terms": [
+     "intron_variant",
+     "non_coding_transcript_variant"
+    ],
+    "cadd_phred": 8.873,
+    "impact": "MODIFIER",
+    "variant_allele": "A",
+    "gene_symbol": "CDKN2B-AS1",
+    "gene_id": "ENSG00000240498",
+    "transcript_id": "ENST00000755351"
+   },
+   {
+    "consequence_terms": [
+     "intron_variant",
+     "non_coding_transcript_variant"
+    ],
+    "cadd_phred": 9.177,
+    "impact": "MODIFIER",
+    "gene_symbol": "CDKN2B-AS1",
+    "variant_allele": "C",
+    "transcript_id": "ENST00000755351",
+    "gene_id": "ENSG00000240498"
+   }
+  ],
+  "most_severe_consequence": "intron_variant",
+  "assembly_name": "GRCh38",
+  "colocated_variants": [
+   {
+    "seq_region_name": "9",
+    "id": "rs10811661",
+    "start": 22134095,
+    "frequencies": {
+     "C": {
+      "eur": 0.168,
+      "gnomadg": 0.1459,
+      "af": 0.1763
+     }
+    },
+    "allele_string": "T/A/C"
+   }
+  ],
+  "start": 22134095,
+  "end": 22134095,
+  "input": "rs10811661",
+  "seq_region_name": "9",
+  "allele_string": "T/A/C"
+ },
+ {
+  "start": 44908684,
+  "seq_region_name": "19",
+  "id": ".",
+  "variant_class": "SNV",
+  "most_severe_consequence": "missense_variant",
+  "end": 44908684,
+  "transcript_consequences": [
+   {
+    "transcript_id": "ENST00000252486",
+    "gene_id": "ENSG00000130203",
+    "canonical": 1,
+    "variant_allele": "C",
+    "impact": "MODERATE",
+    "amino_acids": "C/R",
+    "gene_symbol": "APOE",
+    "cadd_phred": 16.6,
+    "alphamissense": {
+     "am_class": "likely_benign",
+     "am_pathogenicity": 0.0365
+    },
+    "consequence_terms": [
+     "missense_variant"
+    ]
+   }
+  ],
+  "assembly_name": "GRCh38",
+  "colocated_variants": [
+   {
+    "start": 44908684,
+    "allele_string": "HGMD_MUTATION",
+    "seq_region_name": "19",
+    "id": "CM900020"
+   },
+   {
+    "start": 44908684,
+    "allele_string": "COSMIC_MUTATION",
+    "id": "COSV52985231",
+    "seq_region_name": "19"
+   },
+   {
+    "start": 44908684,
+    "clin_sig_allele": "C:pathogenic;C:drug_response;C:not_provided;C:risk_factor;C:uncertain_significance;C:conflicting_classifications_of_pathogenicity;C:likely_pathogenic;C:benign;C:pathogenic/established_risk_allele;C:association",
+    "frequencies": {
+     "C": {
+      "af": 0.1506,
+      "eur": 0.1551,
+      "gnomade": 0.1476,
+      "gnomadg": 0.1574
+     }
+    },
+    "id": "rs429358",
+    "seq_region_name": "19",
+    "allele_string": "T/C",
+    "clin_sig": [
+     "uncertain_significance",
+     "not_provided",
+     "benign",
+     "likely_pathogenic",
+     "pathogenic",
+     "drug_response",
+     "other",
+     "risk_factor",
+     "association",
+     "protective",
+     "established_risk_allele"
+    ]
+   }
+  ],
+  "allele_string": "T/C",
+  "input": "19 44908684 . T C"
+ },
+ {
+  "intergenic_consequences": [
+   {
+    "consequence_terms": [
+     "intergenic_variant"
+    ],
+    "variant_allele": "G",
+    "impact": "MODIFIER",
+    "cadd_phred": 3.201
+   }
+  ],
+  "end": 58000000,
+  "most_severe_consequence": "intergenic_variant",
+  "variant_class": "SNV",
+  "id": ".",
+  "start": 58000000,
+  "seq_region_name": "13",
+  "allele_string": "A/G",
+  "input": "13 58000000 . A G",
+  "assembly_name": "GRCh38"
+ }
+]

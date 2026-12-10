@@ -64,7 +64,7 @@ variant_file <- "results/guided/sP-3_variants_to_annotate.txt"
 # 3. Send the list to Ensembl VEP and save the answer. This needs the internet.
 vep <- annotate_vep(variant_file, out_prefix = "results/guided/sP-4_vep")
 # 4. Show the most useful columns, one row per variant.
-print(vep[, c("input", "gene", "most_severe_consequence", "impact", "cadd_phred", "alphamissense_class", "af_gnomad_genomes", "clinvar")])
+print(vep[, c("input", "allele", "gene", "consequence", "impact", "cadd_phred", "alphamissense_class", "af_gnomad_genomes", "clinvar")])
 ```
 
 No internet connection? Read the supplied copy instead of step 3: `vep <- read_vep_table("data/course/module_p/sP-4_vep.tsv")`.
@@ -72,10 +72,12 @@ No internet connection? Read the supplied copy instead of step 3: `vep <- read_v
 Terminal equivalent for one rsID, with the same options (works in the Terminal of macOS and Linux, and in the Windows Terminal with `curl.exe`):
 
 ```sh
-curl -s "https://rest.ensembl.org/vep/human/id/rs429358?canonical=1&pick=1&variant_class=1&CADD=1&AlphaMissense=1" -H "Accept: application/json"
+curl -s "https://rest.ensembl.org/vep/human/id/rs429358?canonical=1&pick_allele=1&variant_class=1&CADD=1&AlphaMissense=1" -H "Accept: application/json"
 ```
 
-`curl` sends a request to a web address and prints the answer. `-s` hides the progress bar. The address names the service (`vep`), the species (`human`), the input type (`id`) and the variant. After the `?` come the options, joined with `&`. `canonical=1` marks the canonical transcript of each gene. `pick=1` keeps one consequence per variant, chosen by VEP's fixed rules, so that the table has one row per variant. `variant_class=1` adds the type of variant, for example SNV for a single-letter change. `CADD=1` adds the CADD score. `AlphaMissense=1` adds the AlphaMissense prediction. `-H "Accept: application/json"` asks for the answer in JSON, a text format that R can read. The R helper sends up to 200 variants in one request and waits between requests, as Ensembl asks.
+`curl` sends a request to a web address and prints the answer. `-s` hides the progress bar. The address names the service (`vep`), the species (`human`), the input type (`id`) and the variant. After the `?` come the options, joined with `&`. `canonical=1` marks the canonical transcript of each gene. `pick_allele=1` keeps one consequence for each alternative allele, chosen by VEP's fixed rules (the canonical transcript comes first). Most variants have one alternative allele. Some rsIDs have two or more: the R helper then keeps the most common one in gnomAD, so that the table has one row per variant, and names the others in the column `other_alleles`. `variant_class=1` adds the type of variant, for example SNV for a single-letter change. `CADD=1` adds the CADD score. `AlphaMissense=1` adds the AlphaMissense prediction. `-H "Accept: application/json"` asks for the answer in JSON, a text format that R can read. The allele frequencies and the ClinVar classes need no option: Ensembl adds them to every answer, under the known variants at the same position (`colocated_variants`). The R helper sends up to 200 variants in one request, the Ensembl limit, and waits between requests, as Ensembl asks.
+
+The R helper also does one thing that this `curl` command does not. Before it sends a variant written as a position, it reads the GRCh38 base at that position from Ensembl and compares it with the reference allele of your list. VEP does not make this check: a position on the wrong build is annotated without any warning. When the bases differ, the helper skips the variant and tells you why.
 
 <details><summary>Show the expected result</summary>
 
@@ -89,7 +91,7 @@ The helper prints "Annotated N variant(s) with Ensembl release R." It writes thr
 
 <details><summary>If something goes wrong</summary>
 
-"Module P needs the package(s) httr2": install it as the message says and run the chunk again. "These lines are neither an rsID nor ...": fix the listed lines in your variant file. Use colons, not spaces or tabs, between chromosome, position and alleles. An error that mentions "HTTP 429" or "HTTP 503": Ensembl is busy. Wait one minute and run the chunk again. Any other connection error: check your internet connection, or read the supplied copy as shown under the command. "Ensembl returned no annotation for": the rsID is unknown or retired in dbSNP, or the reference allele does not match GRCh38. Check the position and the build.
+"Module P needs the package(s) httr2": install it as the message says and run the chunk again. "These lines are neither an rsID nor ...": fix the listed lines in your variant file. Use colons, not spaces or tabs, between chromosome, position and alleles. An error that mentions "HTTP 429" or "HTTP 503": Ensembl is busy. Wait one minute and run the chunk again. Any other connection error: check your internet connection, or read the supplied copy as shown under the command. "The reference allele of N variant(s) does not match the GRCh38 genome": these positions are probably on GRCh37. Convert them to GRCh38 (step 2.6) and run the chunk again. If the build is right, check that the reference allele comes before the alternative allele. "Ensembl returned no annotation for": the rsID is unknown, or it was merged into another rsID. Search for it in dbSNP to find its current rsID.
 
 </details>
 
