@@ -79,6 +79,7 @@ Modules 0 to 7 form the main path; A and B are additional.
 | 7 | QQ plot (7.1), lambda (7.2), Manhattan plot (7.3), thresholds (7.4), clumping (7.5), regional plot (7.6), analysis without PCs and without QC (7.7), reporting (7.8) |
 | A | Imputation: haplotypes and phasing theory, reference panels, Minimac4, file preparation, Michigan Imputation Server, Helmholtz Munich Imputation Server (HMIS), genetic data and GDPR (Rayner et al. 2024, doi:10.1038/s41588-024-02012-1), post-imputation QC, association on dosages |
 | B | Mixed models and REGENIE |
+| P | Post-GWAS analysis (plan approved 10 December 2026, see `docs/post_gwas_plan.md`): loci, conditional analysis, fine-mapping, annotation with public resources, what comes next, reporting |
 
 - **Step numbers** take the form module.step (for example 3.2). They appear in the heading, the page anchor (`#step-3-2`), output file names (prefix `s3-2_`) and expected results.
 - **Every step uses the same blocks, in this order**: What we do; Why; You need (inputs and the step that made them); Command (R, then the terminal equivalent); Show the expected result (collapsed); If something goes wrong (collapsed); What this check can reveal (QC steps only); Quick check (answer collapsed); Files created.
