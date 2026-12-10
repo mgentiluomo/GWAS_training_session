@@ -1,0 +1,167 @@
+[
+  {
+    "input": "rs429358",
+    "open_targets_id": "19_44908684_T_C",
+    "data": {
+      "variant": {
+        "credibleSetsView": {
+          "count": 1833,
+          "rows": [
+            {
+              "credibleSetId": "00e42e60e5c915dd1f1b7ff3218aeff0",
+              "studyId": "GCST90450094",
+              "traitFromSource": "Phospholipids in very small VLDL",
+              "posteriorProbability": 1,
+              "locusSize": 1,
+              "leadVariantId": "19_44908684_T_C",
+              "pValueMantissa": 9.99400043487549,
+              "pValueExponent": -10,
+              "fineMappingMethod": "SuSiE_inf",
+              "confidence": 3,
+              "topL2GApprovedSymbol": "APOE",
+              "topL2GScore": 0.773711919784546
+            },
+            {
+              "credibleSetId": "023d188c7d6b9503a276bfdad467a6e1",
+              "studyId": "GCST90024776",
+              "traitFromSource": "Lysophosphatidylcholine (19:0) [sn1] levels (b)",
+              "posteriorProbability": 1,
+              "locusSize": 1,
+              "leadVariantId": "19_44908684_T_C",
+              "pValueMantissa": 9,
+              "pValueExponent": -9,
+              "fineMappingMethod": "SuSiE_inf",
+              "confidence": 3,
+              "topL2GApprovedSymbol": "APOE",
+              "topL2GScore": 0.773711919784546
+            },
+            {
+              "credibleSetId": "03416acad68acdbfe94b81a04d57f5e3",
+              "studyId": "GCST90446020",
+              "traitFromSource": "Free Cholesterol to Cholesteryl Esters in Small HDL ratio",
+              "posteriorProbability": 1,
+              "locusSize": 1,
+              "leadVariantId": "19_44908684_T_C",
+              "pValueMantissa": 1.90900003910065,
+              "pValueExponent": -26,
+              "fineMappingMethod": "SuSiE_inf",
+              "confidence": 3,
+              "topL2GApprovedSymbol": "APOE",
+              "topL2GScore": 0.773711919784546
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": "rs7903146",
+    "open_targets_id": "10_112998590_C_T",
+    "data": {
+      "variant": {
+        "credibleSetsView": {
+          "count": 879,
+          "rows": [
+            {
+              "credibleSetId": "37cd6455d6c92e7cfc9ad85195ad4469",
+              "studyId": "GCST90475669",
+              "traitFromSource": "Type 2 diabetes with renal manifestations (PheCode 250.22)",
+              "posteriorProbability": 1,
+              "locusSize": 1,
+              "leadVariantId": "10_112998590_C_T",
+              "pValueMantissa": 3.07299995422363,
+              "pValueExponent": -39,
+              "fineMappingMethod": "SuSiE_inf",
+              "confidence": 3,
+              "topL2GApprovedSymbol": "TCF7L2",
+              "topL2GScore": 0.768096923828125
+            },
+            {
+              "credibleSetId": "4987422efb786428f580137b64334935",
+              "studyId": "GCST90475267",
+              "traitFromSource": "Takes medication for Diabetes/sugar?",
+              "posteriorProbability": 1,
+              "locusSize": 1,
+              "leadVariantId": "10_112998590_C_T",
+              "pValueMantissa": 1.51300001144409,
+              "pValueExponent": -64,
+              "fineMappingMethod": "SuSiE_inf",
+              "confidence": 3,
+              "topL2GApprovedSymbol": "TCF7L2",
+              "topL2GScore": 0.768096923828125
+            },
+            {
+              "credibleSetId": "647b0315057f81da35b7f339c9986bd6",
+              "studyId": "GCST90475093",
+              "traitFromSource": "Hemoglobin A1c (HbA1c, mean, inv-norm transformed)",
+              "posteriorProbability": 1,
+              "locusSize": 1,
+              "leadVariantId": "10_112998590_C_T",
+              "pValueMantissa": 3.81500005722046,
+              "pValueExponent": -114,
+              "fineMappingMethod": "SuSiE_inf",
+              "confidence": 3,
+              "topL2GApprovedSymbol": "TCF7L2",
+              "topL2GScore": 0.768096923828125
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": "19:44908684:T:C",
+    "open_targets_id": "19_44908684_T_C",
+    "data": {
+      "variant": {
+        "credibleSetsView": {
+          "count": 1833,
+          "rows": [
+            {
+              "credibleSetId": "00e42e60e5c915dd1f1b7ff3218aeff0",
+              "studyId": "GCST90450094",
+              "traitFromSource": "Phospholipids in very small VLDL",
+              "posteriorProbability": 1,
+              "locusSize": 1,
+              "leadVariantId": "19_44908684_T_C",
+              "pValueMantissa": 9.99400043487549,
+              "pValueExponent": -10,
+              "fineMappingMethod": "SuSiE_inf",
+              "confidence": 3,
+              "topL2GApprovedSymbol": "APOE",
+              "topL2GScore": 0.773711919784546
+            },
+            {
+              "credibleSetId": "023d188c7d6b9503a276bfdad467a6e1",
+              "studyId": "GCST90024776",
+              "traitFromSource": "Lysophosphatidylcholine (19:0) [sn1] levels (b)",
+              "posteriorProbability": 1,
+              "locusSize": 1,
+              "leadVariantId": "19_44908684_T_C",
+              "pValueMantissa": 9,
+              "pValueExponent": -9,
+              "fineMappingMethod": "SuSiE_inf",
+              "confidence": 3,
+              "topL2GApprovedSymbol": "APOE",
+              "topL2GScore": 0.773711919784546
+            },
+            {
+              "credibleSetId": "03416acad68acdbfe94b81a04d57f5e3",
+              "studyId": "GCST90446020",
+              "traitFromSource": "Free Cholesterol to Cholesteryl Esters in Small HDL ratio",
+              "posteriorProbability": 1,
+              "locusSize": 1,
+              "leadVariantId": "19_44908684_T_C",
+              "pValueMantissa": 1.90900003910065,
+              "pValueExponent": -26,
+              "fineMappingMethod": "SuSiE_inf",
+              "confidence": 3,
+              "topL2GApprovedSymbol": "APOE",
+              "topL2GScore": 0.773711919784546
+            }
+          ]
+        }
+      }
+    }
+  }
+]

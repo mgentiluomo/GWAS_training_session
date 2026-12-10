@@ -559,6 +559,237 @@ No. AlphaMissense scores only missense variants, so an empty value is expected h
 - `sP-4_vep.json`: the full answer from Ensembl, for reference.
 - `sP-4_vep_release.txt`: the Ensembl release used, the date and the genome build.
 
+## P.5 Regulatory annotation {#step-p-5}
+
+<!-- step_meta: {"success_line": "RegulomeDB ranked 4 of 4 variant(s).", "student_summary": "We ask two public services whether each variant sits in a region that controls genes. RegulomeDB gives a rank and a score of regulatory evidence. GTEx lists the genes whose expression changes with the variant, and in which tissues. We save both answers as tables.", "student_plink_options": []} -->
+
+### What we do
+
+Ask RegulomeDB and GTEx whether each variant may control a gene. We save one table from each service and print one line per variant.
+
+**This step needs the internet.** It reads only the table of step P.4 (`sP-4_vep.tsv`). It works for the course variants and for your own list, for example the public example of step P.4 (rs429358 and rs7903146). Without a connection, read the saved copy as shown under the command.
+
+### Why
+
+Step P.4 showed that all four course variants lie outside coding sequence. Such a variant cannot change a protein. It may still change how much of a gene is made. This step looks for that kind of evidence.
+
+**RegulomeDB** ([Boyle et al. 2012](https://pubmed.ncbi.nlm.nih.gov/22955989/); [Dong et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37173523/)) collects experiments of the ENCODE project at each position of the genome. It asks:
+
+- Do proteins that switch genes on or off, the [transcription factors](../docs/glossary.md#transcription-factor), bind here?
+- Is the DNA open here? Open DNA ([chromatin accessibility](../docs/glossary.md#chromatin-accessibility)) is where the cell reads genes.
+- Does the sequence match the binding pattern (motif) of a transcription factor?
+- Is the variant an eQTL (see below)?
+
+RegulomeDB sums this evidence in a **rank** from 1 to 7. Rank 1 has the most evidence and includes an eQTL. Rank 7 has none. A letter splits each rank further. For example, rank 1f means "eQTL, plus transcription factor binding or open chromatin". RegulomeDB also gives a **probability score** from 0 to 1. A machine learning model computes it from the same evidence. A higher score means that the variant is more likely to be regulatory. The official site is [regulomedb.org](https://regulomedb.org/).
+
+**GTEx**, the Genotype-Tissue Expression project ([GTEx Consortium 2020](https://pubmed.ncbi.nlm.nih.gov/32913098/)), measured gene expression in about 50 tissues of almost 1,000 donors. It reports [eQTLs](../docs/glossary.md#eqtl). An eQTL (expression quantitative trait locus) is a variant whose alleles go with different amounts of a gene's messenger RNA. GTEx gives, for each eQTL:
+
+- the gene and the tissue;
+- the effect size (NES, normalised effect size), for the alternative allele: positive means more expression with each copy of the alternative allele;
+- the p-value. GTEx lists only eQTLs that pass its own significance threshold.
+
+The official site is [gtexportal.org](https://gtexportal.org/), with its [API documentation](https://gtexportal.org/api/v2/docs).
+
+**An eQTL is not proof.** A GWAS signal and an eQTL can share a variant by chance. In a region with strong LD, two different causal variants, one for the disease and one for expression, can give signals at the same variants. A shared variant is a reason to look closer. A method called [colocalisation](../docs/glossary.md#colocalisation) tests whether the two signals come from the same causal variant. Step P.8 explains it.
+
+**Another resource.** [ENCODE SCREEN](https://screen.wenglab.org/) ([ENCODE Project Consortium 2020](https://pubmed.ncbi.nlm.nih.gov/32728249/)) shows whether a variant falls in a candidate regulatory element, such as a promoter-like or an enhancer-like region, and in which cell types. It adds the type of element and the cell types to the rank of RegulomeDB. We use it as a reference only.
+
+**About the course data.** The course genotypes are simulated, but the positions are real. RegulomeDB and GTEx describe real experiments at those positions. They cannot confirm or explain a simulated signal.
+
+### You need
+
+An internet connection and the table `sP-4_vep.tsv` from step P.4.
+
+### Command
+
+```{r sP-5}
+# 1. Load the module P helpers. They need no course data.
+source("R/postgwas.R")
+# 2. Use the table of step P.4. It holds the GRCh38 position and the alleles of every variant.
+vep_file <- postgwas_output_path("sP-4_vep.tsv")
+# 3. Ask RegulomeDB for the rank and the score of each variant. This needs the internet.
+regulome <- annotate_regulomedb(vep_file, out_prefix = postgwas_output_path("sP-5_regulomedb"))
+# 4. Ask GTEx for the significant eQTLs of each variant. This needs the internet.
+gtex <- annotate_gtex(vep_file, out_prefix = postgwas_output_path("sP-5_gtex"))
+# 5. Show one line per variant.
+print(regulatory_summary(regulome, gtex))
+```
+
+No internet connection? Instead of steps 3 and 4, read the saved tables, if your course data include them: `regulome <- read_postgwas_table("data/course/module_p/sP-5_regulomedb.tsv")` and `gtex <- read_postgwas_table("data/course/module_p/sP-5_gtex.tsv")`.
+
+Terminal equivalent for one variant (works in the Terminal of macOS and Linux, and in the Windows Terminal with `curl.exe`):
+
+```sh
+curl -s "https://api.regulomedb.org/summary/?regions=chr12:120987057-120987058&genome=GRCh38&format=json"
+curl -s "https://gtexportal.org/api/v2/association/singleTissueEqtl?variantId=chr12_120987058_A_G_b38&datasetId=gtex_v10"
+```
+
+The first command asks RegulomeDB about one position. RegulomeDB counts positions from 0, so the variant at 120,987,058 is the region from 120,987,057 to 120,987,058. `genome=GRCh38` sets the genome build. `format=json` asks for JSON. This is the address that the "Download TSV" button of the RegulomeDB site uses, with JSON instead of TSV. The second command asks GTEx for the eQTLs of one variant. GTEx writes a variant as chromosome, position, reference allele and alternative allele, with `b38` for GRCh38. `datasetId=gtex_v10` chooses the GTEx release. The R helper sends up to 20 variants to RegulomeDB and up to 50 to GTEx in one request, and waits between requests.
+
+<details><summary>Show the expected result</summary>
+
+RegulomeDB ranked 4 of 4 variant(s). GTEx returned 104 significant eQTL(s) for 4 of 4 variant(s).
+
+| Input | rsID | Rank | Score | eQTLs | eQTL genes | Tissues | Strongest eQTL |
+| --- | --- | --- | ---: | ---: | --- | ---: | --- |
+| `3:163224115:T:C` | rs1994750 | 1f | 0.22271 | 2 | ENSG00000241168, LINC01192 | 1 | ENSG00000241168 in Testis (p 9.6e-11) |
+| `9:96426973:A:G` | rs10820598 | 1f | 0.55436 | 24 | HABP4, ZNF367, CDC14B, MFSD14C, PRXL2C, SLC35D2 | 17 | HABP4 in Testis (p 4.6e-37) |
+| `12:120965921:G:A` | rs7953249 | 1f | 0.55436 | 44 | MLEC, C12orf43, SPPL3, ACADS, UNC119B, ENSG00000255946 | 31 | MLEC in Skin_Sun_Exposed_Lower_leg (p 9e-13) |
+| `12:120987058:A:G` | rs7310409 | 1f | 0.55436 | 34 | MLEC, C12orf43, SPPL3, ACADS, UNC119B | 26 | MLEC in Skin_Sun_Exposed_Lower_leg (p 1.1e-10) |
+
+How to read it:
+
+- All four variants have rank 1f: each is an eQTL and lies in open DNA or where a transcription factor binds. This rank is common for common variants, because many of them are eQTLs somewhere.
+- The two L3 variants lie in HNF1A (step P.4), but their eQTL genes are others: C12orf43, SPPL3 and MLEC. The nearest gene and the gene whose expression changes need not be the same.
+- GTEx names each tissue with a short code. `Skin_Sun_Exposed_Lower_leg` is skin from the lower leg, exposed to the sun.
+- `sP-5_gtex.tsv` has one row per eQTL, with the tissue, the effect size and the p-value.
+
+**The example of step P.4.** rs429358 has rank 1f, score 0.55436 and 4 eQTLs (APOC1, ZNF227 and APOE). rs7903146 has rank 1f, score 0.55436 and 2 eQTLs, both for TCF7L2.
+
+The data change between releases. The file `sP-5_regulomedb_release.txt` records the RegulomeDB service (version 3.0 beta) and the date. `sP-5_gtex_release.txt` records the GTEx release (GTEx Analysis v10, GENCODE v39).
+
+<!-- verification_note:start -->
+Validation: executable chunk passed on Windows with R 4.5.2 and httr2 1.3.0 on 10 December 2026, on the table of step P.4 and on the public example. RegulomeDB summary service version 3.0 beta; GTEx Analysis v10. The answers can change in later releases.
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+"RegulomeDB did not answer as expected" or "GTEx did not answer as expected": the service is busy or down. Wait a few minutes and run the chunk again, or read the saved tables. "The annotation table was not found": run step P.4 first. "RegulomeDB has no record for": the position has no known variant in RegulomeDB; check the position and the genome build. "GTEx is queried for single-letter variants (SNVs) only": insertions and deletions are skipped; look them up on the GTEx site.
+
+</details>
+
+### Quick check
+
+A variant is an eQTL for gene X in liver, and it is also the lead variant of a GWAS signal for a liver disease. Does gene X cause the disease?
+
+<details><summary>Show the answer</summary>
+
+Not necessarily. The two signals can come from different causal variants in LD. Colocalisation (step P.8) tests whether they share one causal variant. Even then, experiments are needed to show that gene X causes the disease.
+
+</details>
+
+### Files created
+
+- `sP-5_regulomedb.tsv` and `sP-5_regulomedb.json`: the rank and the score of each variant, and the raw answer.
+- `sP-5_gtex.tsv` and `sP-5_gtex.json`: one row per eQTL, and the raw answer.
+- `sP-5_regulomedb_release.txt` and `sP-5_gtex_release.txt`: the versions and the date.
+
+## P.6 Known associations and target genes {#step-p-6}
+
+<!-- step_meta: {"success_line": "The GWAS Catalog lists 52 association(s) at 2 of 4 variant(s).", "student_summary": "We ask the GWAS Catalog which published studies report an association at each variant or near it. We ask the Open Targets Platform which fine-mapped signals contain the variant and which gene its locus-to-gene model points to.", "student_plink_options": []} -->
+
+### What we do
+
+Ask two public services what earlier studies found at each variant. We save one table from each service and print one line per variant.
+
+**This step needs the internet.** It reads only the table of step P.4. It works for the course variants and for your own list, for example the public example of step P.4. Without a connection, read the saved copy as shown under the command.
+
+### Why
+
+Before we interpret a locus, we check what is already known about it. Has another study found an association at the same variant? For which traits? Which gene do the published signals point to?
+
+**The GWAS Catalog** ([Cerezo et al. 2025](https://pubmed.ncbi.nlm.nih.gov/39530240/)) collects the associations of published GWAS, with the trait, the p-value, the effect allele, the study and its PubMed ID. Its curators map each trait to a standard term, for example "c-reactive protein measurement". We ask for two things:
+
+- the associations reported at the variant itself;
+- the catalogued variants within 100 kb on each side. A nearby hit is weaker evidence: it may be a different signal.
+
+The official site is [ebi.ac.uk/gwas](https://www.ebi.ac.uk/gwas/), with its [API documentation](https://www.ebi.ac.uk/gwas/docs/api). We use version 2 of its API, because version 1 was retired in August 2026.
+
+**The Open Targets Platform** ([Buniello et al. 2025](https://pubmed.ncbi.nlm.nih.gov/39657122/); [Suveges et al. 2026](https://pubmed.ncbi.nlm.nih.gov/43122383/)) fine-maps thousands of published GWAS with the methods of step P.3. For each variant we get:
+
+- the credible sets that contain it, with the posterior probability of the variant in each set;
+- the gene with the highest [locus-to-gene (L2G)](../docs/glossary.md#locus-to-gene) score in each set. L2G is a machine learning model that combines distance, consequence, eQTLs and other evidence into a score from 0 to 1 for each nearby gene ([Mountjoy et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34711957/)). A high score marks a likely target gene. It is a prediction, not a proof.
+
+The official site is [platform.opentargets.org](https://platform.opentargets.org/), with its [API documentation](https://platform-docs.opentargets.org/data-access/graphql-api).
+
+**Two older resources.** PhenoScanner, often cited in papers, is no longer available. Open Targets Genetics was merged into the Open Targets Platform ([Suveges et al. 2026](https://pubmed.ncbi.nlm.nih.gov/43122383/)). Use the GWAS Catalog and the Platform instead.
+
+**About the course data.** The course genotypes are simulated, but the positions are real. Any association found here comes from real studies of real people at those positions. It does not confirm the simulated signal, and it says nothing about the simulated disease.
+
+### You need
+
+An internet connection and the table `sP-4_vep.tsv` from step P.4.
+
+### Command
+
+```{r sP-6}
+# 1. Load the module P helpers. They need no course data.
+source("R/postgwas.R")
+# 2. Use the table of step P.4.
+vep_file <- postgwas_output_path("sP-4_vep.tsv")
+# 3. Ask the GWAS Catalog for the associations at each variant and near it. This needs the internet.
+catalog <- annotate_gwas_catalog(vep_file, out_prefix = postgwas_output_path("sP-6_gwas_catalog"))
+# 4. Ask the Open Targets Platform for the credible sets and L2G genes of each variant. This needs the internet.
+targets <- annotate_open_targets(vep_file, out_prefix = postgwas_output_path("sP-6_open_targets"))
+# 5. Show one line per variant.
+nearby <- read_postgwas_table(postgwas_output_path("sP-6_gwas_catalog_nearby.tsv"))
+print(known_summary(read_vep_table(vep_file), catalog, nearby, targets))
+```
+
+No internet connection? Instead of steps 3 and 4, read the saved tables, if your course data include them: `catalog <- read_postgwas_table("data/course/module_p/sP-6_gwas_catalog.tsv")` and `targets <- read_postgwas_table("data/course/module_p/sP-6_open_targets.tsv")`. In step 5, read `sP-6_gwas_catalog_nearby.tsv` from the same folder.
+
+Terminal equivalent for one variant (works in the Terminal of macOS and Linux, and in the Windows Terminal with `curl.exe`):
+
+```sh
+curl -s "https://www.ebi.ac.uk/gwas/rest/api/v2/associations?rs_id=rs7310409&size=20&sort=p_value&direction=asc"
+curl -s -X POST "https://api.platform.opentargets.org/graphql" -H "Content-Type: application/json" -d "{\"query\": \"{ variant(variantId: \\\"12_120987058_A_G\\\") { credibleSetsView(studyTypes: [gwas]) { count rows { traitFromSource posteriorProbability topL2GApprovedSymbol topL2GScore } } } }\"}"
+```
+
+The first command asks the GWAS Catalog for the associations of one rsID. `size=20` asks for 20 associations per page. `sort=p_value&direction=asc` puts the smallest p-values first. The second command sends a query to the Open Targets Platform. Its API uses GraphQL: the query names the fields we want. `variant(variantId: ...)` chooses the variant, written as chromosome, position, reference allele and alternative allele on GRCh38. `credibleSetsView(studyTypes: [gwas])` asks for the GWAS credible sets that contain it. The fields inside `rows` are the trait, the posterior probability of the variant, and the gene with the highest L2G score with its score. The R helper keeps at most 200 associations and 25 credible sets per variant, the strongest first, and records the total counts.
+
+<details><summary>Show the expected result</summary>
+
+The GWAS Catalog lists 52 association(s) at 2 of 4 variant(s). The Open Targets Platform lists GWAS credible sets for 3 of 4 variant(s).
+
+| Input | rsID | Catalog associations | Catalog variants within 100 kb | Credible sets | Most frequent L2G gene |
+| --- | --- | ---: | ---: | ---: | --- |
+| `3:163224115:T:C` | rs1994750 | 0 | 3 | 0 | none |
+| `9:96426973:A:G` | rs10820598 | 0 | 87 | 116 | ZNF367 |
+| `12:120965921:G:A` | rs7953249 | 13 | 251 | 406 | HNF1A |
+| `12:120987058:A:G` | rs7310409 | 39 | 247 | 875 | HNF1A |
+
+How to read it:
+
+- The two L3 variants have many published associations. The smallest p-value at rs7310409 is 3e-299, for C-reactive protein ([Ligthart et al. 2018](https://pubmed.ncbi.nlm.nih.gov/30388399/)). The Open Targets credible sets that contain them point to HNF1A.
+- rs10820598 (L2) has no association of its own, but it sits in 116 published credible sets, which point mostly to ZNF367.
+- rs1994750 (L1) has none, and only 3 catalogued variants nearby. A real study may find nothing at a position.
+- Remember: these are real studies of other traits. They do not confirm the simulated disease.
+
+**The example of step P.4.** rs429358 has 1,468 associations in the GWAS Catalog (the strongest for Alzheimer disease) and 1,833 credible sets, which point to APOE. rs7903146 has 353 associations (the strongest for type 2 diabetes) and 879 credible sets, which point to TCF7L2.
+
+`sP-6_gwas_catalog.tsv` has one row per association, with the trait, the p-value, the effect allele, the study accession (GCST) and the PubMed ID. An effect allele written with `?` means that the study did not report it. `sP-6_open_targets.tsv` has one row per credible set. The files `sP-6_gwas_catalog_release.txt` and `sP-6_open_targets_release.txt` record the GWAS Catalog data release (8 December 2026) and the Open Targets Platform release (26.12).
+
+<!-- verification_note:start -->
+Validation: executable chunk passed on Windows with R 4.5.2 and httr2 1.3.0 on 10 December 2026, on the table of step P.4 and on the public example. GWAS Catalog data release 2026-12-08 (REST API v2); Open Targets Platform release 26.12. The answers can change in later releases.
+<!-- verification_note:end -->
+
+</details>
+
+<details><summary>If something goes wrong</summary>
+
+"the GWAS Catalog did not answer as expected": the service is busy, or we asked too fast. Wait one minute and run the chunk again. "the Open Targets Platform rejected the query": the API changed; read the saved tables and tell the course author. "The Open Targets Platform has no record for": the Platform holds only variants seen in at least one of its sources; this is not an error. "The annotation table was not found": run step P.4 first.
+
+</details>
+
+### Quick check
+
+The Open Targets Platform gives an L2G score of 0.97 for HNF1A at a credible set that contains your variant. Have you found the causal gene of your signal?
+
+<details><summary>Show the answer</summary>
+
+No. The score is a prediction from public data for another study's signal. It suggests a candidate gene to test. Your own signal may differ, and only experiments can show that a gene is causal. For the course data, the signal is simulated, so no gene can be causal.
+
+</details>
+
+### Files created
+
+- `sP-6_gwas_catalog.tsv` and `sP-6_gwas_catalog.json`: the published associations of each variant, and the raw answer.
+- `sP-6_gwas_catalog_nearby.tsv`: the catalogued variants within 100 kb.
+- `sP-6_open_targets.tsv` and `sP-6_open_targets.json`: the credible sets and L2G genes, and the raw answer.
+- `sP-6_gwas_catalog_release.txt` and `sP-6_open_targets_release.txt`: the releases and the date.
+
 ## Module P recap {#module-p-recap}
 
 - A locus is a region around a lead variant. Here it is 500 kb on each side.

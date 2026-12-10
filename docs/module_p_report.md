@@ -197,6 +197,41 @@ Branch `module-p/steps-5-9`, from `course/2026-guided-training` after the merge 
 
 ### Fix in P.1
 
-What changed: two sentences in the "Why" block of P.1. They say why the locus window (500 kb on each side) is wider than the 250 kb of clumping in step 7.5: clumping groups correlated association results, while a locus must also hold every variant that fine-mapping and annotation will look at.
+What changed: two sentences in the "Why" block of P.1. They say why the locus window (500 kb on each side) is wider than the 250 kb of clumping in step 7.5. Clumping groups correlated association results. A locus must also hold every variant that fine-mapping and annotation will look at.
 
 What ran (Windows 11, R 4.5.2, Python 3.12), each check on its own: notebook export, step export, `--check-notebooks`, `test_course_exports.py`, `test_student_notebooks.py`, `test_project_package.py`, `check_text.py` (0 errors, 0 warnings), `check_course.R` and `test_postgwas.R`. All passed. No code changed, so the lesson was not knitted again for this fix.
+
+### Steps P.5 and P.6
+
+What changed:
+
+- Lesson: steps P.5 (regulatory annotation) and P.6 (known associations and target genes), with the fixed blocks and a `step_meta` each. Both say at the start that they need the internet and how to continue from a saved copy. Both read only `sP-4_vep.tsv`, so the annotation route works without course data, password or `R/guided.R`. Both show the public example of P.4 (rs429358, rs7903146) beside the course variants.
+- `R/postgwas.R`: a shared request layer for public services. It throttles requests, retries on HTTP 429 and 5xx, and gives a clear message when a service is down. New helpers in the style of `annotate_vep()`: `annotate_regulomedb()`, `annotate_gtex()`, `annotate_gwas_catalog()`, `annotate_open_targets()`, with readers for their saved answers, `regulatory_summary()`, `known_summary()` and `read_postgwas_table()`. Each helper saves the raw JSON, a flat TSV and a release file with the date.
+- Numbers written as text (p-values, the strongest eQTL) always use a full stop, also when R uses a decimal comma. Codex found this bug; the test suite now runs with `OutDec = ","`.
+- Glossary: transcription factor, chromatin accessibility, eQTL, colocalisation, locus-to-gene score, and for P.8 Mendelian randomisation, polygenic score, heritability, LD score regression and gene-based test.
+
+Services, as documented and tested on 10 December 2026:
+
+| Service | Address | Release recorded |
+| --- | --- | --- |
+| RegulomeDB | `api.regulomedb.org/summary/` (the address of the "Download TSV" button of regulomedb.org) | version 3.0 beta |
+| GTEx | `gtexportal.org/api/v2/association/singleTissueEqtl` | GTEx Analysis v10, GENCODE v39 (pinned) |
+| GWAS Catalog | REST API v2, `/associations` and `/single-nucleotide-polymorphisms` | data release 2026-12-08 |
+| Open Targets Platform | GraphQL, `variant { credibleSetsView }` | 26.12 |
+
+What ran (Windows 11, R 4.5.2, httr2 1.3.0, Python 3.12):
+
+- The lesson knitted against the course data (exit 0, 53 seconds, no warning). RegulomeDB ranked 4 of 4 course variants 1f. GTEx gave 104 eQTLs. The GWAS Catalog gave 52 associations at 2 of 4 variants. Open Targets gave credible sets for 3 of 4 variants (HNF1A at L3, ZNF367 at L2). Every expected result comes from this run.
+- The public example ran through the same helpers (rank 1f; APOE and TCF7L2 eQTLs; 1,468 and 353 catalog associations; 1,833 and 879 credible sets, pointing to APOE and TCF7L2).
+- Checks, each on its own, all exit 0: notebook export, step export, `--check-notebooks`, `test_course_exports.py` (22 tests), `test_student_notebooks.py`, `test_project_package.py` (17 tests), `check_text.py` (0 errors), `check_course.R`, `test_postgwas.R`.
+
+Codex task: offline tests for the new helpers, with five small fixtures of public variants in `scripts/tests/fixtures/` (each below 7,000 bytes). I reviewed the diff and switched the suite to a decimal comma.
+
+Offline copy: `C:\WEB_site\data_sources\module_p_staging_20261210b\module_p\` holds the P.4, P.5 and P.6 answers for the course variants (16 files), with `SHA256SUMS.txt`. The P.4 table is identical to the first staging copy; only its raw JSON differs. It is not in any release.
+
+Open questions (the lesson uses the choice in brackets):
+
+1. GTEx v10 or v11 (v10: the release described in the GTEx papers; v11 also answers).
+2. RegulomeDB has no documented API. The helper uses the download address of the site (version 3.0 beta). It may change without notice; the saved copy is the fallback.
+3. GWAS Catalog nearby window (100 kb on each side).
+4. Should the next data release include the P.5 and P.6 answers? (The lessons say "if your course data include them".)

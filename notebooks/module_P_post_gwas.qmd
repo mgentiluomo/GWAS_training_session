@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "a109589d15bb3966180c1e5be52e0bd2b885b7255c061e5709ae06d0eed9f43a"
+course_source_sha256: "e88471c452e40ccb0f835ec432a5b1f467336f1e638d8f5edaf74da0b65d7799"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -41,6 +41,8 @@ The linked step pages explain the ideas and provide troubleshooting.
 - [P.2 Conditional analysis](#step-p-2)
 - [P.3 Fine-mapping and credible sets](#step-p-3)
 - [P.4 Functional consequence of each variant](#step-p-4)
+- [P.5 Regulatory annotation](#step-p-5)
+- [P.6 Known associations and target genes](#step-p-6)
 
 **Where the module ends.** This module has no checkpoint.
 
@@ -400,6 +402,117 @@ What the table shows. All four variants are common and lie outside coding sequen
 The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score and an AlphaMissense prediction. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
 
 Annotations change between Ensembl releases: new transcripts, new scores and new ClinVar entries. If you run this step months later, some values can differ. The release you used is in `sP-4_vep_release.txt`. Always report it.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+## Step P.5 · Regulatory annotation {#step-p-5}
+
+We ask two public services whether each variant sits in a region that controls genes. RegulomeDB gives a rank and a score of regulatory evidence. GTEx lists the genes whose expression changes with the variant, and in which tissues. We save both answers as tables.
+
+[Read step P.5 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-5).
+
+```{r}
+#| label: sP-5
+source("R/postgwas.R")  # <1>
+vep_file <- postgwas_output_path("sP-4_vep.tsv")  # <2>
+regulome <- annotate_regulomedb(vep_file, out_prefix = postgwas_output_path("sP-5_regulomedb"))  # <3>
+gtex <- annotate_gtex(vep_file, out_prefix = postgwas_output_path("sP-5_gtex"))  # <4>
+print(regulatory_summary(regulome, gtex))  # <5>
+```
+
+1. Load the module P helpers. They need no course data.
+2. Use the table of step P.4. It holds the GRCh38 position and the alleles of every variant.
+3. Ask RegulomeDB for the rank and the score of each variant. This needs the internet.
+4. Ask GTEx for the significant eQTLs of each variant. This needs the internet.
+5. Show one line per variant.
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+RegulomeDB ranked 4 of 4 variant(s). GTEx returned 104 significant eQTL(s) for 4 of 4 variant(s).
+
+| Input | rsID | Rank | Score | eQTLs | eQTL genes | Tissues | Strongest eQTL |
+| --- | --- | --- | ---: | ---: | --- | ---: | --- |
+| `3:163224115:T:C` | rs1994750 | 1f | 0.22271 | 2 | ENSG00000241168, LINC01192 | 1 | ENSG00000241168 in Testis (p 9.6e-11) |
+| `9:96426973:A:G` | rs10820598 | 1f | 0.55436 | 24 | HABP4, ZNF367, CDC14B, MFSD14C, PRXL2C, SLC35D2 | 17 | HABP4 in Testis (p 4.6e-37) |
+| `12:120965921:G:A` | rs7953249 | 1f | 0.55436 | 44 | MLEC, C12orf43, SPPL3, ACADS, UNC119B, ENSG00000255946 | 31 | MLEC in Skin_Sun_Exposed_Lower_leg (p 9e-13) |
+| `12:120987058:A:G` | rs7310409 | 1f | 0.55436 | 34 | MLEC, C12orf43, SPPL3, ACADS, UNC119B | 26 | MLEC in Skin_Sun_Exposed_Lower_leg (p 1.1e-10) |
+
+How to read it:
+
+- All four variants have rank 1f: each is an eQTL and lies in open DNA or where a transcription factor binds. This rank is common for common variants, because many of them are eQTLs somewhere.
+- The two L3 variants lie in HNF1A (step P.4), but their eQTL genes are others: C12orf43, SPPL3 and MLEC. The nearest gene and the gene whose expression changes need not be the same.
+- GTEx names each tissue with a short code. `Skin_Sun_Exposed_Lower_leg` is skin from the lower leg, exposed to the sun.
+- `sP-5_gtex.tsv` has one row per eQTL, with the tissue, the effect size and the p-value.
+
+**The example of step P.4.** rs429358 has rank 1f, score 0.55436 and 4 eQTLs (APOC1, ZNF227 and APOE). rs7903146 has rank 1f, score 0.55436 and 2 eQTLs, both for TCF7L2.
+
+The data change between releases. The file `sP-5_regulomedb_release.txt` records the RegulomeDB service (version 3.0 beta) and the date. `sP-5_gtex_release.txt` records the GTEx release (GTEx Analysis v10, GENCODE v39).
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+## Step P.6 · Known associations and target genes {#step-p-6}
+
+We ask the GWAS Catalog which published studies report an association at each variant or near it. We ask the Open Targets Platform which fine-mapped signals contain the variant and which gene its locus-to-gene model points to.
+
+[Read step P.6 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-6).
+
+```{r}
+#| label: sP-6
+source("R/postgwas.R")  # <1>
+vep_file <- postgwas_output_path("sP-4_vep.tsv")  # <2>
+catalog <- annotate_gwas_catalog(vep_file, out_prefix = postgwas_output_path("sP-6_gwas_catalog"))  # <3>
+targets <- annotate_open_targets(vep_file, out_prefix = postgwas_output_path("sP-6_open_targets"))  # <4>
+nearby <- read_postgwas_table(postgwas_output_path("sP-6_gwas_catalog_nearby.tsv"))  # <5>
+print(known_summary(read_vep_table(vep_file), catalog, nearby, targets))
+```
+
+1. Load the module P helpers. They need no course data.
+2. Use the table of step P.4.
+3. Ask the GWAS Catalog for the associations at each variant and near it. This needs the internet.
+4. Ask the Open Targets Platform for the credible sets and L2G genes of each variant. This needs the internet.
+5. Show one line per variant.
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+The GWAS Catalog lists 52 association(s) at 2 of 4 variant(s). The Open Targets Platform lists GWAS credible sets for 3 of 4 variant(s).
+
+| Input | rsID | Catalog associations | Catalog variants within 100 kb | Credible sets | Most frequent L2G gene |
+| --- | --- | ---: | ---: | ---: | --- |
+| `3:163224115:T:C` | rs1994750 | 0 | 3 | 0 | none |
+| `9:96426973:A:G` | rs10820598 | 0 | 87 | 116 | ZNF367 |
+| `12:120965921:G:A` | rs7953249 | 13 | 251 | 406 | HNF1A |
+| `12:120987058:A:G` | rs7310409 | 39 | 247 | 875 | HNF1A |
+
+How to read it:
+
+- The two L3 variants have many published associations. The smallest p-value at rs7310409 is 3e-299, for C-reactive protein ([Ligthart et al. 2018](https://pubmed.ncbi.nlm.nih.gov/30388399/)). The Open Targets credible sets that contain them point to HNF1A.
+- rs10820598 (L2) has no association of its own, but it sits in 116 published credible sets, which point mostly to ZNF367.
+- rs1994750 (L1) has none, and only 3 catalogued variants nearby. A real study may find nothing at a position.
+- Remember: these are real studies of other traits. They do not confirm the simulated disease.
+
+**The example of step P.4.** rs429358 has 1,468 associations in the GWAS Catalog (the strongest for Alzheimer disease) and 1,833 credible sets, which point to APOE. rs7903146 has 353 associations (the strongest for type 2 diabetes) and 879 credible sets, which point to TCF7L2.
+
+`sP-6_gwas_catalog.tsv` has one row per association, with the trait, the p-value, the effect allele, the study accession (GCST) and the PubMed ID. An effect allele written with `?` means that the study did not report it. `sP-6_open_targets.tsv` has one row per credible set. The files `sP-6_gwas_catalog_release.txt` and `sP-6_open_targets_release.txt` record the GWAS Catalog data release (8 December 2026) and the Open Targets Platform release (26.12).
 
 :::
 

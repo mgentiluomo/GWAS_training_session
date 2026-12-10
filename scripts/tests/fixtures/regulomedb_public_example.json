@@ -1,0 +1,102 @@
+[
+  {
+    "variants": [
+      {
+        "chrom": "chr10",
+        "end": 112998590,
+        "alt": "A",
+        "regulome_score": {
+          "probability": "0.55436",
+          "ranking": "1f"
+        },
+        "features": {
+          "ChIP": true,
+          "Chromatin_accessibility": true,
+          "Footprint": false,
+          "PWM": false,
+          "QTL": true
+        }
+      },
+      {
+        "chrom": "chr10",
+        "end": 112998590,
+        "alt": "G",
+        "regulome_score": {
+          "probability": "0.55436",
+          "ranking": "1f"
+        },
+        "features": {
+          "ChIP": true,
+          "Chromatin_accessibility": true,
+          "Footprint": false,
+          "PWM": false,
+          "QTL": true
+        }
+      },
+      {
+        "chrom": "chr10",
+        "end": 112998590,
+        "alt": "T",
+        "regulome_score": {
+          "probability": "0.55436",
+          "ranking": "1f"
+        },
+        "features": {
+          "ChIP": true,
+          "Chromatin_accessibility": true,
+          "Footprint": false,
+          "PWM": false,
+          "QTL": true
+        }
+      },
+      {
+        "chrom": "chr19",
+        "end": 44908684,
+        "alt": "A",
+        "regulome_score": {
+          "probability": "0.55436",
+          "ranking": "1f"
+        },
+        "features": {
+          "ChIP": true,
+          "Chromatin_accessibility": true,
+          "Footprint": false,
+          "PWM": false,
+          "QTL": true
+        }
+      },
+      {
+        "chrom": "chr19",
+        "end": 44908684,
+        "alt": "C",
+        "regulome_score": {
+          "probability": "0.55436",
+          "ranking": "1f"
+        },
+        "features": {
+          "ChIP": true,
+          "Chromatin_accessibility": true,
+          "Footprint": false,
+          "PWM": false,
+          "QTL": true
+        }
+      },
+      {
+        "chrom": "chr19",
+        "end": 44908684,
+        "alt": "G",
+        "regulome_score": {
+          "probability": "0.55436",
+          "ranking": "1f"
+        },
+        "features": {
+          "ChIP": true,
+          "Chromatin_accessibility": true,
+          "Footprint": false,
+          "PWM": false,
+          "QTL": true
+        }
+      }
+    ]
+  }
+]

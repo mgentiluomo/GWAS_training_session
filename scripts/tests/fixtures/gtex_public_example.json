@@ -1,0 +1,60 @@
+[
+  {
+    "data": [
+      {
+        "variantId": "chr19_44908684_T_C_b38",
+        "geneSymbol": "APOE",
+        "gencodeId": "ENSG00000130203.10",
+        "tissueSiteDetailId": "Skin_Not_Sun_Exposed_Suprapubic",
+        "nes": -0.14077453315258026,
+        "pValue": 3.050988613567709e-05,
+        "datasetId": "gtex_v10"
+      },
+      {
+        "variantId": "chr10_112998590_C_T_b38",
+        "geneSymbol": "TCF7L2",
+        "gencodeId": "ENSG00000148737.17",
+        "tissueSiteDetailId": "Artery_Tibial",
+        "nes": -0.1401757001876831,
+        "pValue": 3.1487624380996426e-06,
+        "datasetId": "gtex_v10"
+      },
+      {
+        "variantId": "chr10_112998590_C_T_b38",
+        "geneSymbol": "TCF7L2",
+        "gencodeId": "ENSG00000148737.17",
+        "tissueSiteDetailId": "Artery_Aorta",
+        "nes": -0.17180660367012024,
+        "pValue": 7.681151864233362e-06,
+        "datasetId": "gtex_v10"
+      },
+      {
+        "variantId": "chr19_44908684_T_C_b38",
+        "geneSymbol": "APOC1",
+        "gencodeId": "ENSG00000130208.10",
+        "tissueSiteDetailId": "Esophagus_Mucosa",
+        "nes": -0.24545633792877197,
+        "pValue": 8.043665760085246e-05,
+        "datasetId": "gtex_v10"
+      },
+      {
+        "variantId": "chr19_44908684_T_C_b38",
+        "geneSymbol": "APOC1",
+        "gencodeId": "ENSG00000130208.10",
+        "tissueSiteDetailId": "Adrenal_Gland",
+        "nes": -0.3379160463809967,
+        "pValue": 5.194285728799411e-06,
+        "datasetId": "gtex_v10"
+      },
+      {
+        "variantId": "chr19_44908684_T_C_b38",
+        "geneSymbol": "ZNF227",
+        "gencodeId": "ENSG00000131115.16",
+        "tissueSiteDetailId": "Brain_Cerebellum",
+        "nes": 0.3532761037349701,
+        "pValue": 1.7985503347806975e-05,
+        "datasetId": "gtex_v10"
+      }
+    ]
+  }
+]

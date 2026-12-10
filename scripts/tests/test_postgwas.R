@@ -1,6 +1,6 @@
-# Offline checks for the module P helpers (R/postgwas.R): reading variant lists, the GRCh38 reference check and
-# the flattening of a saved Ensembl VEP answer. The fixture is a public VEP answer (Ensembl release 116, GRCh38)
-# for public variants, trimmed to the fields that the helpers read. No course data and no network are used.
+# Offline checks for the module P helpers (R/postgwas.R): variant lists, the GRCh38 reference check and the
+# processing of saved public service answers. The answers are trimmed to the fields that the helpers read.
+# No course data or network access is needed.
 source("R/postgwas.R")
 
 local({
@@ -168,5 +168,136 @@ local({
     setequal(files$path[files$base == "output"], postgwas_module_inputs$output),
     setequal(files$path[files$base == "data"], postgwas_module_inputs$data)
   )
+
+  # Match the saved service answers from 10 December 2026 to their P.4 annotation table.
+  # A decimal comma, as on many student computers, must not change any text the helpers write.
+  options(OutDec = ",", scipen = 0)
+  fixture <- function(name) file.path("scripts", "tests", "fixtures", paste0(name, "_public_example.json"))
+  fixture_json <- function(name) jsonlite::fromJSON(fixture(name), simplifyVector = FALSE)
+  vep_path <- file.path("scripts", "tests", "fixtures", "vep_public_example_table.tsv")
+  vep <- read_vep_table(vep_path)
+  annotated <- postgwas_annotated_variants(vep)
+  inputs <- c("rs429358", "rs7903146", "19:44908684:T:C")
+  gtex_ids <- c("chr19_44908684_T_C_b38", "chr10_112998590_C_T_b38", "chr19_44908684_T_C_b38")
+  target_ids <- c("19_44908684_T_C", "10_112998590_C_T", "19_44908684_T_C")
+  non_snv <- vep[1L, ]
+  non_snv$allele <- "CC"
+  indel <- postgwas_annotated_variants(non_snv)
+  stopifnot(
+    identical(annotated$input, inputs), all(annotated$snv),
+    identical(annotated$gtex_id, gtex_ids), identical(annotated$open_targets_id, target_ids),
+    identical(indel$snv, FALSE), is.na(indel$gtex_id), is.na(indel$open_targets_id)
+  )
+
+  regulome_answers <- fixture_json("regulomedb")
+  regulome <- regulomedb_table(regulome_answers, annotated)
+  stopifnot(
+    identical(regulome$input, inputs),
+    identical(regulome$regulome_rank, rep("1f", 3L)),
+    identical(regulome$regulome_probability, rep(0.55436, 3L)),
+    all(regulome$tf_binding), all(regulome$chromatin_accessibility),
+    !any(regulome$footprint), !any(regulome$motif), all(regulome$qtl),
+    identical(read_regulomedb_json(fixture("regulomedb"), vep_path), regulome)
+  )
+
+  # The real alleles share a rank. Give the first competing allele a different rank to make selection visible.
+  apoe_records <- Filter(function(record) record$chrom == "chr19", regulome_answers[[1L]]$variants)
+  stopifnot(identical(apoe_records[[1L]]$alt, "A"), identical(annotated$allele[1L], "C"))
+  apoe_records[[1L]]$regulome_score$ranking <- "7"
+  regulome_partial <- regulomedb_table(list(list(variants = apoe_records)), annotated)
+  stopifnot(
+    identical(regulome_partial$input, inputs),
+    identical(regulome_partial$regulome_rank, c("1f", NA_character_, "1f")),
+    is.na(regulome_partial$regulome_probability[2L])
+  )
+
+  gtex <- gtex_table(fixture_json("gtex"), annotated)
+  eqtl_columns <- setdiff(names(gtex), "input")
+  stopifnot(
+    identical(gtex$input, rep(inputs, c(4L, 2L, 4L))),
+    identical(gtex$gtex_variant_id, rep(gtex_ids, c(4L, 2L, 4L))),
+    identical(order(match(gtex$input, inputs), gtex$p_value), seq_len(nrow(gtex))),
+    identical(as.list(gtex[gtex$input == inputs[1L], eqtl_columns]),
+      as.list(gtex[gtex$input == inputs[3L], eqtl_columns])),
+    identical(gtex$gene[1L], "APOC1"), identical(gtex$tissue[1L], "Adrenal_Gland"),
+    isTRUE(all.equal(gtex$nes[1L], -0.337916046380997)),
+    identical(read_gtex_json(fixture("gtex"), vep_path), gtex)
+  )
+
+  regulatory <- regulatory_summary(regulome, gtex)
+  regulatory_partial <- regulatory_summary(regulome_partial, gtex[gtex$input != inputs[2L], ])
+  stopifnot(
+    identical(regulatory$input, inputs), identical(regulatory$regulome_rank, regulome$regulome_rank),
+    identical(regulatory$regulome_probability, regulome$regulome_probability),
+    identical(regulatory$eqtls, c(4L, 2L, 4L)), identical(regulatory$eqtl_tissues, c(4L, 2L, 4L)),
+    identical(regulatory$eqtl_genes, c("APOC1,ZNF227,APOE", "TCF7L2", "APOC1,ZNF227,APOE")),
+    identical(regulatory$strongest_eqtl[1L], "APOC1 in Adrenal_Gland (p 5.2e-06)"),
+    regulatory_partial$eqtls[2L] == 0L, regulatory_partial$eqtl_tissues[2L] == 0L,
+    is.na(regulatory_partial$eqtl_genes[2L]), is.na(regulatory_partial$strongest_eqtl[2L])
+  )
+
+  catalog_answers <- fixture_json("gwas_catalog")
+  catalog <- gwas_catalog_table(catalog_answers)
+  no_hits <- catalog_answers[2L]
+  no_hits[[1L]]$associations$`_embedded`$associations <- list()
+  no_hits[[1L]]$associations$page$totalElements <- 0L
+  empty_catalog <- gwas_catalog_table(no_hits)
+  stopifnot(
+    identical(catalog$input, rep(inputs, each = 2L)),
+    identical(catalog$associations_total, rep(c(1468L, 353L, 1468L), each = 2L)),
+    identical(catalog$p_value, c("1e-5698", "3e-5557", "3e-1315", "3e-695", "1e-5698", "3e-5557")),
+    identical(catalog$pubmed_id, c("42951976", "42951976", "38374256", "32541925", "42951976", "42951976")),
+    nrow(empty_catalog) == 0L,
+    identical(names(empty_catalog), c("input", "rsid", "associations_total", "trait", "reported_trait",
+      "p_value", "effect_allele", "study", "pubmed_id", "first_author")),
+    identical(read_gwas_catalog_json(fixture("gwas_catalog")), catalog)
+  )
+
+  nearby <- gwas_catalog_nearby_table(catalog_answers, annotated)
+  stopifnot(
+    identical(nearby$input, rep(inputs, each = 2L)),
+    identical(nearby$nearby_rsid, c("rs769455", "rs7412", "rs78025551", "rs4267006", "rs769455", "rs7412")),
+    identical(nearby$distance, c(99, 138, -393, 430, 99, 138)),
+    identical(nearby$distance, nearby$position - annotated$position[match(nearby$input, inputs)])
+  )
+
+  target_answers <- fixture_json("open_targets")
+  targets <- open_targets_table(target_answers)
+  absent_target <- target_answers
+  absent_target[[2L]]$data["variant"] <- list(NULL)
+  targets_partial <- open_targets_table(absent_target)
+  stopifnot(
+    identical(targets$input, rep(inputs, each = 3L)),
+    identical(targets$open_targets_id, rep(target_ids, each = 3L)),
+    identical(targets$credible_sets_total, rep(c(1833L, 879L, 1833L), each = 3L)),
+    identical(targets$p_value[1L], "9.99e-10"), identical(targets$posterior_probability[1L], 1),
+    identical(targets_partial$input, rep(inputs[c(1L, 3L)], each = 3L)),
+    identical(read_open_targets_json(fixture("open_targets")), targets)
+  )
+
+  # A minority gene in the first row makes the frequency check distinguishable from taking the first gene.
+  mixed_targets <- targets
+  mixed_targets$top_l2g_gene[1L] <- "TCF7L2"
+  known <- known_summary(vep, catalog, nearby, mixed_targets)
+  known_partial <- known_summary(vep, empty_catalog, nearby[nearby$input != inputs[2L], ], targets_partial)
+  stopifnot(
+    identical(known$input, inputs),
+    identical(known$catalog_associations, c(1468L, 353L, 1468L)),
+    identical(known$catalog_nearby, rep(2L, 3L)),
+    identical(known$credible_sets, c(1833L, 879L, 1833L)),
+    identical(known$most_frequent_l2g_gene, c("APOE", "TCF7L2", "APOE")),
+    known_partial$catalog_associations[2L] == 0L, known_partial$catalog_nearby[2L] == 0L,
+    known_partial$credible_sets[2L] == 0L, is.na(known_partial$most_frequent_l2g_gene[2L])
+  )
+  # A saved table reads back with the same values, and chromosomes stay text.
+  saved <- tempfile(fileext = ".tsv")
+  postgwas_write_table(regulome, saved)
+  reread <- read_postgwas_table(saved)
+  stopifnot(
+    is.character(reread$chromosome), identical(reread$regulome_rank, regulome$regulome_rank),
+    identical(reread$regulome_probability, regulome$regulome_probability), identical(reread$input, inputs)
+  )
+  unlink(saved)
+  options(OutDec = ".")
   cat("Post-GWAS helper tests passed offline.\n")
 })

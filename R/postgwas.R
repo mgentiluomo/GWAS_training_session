@@ -336,3 +336,433 @@ vep_view <- function(table, clinvar_classes = 3L) {
   }, character(1))
   view
 }
+
+# ---------------------------------------------------------------------------------------------------------------
+# Steps P.5 and P.6: regulatory evidence, eQTLs, known associations and target genes.
+# Each function reads the table of step P.4 (sP-4_vep.tsv), which already holds the GRCh38 position, the
+# reference allele and the allele of every variant. It saves the raw answer (.json), a flat table (.tsv) and the
+# release or date of the data (_release.txt), like annotate_vep().
+
+# The services, their addresses and how fast we may ask. The GWAS Catalog allows 100 requests per minute.
+# The others publish no number, so we stay at about two requests per second.
+postgwas_services <- list(
+  regulomedb = list(name = "RegulomeDB", base = "https://api.regulomedb.org", capacity = 2, fill_time_s = 1),
+  gtex = list(name = "GTEx", base = "https://gtexportal.org/api/v2", capacity = 2, fill_time_s = 1),
+  gwas_catalog = list(name = "the GWAS Catalog", base = "https://www.ebi.ac.uk/gwas/rest/api/v2",
+    capacity = 90, fill_time_s = 60),
+  open_targets = list(name = "the Open Targets Platform", base = "https://api.platform.opentargets.org",
+    capacity = 2, fill_time_s = 1))
+
+postgwas_service_request <- function(service, path) {
+  s <- postgwas_services[[service]]
+  req <- httr2::request(paste0(s$base, path))
+  req <- httr2::req_throttle(req, capacity = s$capacity, fill_time_s = s$fill_time_s)
+  req <- httr2::req_retry(req, max_tries = 4,
+    is_transient = function(resp) httr2::resp_status(resp) %in% c(429, 500, 502, 503, 504))
+  req <- httr2::req_timeout(req, 180)
+  req <- httr2::req_headers(req, Accept = "application/json")
+  httr2::req_user_agent(req, "GWAS practical course, module P")
+}
+
+# Send a request. If the service fails, stop with a message that says what to do, not only the HTTP error.
+postgwas_service_perform <- function(req, service) {
+  tryCatch(httr2::req_perform(req), error = function(e) {
+    stop(postgwas_services[[service]]$name, " did not answer as expected (", conditionMessage(e), "). ",
+      "The service may be busy or down. Wait a few minutes and run the chunk again, or continue from the ",
+      "saved copy, as the step explains.", call. = FALSE)
+  })
+}
+
+postgwas_service_json <- function(req, service) {
+  httr2::resp_body_string(postgwas_service_perform(req, service))
+}
+
+# The variants of the P.4 table, with the identifiers that each service expects.
+postgwas_annotated_variants <- function(vep) {
+  vep <- vep[!is.na(vep$position) & !is.na(vep$allele), , drop = FALSE]
+  if (!nrow(vep)) stop("The table of step P.4 has no annotated variant.", call. = FALSE)
+  snv <- grepl("^[ACGT]$", vep$reference) & grepl("^[ACGT]$", vep$allele)
+  data.frame(input = vep$input, rsid = vep$rsid, chromosome = as.character(vep$chromosome),
+    position = as.numeric(vep$position), reference = vep$reference, allele = vep$allele, snv = snv,
+    gtex_id = ifelse(snv, paste0("chr", vep$chromosome, "_", format(vep$position, scientific = FALSE, trim = TRUE),
+      "_", vep$reference, "_", vep$allele, "_b38"), NA),
+    open_targets_id = ifelse(snv, paste(vep$chromosome, format(vep$position, scientific = FALSE, trim = TRUE),
+      vep$reference, vep$allele, sep = "_"), NA),
+    stringsAsFactors = FALSE)
+}
+
+postgwas_skip_message <- function(variants, service) {
+  if (any(!variants$snv)) message(service, " is queried for single-letter variants (SNVs) only. Skipped: ",
+    paste(variants$input[!variants$snv], collapse = ", "), ".")
+}
+
+postgwas_write_release <- function(lines, out_prefix) {
+  writeLines(c(lines, paste("Date", format(Sys.Date(), "%Y-%m-%d")), "Genome build GRCh38"),
+    paste0(out_prefix, "_release.txt"))
+}
+
+postgwas_number <- function(x) if (is.null(x) || !length(x)) NA_real_ else suppressWarnings(as.numeric(x[[1]]))
+
+# Numbers written as text always use a full stop as the decimal mark, even when R uses a decimal comma.
+postgwas_number_text <- function(x, digits = 6) {
+  x <- suppressWarnings(as.numeric(x))
+  out <- formatC(x, digits = digits, format = "g", decimal.mark = ".")
+  out[is.na(x)] <- NA_character_
+  trimws(out)
+}
+
+postgwas_p_text <- function(mantissa, exponent, digits = 6) {
+  ifelse(is.na(suppressWarnings(as.numeric(mantissa))) | is.na(exponent), NA_character_,
+    paste0(postgwas_number_text(mantissa, digits), "e", exponent))
+}
+
+# Reads a flat table written by this module (P.4 to P.9), for example a saved copy from data/course/module_p/.
+read_postgwas_table <- function(path) {
+  if (!file.exists(path)) stop("File not found: ", path, ". Run the earlier steps first, or use the saved copy.",
+    call. = FALSE)
+  header <- names(utils::read.delim(path, sep = "\t", quote = "", nrows = 0L, check.names = FALSE,
+    fileEncoding = "UTF-8"))
+  utils::read.delim(path, sep = "\t", quote = "", na.strings = "", check.names = FALSE, stringsAsFactors = FALSE,
+    fileEncoding = "UTF-8", colClasses = if ("chromosome" %in% header) c(chromosome = "character") else NA)
+}
+
+# ---- RegulomeDB ------------------------------------------------------------------------------------------------
+# The Summary table of regulomedb.org, as JSON. It is the same address that the "Download TSV" button of the site
+# uses. A query with no known variant answers with a redirect instead of a table, so redirects are not followed.
+postgwas_regulomedb_query <- function(regions, block = 20) {
+  pieces <- character()
+  for (first in seq(1, length(regions), by = block)) {
+    chunk <- regions[first:min(first + block - 1, length(regions))]
+    req <- httr2::req_url_query(postgwas_service_request("regulomedb", "/summary/"),
+      regions = paste(chunk, collapse = " "), genome = "GRCh38", format = "json")
+    req <- httr2::req_options(req, followlocation = 0L)
+    resp <- postgwas_service_perform(req, "regulomedb")
+    if (httr2::resp_status(resp) == 200L) pieces <- c(pieces, httr2::resp_body_string(resp))
+  }
+  pieces
+}
+
+# One row per input variant. RegulomeDB gives one record per alternative allele; the rank and the score belong
+# to the position, so we keep the record of the allele of step P.4 when it exists.
+regulomedb_table <- function(answers, variants) {
+  records <- unlist(lapply(answers, function(a) a$variants), recursive = FALSE)
+  rows <- lapply(seq_len(nrow(variants)), function(i) {
+    v <- variants[i, ]
+    here <- Filter(function(r) identical(r$chrom, paste0("chr", v$chromosome)) &&
+      isTRUE(as.numeric(r$end) == v$position), records)
+    same <- Filter(function(r) identical(r$alt, v$allele), here)
+    r <- postgwas_first(if (length(same)) same else here)
+    if (!is.list(r)) r <- list()
+    f <- r$features %||% list()
+    data.frame(input = v$input, rsid = v$rsid, chromosome = v$chromosome, position = v$position,
+      regulome_rank = r$regulome_score$ranking %||% NA,
+      regulome_probability = postgwas_number(r$regulome_score$probability),
+      tf_binding = f$ChIP %||% NA, chromatin_accessibility = f$Chromatin_accessibility %||% NA,
+      footprint = f$Footprint %||% NA, motif = f$PWM %||% NA, qtl = f$QTL %||% NA,
+      stringsAsFactors = FALSE)
+  })
+  do.call(rbind, rows)
+}
+
+annotate_regulomedb <- function(vep_file, out_prefix) {
+  postgwas_require()
+  variants <- postgwas_annotated_variants(read_vep_table(vep_file))
+  message("Sending ", nrow(variants), " variant(s) to RegulomeDB. This step needs an internet connection.")
+  regions <- paste0("chr", variants$chromosome, ":", format(variants$position - 1, scientific = FALSE, trim = TRUE),
+    "-", format(variants$position, scientific = FALSE, trim = TRUE))
+  pieces <- postgwas_regulomedb_query(unique(regions))
+  json <- paste0("[", paste(pieces, collapse = ","), "]")
+  dir.create(dirname(out_prefix), recursive = TRUE, showWarnings = FALSE)
+  writeLines(json, paste0(out_prefix, ".json"), useBytes = TRUE)
+  table <- regulomedb_table(jsonlite::fromJSON(json, simplifyVector = FALSE), variants)
+  postgwas_write_table(table, paste0(out_prefix, ".tsv"))
+  postgwas_write_release("RegulomeDB summary service (api.regulomedb.org), version 3.0 beta", out_prefix)
+  absent <- table$input[is.na(table$regulome_rank)]
+  if (length(absent)) message("RegulomeDB has no record for: ", paste(absent, collapse = ", "), ".")
+  message("RegulomeDB ranked ", sum(!is.na(table$regulome_rank)), " of ", nrow(table), " variant(s).")
+  invisible(table)
+}
+
+read_regulomedb_json <- function(path, vep_file) {
+  postgwas_require()
+  answers <- jsonlite::fromJSON(paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n"),
+    simplifyVector = FALSE)
+  regulomedb_table(answers, postgwas_annotated_variants(read_vep_table(vep_file)))
+}
+
+# ---- GTEx ------------------------------------------------------------------------------------------------------
+# Significant single-tissue eQTLs of each variant, from the GTEx Portal API v2. GTEx names a variant by its GRCh38
+# position and alleles, for example chr12_120987058_A_G_b38. The effect size (NES) is for the alternative allele.
+postgwas_gtex_query <- function(ids, dataset, block = 50) {
+  pieces <- character()
+  for (first in seq(1, length(ids), by = block)) {
+    chunk <- ids[first:min(first + block - 1, length(ids))]
+    page <- 0L
+    repeat {
+      req <- httr2::req_url_query(postgwas_service_request("gtex", "/association/singleTissueEqtl"),
+        variantId = chunk, datasetId = dataset, page = page, itemsPerPage = 1000L, .multi = "explode")
+      text <- postgwas_service_json(req, "gtex")
+      pieces <- c(pieces, text)
+      info <- jsonlite::fromJSON(text, simplifyVector = FALSE)$paging_info
+      page <- page + 1L
+      if (is.null(info$numberOfPages) || page >= info$numberOfPages) break
+    }
+  }
+  pieces
+}
+
+gtex_table <- function(answers, variants) {
+  records <- unlist(lapply(answers, function(a) a$data), recursive = FALSE)
+  columns <- c("input", "rsid", "gtex_variant_id", "gene", "gencode_id", "tissue", "nes", "p_value", "dataset")
+  if (!length(records)) return(stats::setNames(data.frame(matrix(nrow = 0, ncol = length(columns))), columns))
+  table <- do.call(rbind, lapply(records, function(r) data.frame(gtex_variant_id = r$variantId,
+    gene = r$geneSymbol %||% NA, gencode_id = r$gencodeId %||% NA, tissue = r$tissueSiteDetailId %||% NA,
+    nes = postgwas_number(r$nes), p_value = postgwas_number(r$pValue), dataset = r$datasetId %||% NA,
+    stringsAsFactors = FALSE)))
+  # Two inputs can name the same variant (an rsID and its position): each gets the eQTLs.
+  table <- merge(variants[!is.na(variants$gtex_id), c("input", "rsid", "gtex_id")], table,
+    by.x = "gtex_id", by.y = "gtex_variant_id")
+  names(table)[names(table) == "gtex_id"] <- "gtex_variant_id"
+  table <- table[order(match(table$input, variants$input), table$p_value), columns]
+  rownames(table) <- NULL
+  table
+}
+
+annotate_gtex <- function(vep_file, out_prefix, dataset = "gtex_v10") {
+  postgwas_require()
+  variants <- postgwas_annotated_variants(read_vep_table(vep_file))
+  postgwas_skip_message(variants, "GTEx")
+  ids <- unique(stats::na.omit(variants$gtex_id))
+  if (!length(ids)) stop("No variant to send to GTEx.", call. = FALSE)
+  message("Sending ", length(ids), " variant(s) to GTEx (", dataset, "). This step needs an internet connection.")
+  pieces <- postgwas_gtex_query(ids, dataset)
+  json <- paste0("[", paste(pieces, collapse = ","), "]")
+  dir.create(dirname(out_prefix), recursive = TRUE, showWarnings = FALSE)
+  writeLines(json, paste0(out_prefix, ".json"), useBytes = TRUE)
+  table <- gtex_table(jsonlite::fromJSON(json, simplifyVector = FALSE), variants)
+  postgwas_write_table(table, paste0(out_prefix, ".tsv"))
+  meta <- jsonlite::fromJSON(postgwas_service_json(httr2::req_url_query(
+    postgwas_service_request("gtex", "/metadata/dataset"), datasetId = dataset), "gtex"), simplifyVector = FALSE)
+  meta <- postgwas_first(meta)
+  postgwas_write_release(paste0(meta$displayName %||% paste("GTEx", dataset), " (", dataset, "), GENCODE ",
+    meta$gencodeVersion %||% "unknown"), out_prefix)
+  message("GTEx returned ", nrow(table), " significant eQTL(s) for ", length(unique(table$input)), " of ",
+    nrow(variants), " variant(s).")
+  invisible(table)
+}
+
+read_gtex_json <- function(path, vep_file) {
+  postgwas_require()
+  answers <- jsonlite::fromJSON(paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n"),
+    simplifyVector = FALSE)
+  gtex_table(answers, postgwas_annotated_variants(read_vep_table(vep_file)))
+}
+
+# One line per variant: the RegulomeDB rank and the eQTLs, summarised. Used in steps P.5 and P.9.
+regulatory_summary <- function(regulome, gtex) {
+  rows <- lapply(seq_len(nrow(regulome)), function(i) {
+    e <- gtex[gtex$input == regulome$input[i], , drop = FALSE]
+    best <- if (nrow(e)) e[which.min(e$p_value), ] else NULL
+    data.frame(input = regulome$input[i], rsid = regulome$rsid[i], regulome_rank = regulome$regulome_rank[i],
+      regulome_probability = regulome$regulome_probability[i], eqtls = nrow(e),
+      eqtl_genes = if (nrow(e)) paste(unique(e$gene), collapse = ",") else NA,
+      eqtl_tissues = length(unique(e$tissue)),
+      strongest_eqtl = if (nrow(e)) paste0(best$gene, " in ", best$tissue, " (p ", postgwas_number_text(best$p_value, 2), ")") else NA,
+      stringsAsFactors = FALSE)
+  })
+  do.call(rbind, rows)
+}
+
+# ---- GWAS Catalog ------------------------------------------------------------------------------------------------
+# REST API v2 (v1 was retired in August 2026). For each rsID: the reported associations, smallest p-value first
+# (at most `max_associations`, with the total count). For each position: the catalogued variants within `window`
+# base pairs.
+postgwas_gwas_catalog_query <- function(variants, window, max_associations) {
+  out <- list()
+  for (i in seq_len(nrow(variants))) {
+    v <- variants[i, ]
+    hits <- NULL
+    if (!is.na(v$rsid)) {
+      req <- httr2::req_url_query(postgwas_service_request("gwas_catalog", "/associations"), rs_id = v$rsid,
+        size = max_associations, sort = "p_value", direction = "asc")
+      hits <- jsonlite::fromJSON(postgwas_service_json(req, "gwas_catalog"), simplifyVector = FALSE)
+    }
+    nearby <- list()
+    page <- 0L
+    repeat {
+      req <- httr2::req_url_query(postgwas_service_request("gwas_catalog", "/single-nucleotide-polymorphisms"),
+        chromosome = v$chromosome, bp_start = format(max(1, v$position - window), scientific = FALSE),
+        bp_end = format(v$position + window, scientific = FALSE), size = 200L, page = page)
+      answer <- jsonlite::fromJSON(postgwas_service_json(req, "gwas_catalog"), simplifyVector = FALSE)
+      nearby <- c(nearby, answer$`_embedded`$snps %||% list())
+      page <- page + 1L
+      if (is.null(answer$page$totalPages) || page >= answer$page$totalPages || page >= 10L) break
+    }
+    out[[i]] <- list(input = v$input, rsid = v$rsid, associations = hits, nearby = nearby)
+  }
+  out
+}
+
+gwas_catalog_table <- function(answers) {
+  rows <- lapply(answers, function(a) {
+    hits <- a$associations$`_embedded`$associations %||% list()
+    if (!length(hits)) return(NULL)
+    total <- as.integer(a$associations$page$totalElements %||% length(hits))
+    do.call(rbind, lapply(hits, function(h) data.frame(input = a$input, rsid = a$rsid, associations_total = total,
+      trait = paste(vapply(h$efo_traits %||% list(), function(t) t$efo_trait %||% "", character(1)), collapse = ";"),
+      reported_trait = paste(unlist(h$reported_trait), collapse = ";"),
+      p_value = postgwas_p_text(postgwas_number(h$pvalue_mantissa), h$pvalue_exponent %||% NA),
+      effect_allele = paste(unlist(h$snp_effect_allele), collapse = ";"),
+      study = h$accession_id %||% NA, pubmed_id = h$pubmed_id %||% NA, first_author = h$first_author %||% NA,
+      stringsAsFactors = FALSE)))
+  })
+  table <- do.call(rbind, rows)
+  if (is.null(table)) table <- data.frame(input = character(), rsid = character(), associations_total = integer(),
+    trait = character(),
+    reported_trait = character(), p_value = character(), effect_allele = character(), study = character(),
+    pubmed_id = character(), first_author = character(), stringsAsFactors = FALSE)
+  table
+}
+
+gwas_catalog_nearby_table <- function(answers, variants) {
+  rows <- lapply(answers, function(a) {
+    v <- variants[variants$input == a$input, ][1, ]
+    snps <- Filter(function(s) !identical(s$rs_id, a$rsid), a$nearby)
+    if (!length(snps)) return(NULL)
+    do.call(rbind, lapply(snps, function(s) {
+      position <- postgwas_number(s$locations[[1]]$chromosome_position)
+      data.frame(input = a$input, nearby_rsid = s$rs_id, position = position, distance = position - v$position,
+        mapped_genes = paste(unlist(s$mapped_genes), collapse = ","), stringsAsFactors = FALSE)
+    }))
+  })
+  table <- do.call(rbind, rows)
+  if (is.null(table)) table <- data.frame(input = character(), nearby_rsid = character(), position = numeric(),
+    distance = numeric(), mapped_genes = character(), stringsAsFactors = FALSE)
+  table[order(match(table$input, variants$input), abs(table$distance)), ]
+}
+
+annotate_gwas_catalog <- function(vep_file, out_prefix, window = 100000, max_associations = 200L) {
+  postgwas_require()
+  variants <- postgwas_annotated_variants(read_vep_table(vep_file))
+  message("Asking the GWAS Catalog about ", nrow(variants), " variant(s). This step needs an internet connection.")
+  answers <- postgwas_gwas_catalog_query(variants, window, max_associations)
+  dir.create(dirname(out_prefix), recursive = TRUE, showWarnings = FALSE)
+  writeLines(jsonlite::toJSON(answers, auto_unbox = TRUE, null = "null", digits = NA), paste0(out_prefix, ".json"),
+    useBytes = TRUE)
+  table <- gwas_catalog_table(answers)
+  nearby <- gwas_catalog_nearby_table(answers, variants)
+  postgwas_write_table(table, paste0(out_prefix, ".tsv"))
+  postgwas_write_table(nearby, paste0(out_prefix, "_nearby.tsv"))
+  meta <- jsonlite::fromJSON(postgwas_service_json(postgwas_service_request("gwas_catalog", "/metadata"),
+    "gwas_catalog"), simplifyVector = FALSE)
+  postgwas_write_release(c(paste("GWAS Catalog data release", meta$data_release_date %||% "unknown"),
+    paste("GWAS Catalog REST API", meta$version %||% "2"), paste("Window for nearby variants", format(window, big.mark = ",", scientific = FALSE), "bp on each side")),
+    out_prefix)
+  totals <- vapply(answers, function(a) as.integer(a$associations$page$totalElements %||% 0L), integer(1))
+  message("The GWAS Catalog lists ", sum(totals), " association(s) at ", sum(totals > 0), " of ", nrow(variants),
+    " variant(s). The table keeps at most ", max_associations, " per variant, smallest p-value first.")
+  invisible(table)
+}
+
+read_gwas_catalog_json <- function(path) {
+  postgwas_require()
+  gwas_catalog_table(jsonlite::fromJSON(paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n"),
+    simplifyVector = FALSE))
+}
+
+# ---- Open Targets Platform ---------------------------------------------------------------------------------------
+# GraphQL API. For each variant: the GWAS credible sets that contain it, with the posterior probability of the
+# variant in each set and the gene with the highest locus-to-gene (L2G) score. Sets with the highest posterior
+# probability come first; at most `max_sets` per variant, with the total count.
+postgwas_open_targets_graphql <- function(query, variables = stats::setNames(list(), character())) {
+  req <- httr2::req_body_json(postgwas_service_request("open_targets", "/graphql"),
+    list(query = query, variables = variables), auto_unbox = TRUE)
+  # GraphQL reports a wrong query with HTTP 400 and a message in the body: read the message.
+  req <- httr2::req_error(req, is_error = function(resp) !httr2::resp_status(resp) %in% c(200L, 400L))
+  text <- postgwas_service_json(req, "open_targets")
+  errors <- jsonlite::fromJSON(text, simplifyVector = FALSE)$errors
+  if (length(errors)) stop("The Open Targets Platform rejected the query: ", errors[[1]]$message, call. = FALSE)
+  text
+}
+
+postgwas_open_targets_query <- paste(
+  "query($id: String!, $size: Int!) { variant(variantId: $id) { variantId rsIds",
+  "credibleSetsView(studyTypes: [gwas], sort: [{key: POSTERIOR_PROBABILITY, direction: DESCENDING}],",
+  "page: {index: 0, size: $size}) { count rows { credibleSetId studyId traitFromSource posteriorProbability",
+  "locusSize leadVariantId pValueMantissa pValueExponent fineMappingMethod confidence",
+  "topL2GApprovedSymbol topL2GScore } } } }")
+
+open_targets_table <- function(answers) {
+  rows <- lapply(answers, function(a) {
+    sets <- a$data$variant$credibleSetsView
+    if (is.null(sets) || !length(sets$rows)) return(NULL)
+    do.call(rbind, lapply(sets$rows, function(r) data.frame(input = a$input, open_targets_id = a$open_targets_id,
+      credible_sets_total = sets$count, credible_set = r$credibleSetId, study = r$studyId,
+      trait = r$traitFromSource %||% NA, posterior_probability = postgwas_number(r$posteriorProbability),
+      set_size = r$locusSize %||% NA, lead_variant = r$leadVariantId %||% NA,
+      p_value = postgwas_p_text(postgwas_number(r$pValueMantissa), r$pValueExponent %||% NA, 3),
+      method = r$fineMappingMethod %||% NA, confidence = r$confidence %||% NA,
+      top_l2g_gene = r$topL2GApprovedSymbol %||% NA, top_l2g_score = postgwas_number(r$topL2GScore),
+      stringsAsFactors = FALSE)))
+  })
+  table <- do.call(rbind, rows)
+  if (is.null(table)) table <- data.frame(input = character(), open_targets_id = character(),
+    credible_sets_total = integer(), credible_set = character(), study = character(), trait = character(),
+    posterior_probability = numeric(), set_size = integer(), lead_variant = character(), p_value = character(),
+    method = character(), confidence = integer(), top_l2g_gene = character(), top_l2g_score = numeric(),
+    stringsAsFactors = FALSE)
+  table
+}
+
+annotate_open_targets <- function(vep_file, out_prefix, max_sets = 25L) {
+  postgwas_require()
+  variants <- postgwas_annotated_variants(read_vep_table(vep_file))
+  postgwas_skip_message(variants, "The Open Targets Platform")
+  variants <- variants[variants$snv, , drop = FALSE]
+  message("Asking the Open Targets Platform about ", nrow(variants), " variant(s). This step needs an internet connection.")
+  answers <- lapply(seq_len(nrow(variants)), function(i) {
+    text <- postgwas_open_targets_graphql(postgwas_open_targets_query,
+      list(id = variants$open_targets_id[i], size = as.integer(max_sets)))
+    c(list(input = variants$input[i], open_targets_id = variants$open_targets_id[i]),
+      jsonlite::fromJSON(text, simplifyVector = FALSE))
+  })
+  dir.create(dirname(out_prefix), recursive = TRUE, showWarnings = FALSE)
+  writeLines(jsonlite::toJSON(answers, auto_unbox = TRUE, null = "null", digits = NA), paste0(out_prefix, ".json"),
+    useBytes = TRUE)
+  table <- open_targets_table(answers)
+  postgwas_write_table(table, paste0(out_prefix, ".tsv"))
+  meta <- jsonlite::fromJSON(postgwas_open_targets_graphql("{ meta { dataVersion { year month } } }"),
+    simplifyVector = FALSE)$data$meta$dataVersion
+  postgwas_write_release(paste0("Open Targets Platform release ", meta$year, ".", meta$month), out_prefix)
+  absent <- vapply(answers, function(a) is.null(a$data$variant), logical(1))
+  if (any(absent)) message("The Open Targets Platform has no record for: ",
+    paste(variants$input[absent], collapse = ", "), ".")
+  message("The Open Targets Platform lists GWAS credible sets for ", length(unique(table$input)), " of ",
+    nrow(variants), " variant(s). The table keeps at most ", max_sets, " per variant, highest posterior probability first.")
+  invisible(table)
+}
+
+read_open_targets_json <- function(path) {
+  postgwas_require()
+  open_targets_table(jsonlite::fromJSON(paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n"),
+    simplifyVector = FALSE))
+}
+
+# One line per variant: what the GWAS Catalog and the Open Targets Platform report. Used in steps P.6 and P.9.
+known_summary <- function(vep, catalog, nearby, targets) {
+  rows <- lapply(seq_len(nrow(vep)), function(i) {
+    id <- vep$input[i]
+    g <- catalog[catalog$input == id, , drop = FALSE]
+    t <- targets[targets$input == id, , drop = FALSE]
+    best_gene <- if (nrow(t) && any(!is.na(t$top_l2g_gene))) {
+      genes <- table(t$top_l2g_gene)
+      names(genes)[which.max(genes)]
+    } else NA
+    data.frame(input = id, rsid = vep$rsid[i], catalog_associations = if (nrow(g)) g$associations_total[1] else 0L,
+      catalog_traits = if (nrow(g)) paste(utils::head(unique(g$trait[nzchar(g$trait)]), 3), collapse = "; ") else NA,
+      catalog_nearby = sum(nearby$input == id),
+      credible_sets = if (nrow(t)) t$credible_sets_total[1] else 0L,
+      most_frequent_l2g_gene = best_gene, stringsAsFactors = FALSE)
+  })
+  do.call(rbind, rows)
+}
