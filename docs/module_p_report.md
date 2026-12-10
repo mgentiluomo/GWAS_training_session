@@ -266,3 +266,40 @@ Open questions (the lesson uses the choice in brackets):
 5. Nearest gene for an intergenic lead. VEP over REST gives no nearest gene, so P.9 writes "no gene" at L2 and points to the regional plot of step 7.6 and to the eQTL genes. (Kept simple; a call to the Ensembl overlap endpoint could add it.)
 6. OpenCRAVAT web version did not answer. (SNPnexus is the main platform; OpenCRAVAT is an option.)
 7. Licences of SpliceAI and ANNOVAR. (The table says "see the licence" instead of stating it.)
+
+### Decisions on the open questions of P.5 to P.9 (10 December 2026)
+
+| Question | Decision | Change |
+| --- | --- | --- |
+| 1. GTEx release | v10 | None. |
+| 2. RegulomeDB address | Keep the "Download TSV" address. | P.5 now says that RegulomeDB does not document it as an API, that it may change without notice, and that the saved copy is then the fallback. |
+| 3. GWAS Catalog window | 100 kb | None. |
+| 4. Offline copy of P.5 and P.6 | Into the next data release, not now. | None in the lesson ("if your course data include them" stays). The files wait in the staging folder. |
+| 5. Nearest gene | Ensembl `overlap/region`, protein-coding genes, 500 kb on each side of the lead. | New helper `annotate_nearest_gene()`, its reader and a new column of the locus table. Offline test with a trimmed saved answer. |
+| 6. Platforms | SNPnexus main, OpenCRAVAT alternative. | None. |
+| 7. Licences | State the real licences, code and precomputed data separately. | P.7 table, checked on the official pages (below). |
+
+Nearest gene (P.9):
+
+- The Ensembl documentation of `GET overlap/region` allows regions of at most 5 Mb and a `biotype` filter. The helper asks for `feature=gene` and `biotype=protein_coding` in a 1 Mb window, one request per distinct position. It uses the throttling and retries of the other Ensembl calls. The distance is 0 inside a gene, otherwise the distance to the nearest end of the gene.
+- It saves `sP-9_nearest_genes.json`, `.tsv` and `_release.txt` (Ensembl release 116, the window and the date).
+- Course result: L1 none within 500,000 bp (a gene desert; the lead lies in a non-coding RNA gene), L2 ZNF367 at 8,503 bp, L3 HNF1A at 12,622 bp. The public example gives APOE and TCF7L2, both with the variant inside the gene.
+- Test fixture `scripts/tests/fixtures/ensembl_overlap_public_example.json` (1,859 bytes): the real answer for rs429358 and rs7903146, trimmed to the three nearest genes. The test also moves rs7903146 upstream of TCF7L2 to check a non-zero distance (50,015 bp), and checks "none within 500,000 bp".
+- Whole numbers with a thousands comma now use a helper that works with a decimal comma. The old `format(big.mark = ",")` call warned when R used a decimal comma. The text it writes is unchanged.
+
+Licences (P.7), from the official pages on 10 December 2026:
+
+- ANNOVAR, from its [download form](https://www.openbioinformatics.org/annovar/annovar_download_form.php): free for personal, academic and non-profit use; commercial users buy a licence from QIAGEN. The annotation databases keep their own terms; dbNSFP, for example, has academic and commercial versions.
+- SpliceAI, from its [repository](https://github.com/Illumina/SpliceAI) and [LICENSE](https://github.com/Illumina/SpliceAI/blob/master/LICENSE): code under the PolyForm Strict License 1.0.0 (non-commercial use only). The trained models are under CC BY-NC 4.0. The precomputed scores are free for academic and not-for-profit use, and other use needs a licence from Illumina. The repository has been archived (read-only) since April 2026.
+
+What ran (Windows 11, R 4.5.2, Python 3.12):
+
+- The whole lesson knitted against the course data (exit 0, no warning). The P.4 to P.6 tables of this run are byte-identical to the staging copy. Two sentences of P.9 were shortened after the run; no code changed.
+- Checks, each on its own, all exit 0: notebook export, step export, `--check-notebooks`, `test_course_exports.py`, `test_student_notebooks.py`, `test_project_package.py`, `check_text.py` (0 errors, 0 warnings), `check_course.R`, `test_postgwas.R`.
+- Agents: one subagent read the official ANNOVAR and SpliceAI pages. Codex was not used.
+
+Staging: `sP-9_nearest_genes.json`, `.tsv` and `_release.txt` were added to `C:\WEB_site\data_sources\module_p_staging_20261210b\module_p\` (now 19 files), and `SHA256SUMS.txt` was rebuilt and verified.
+
+Open question:
+
+8. Should the next data release also include `sP-9_nearest_genes.tsv`? (P.9 offers it as a saved copy, with the same wording as P.5 and P.6.)

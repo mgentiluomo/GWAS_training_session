@@ -411,6 +411,9 @@ postgwas_number_text <- function(x, digits = 6, keep_zeros = FALSE) {
   trimws(out)
 }
 
+# Whole numbers with a comma between thousands (500,000), whatever the decimal mark of R.
+postgwas_count_text <- function(x) formatC(as.numeric(x), format = "d", big.mark = ",", decimal.mark = ".")
+
 postgwas_p_text <- function(mantissa, exponent, digits = 6) {
   ifelse(is.na(suppressWarnings(as.numeric(mantissa))) | is.na(exponent), NA_character_,
     paste0(postgwas_number_text(mantissa, digits), "e", exponent))
@@ -656,7 +659,7 @@ annotate_gwas_catalog <- function(vep_file, out_prefix, window = 100000, max_ass
   meta <- jsonlite::fromJSON(postgwas_service_json(postgwas_service_request("gwas_catalog", "/metadata"),
     "gwas_catalog"), simplifyVector = FALSE)
   postgwas_write_release(c(paste("GWAS Catalog data release", meta$data_release_date %||% "unknown"),
-    paste("GWAS Catalog REST API", meta$version %||% "2"), paste("Window for nearby variants", format(window, big.mark = ",", scientific = FALSE), "bp on each side")),
+    paste("GWAS Catalog REST API", meta$version %||% "2"), paste("Window for nearby variants", postgwas_count_text(window), "bp on each side")),
     out_prefix)
   totals <- vapply(answers, function(a) as.integer(a$associations$page$totalElements %||% 0L), integer(1))
   message("The GWAS Catalog lists ", sum(totals), " association(s) at ", sum(totals > 0), " of ", nrow(variants),
@@ -767,12 +770,86 @@ known_summary <- function(vep, catalog, nearby, targets) {
   do.call(rbind, rows)
 }
 
+# ---- Step P.9: the nearest protein-coding gene ------------------------------------------------------------------
+# The Ensembl overlap service lists the genes in a region (at most 5 Mb per request). We ask for the protein-coding
+# genes within `window` base pairs on each side of each variant. The distance is 0 when the variant lies inside a
+# gene, otherwise the number of base pairs to the nearest end of the gene.
+postgwas_overlap_query <- function(variants, window) {
+  answers <- list()
+  for (i in seq_len(nrow(variants))) {
+    region <- paste0(variants$chromosome[i], ":", format(max(1, variants$position[i] - window), scientific = FALSE),
+      "-", format(variants$position[i] + window, scientific = FALSE))
+    done <- Filter(function(a) identical(a$region, region), answers)
+    if (length(done)) {
+      answers[[variants$input[i]]] <- utils::modifyList(done[[1]], list(input = variants$input[i]))
+      next
+    }
+    req <- httr2::req_url_query(postgwas_request(paste0("/overlap/region/human/", region)),
+      feature = "gene", biotype = "protein_coding")
+    resp <- tryCatch(httr2::req_perform(req), error = function(e) stop("Ensembl did not answer as expected (",
+      conditionMessage(e), "). The service may be busy or down. Wait a few minutes and run the chunk again.",
+      call. = FALSE))
+    answers[[variants$input[i]]] <- list(input = variants$input[i], region = region, window = window,
+      genes = jsonlite::fromJSON(httr2::resp_body_string(resp), simplifyVector = FALSE))
+  }
+  answers
+}
+
+nearest_gene_table <- function(answers, variants, window = 500000) {
+  rows <- lapply(seq_len(nrow(variants)), function(i) {
+    genes <- answers[[variants$input[i]]]$genes %||% list()
+    position <- variants$position[i]
+    distance <- vapply(genes, function(g) if (g$start <= position && position <= g$end) 0 else
+      min(abs(position - g$start), abs(position - g$end)), numeric(1))
+    best <- if (length(genes)) genes[[order(distance, vapply(genes, function(g) g$start, numeric(1)))[1]]] else NULL
+    data.frame(input = variants$input[i], rsid = variants$rsid[i], chromosome = variants$chromosome[i],
+      position = position, protein_coding_genes = length(genes),
+      nearest_gene = if (is.null(best)) NA else best$external_name %||% best$id,
+      nearest_gene_id = if (is.null(best)) NA else best$id,
+      distance = if (is.null(best)) NA else min(distance), window = as.numeric(window), stringsAsFactors = FALSE)
+  })
+  do.call(rbind, rows)
+}
+
+# Saves <out_prefix>.json (what Ensembl sent back), <out_prefix>.tsv (one row per variant) and the release file.
+annotate_nearest_gene <- function(vep_file, out_prefix, window = 500000) {
+  postgwas_require()
+  vep <- read_vep_table(vep_file)
+  vep <- vep[!is.na(vep$position), , drop = FALSE]
+  if (!nrow(vep)) stop("The table of step P.4 has no annotated variant.", call. = FALSE)
+  variants <- data.frame(input = vep$input, rsid = vep$rsid, chromosome = as.character(vep$chromosome),
+    position = vep$position, stringsAsFactors = FALSE)
+  message("Asking Ensembl for the protein-coding genes near ", nrow(variants), " variant(s). ",
+    "This step needs an internet connection.")
+  answers <- postgwas_overlap_query(variants, window)
+  writeLines(jsonlite::toJSON(unname(answers), auto_unbox = TRUE, pretty = FALSE, digits = NA),
+    paste0(out_prefix, ".json"), useBytes = TRUE)
+  table <- nearest_gene_table(answers, variants, window)
+  postgwas_write_table(table, paste0(out_prefix, ".tsv"))
+  postgwas_write_release(c(paste("Ensembl release", postgwas_ensembl_release()),
+    paste("Window", postgwas_count_text(window), "bp on each side, protein-coding genes only")),
+    out_prefix)
+  message("Found a protein-coding gene within ", postgwas_count_text(window),
+    " bp for ", sum(!is.na(table$nearest_gene)), " of ", nrow(table), " variant(s).")
+  table
+}
+
+read_nearest_gene_json <- function(path, vep_file) {
+  vep <- read_vep_table(vep_file)
+  vep <- vep[!is.na(vep$position), , drop = FALSE]
+  answers <- jsonlite::fromJSON(path, simplifyVector = FALSE)
+  names(answers) <- vapply(answers, function(a) a$input, character(1))
+  nearest_gene_table(answers, data.frame(input = vep$input, rsid = vep$rsid,
+    chromosome = as.character(vep$chromosome), position = vep$position, stringsAsFactors = FALSE),
+    window = if (length(answers)) answers[[1]]$window else NA)
+}
+
 # ---- Step P.9: the final locus table ---------------------------------------------------------------------------
 # One row per locus, in the style of a results table of a paper. `loci` is the table of step P.1, `stats` the
 # summary statistics of step 6.8, `sets` the credible sets of step P.3, `vep` the table of step P.4, and
 # `regulatory` and `known` the summaries of steps P.5 and P.6. The odds ratio and its 95% confidence interval come
 # from the effect size (beta) and its standard error: exp(beta - 1.96 SE) to exp(beta + 1.96 SE).
-locus_report <- function(loci, stats, sets, vep, regulatory, known) {
+locus_report <- function(loci, stats, sets, vep, regulatory, known, nearest = NULL) {
   text <- function(x, digits = 3) postgwas_number_text(x, digits)
   ratio <- function(x) postgwas_number_text(x, 3, keep_zeros = TRUE)
   plural <- function(n, word) paste0(n, " ", word, if (isTRUE(n == 1)) "" else "s")
@@ -787,6 +864,10 @@ locus_report <- function(loci, stats, sets, vep, regulatory, known) {
       if (!is.na(v$gene_id) && nzchar(v$gene_id)) v$gene_id else "no gene"
     r <- regulatory[match(lead, regulatory$input), ]
     k <- known[match(lead, known$input), ]
+    n <- if (is.null(nearest)) NULL else nearest[match(lead, nearest$input), ]
+    nearest_text <- if (is.null(n) || is.na(n$input)) "not annotated" else if (is.na(n$nearest_gene))
+      paste("none within", postgwas_count_text(n$window), "bp") else paste0(n$nearest_gene, " (", if (n$distance == 0) "inside the gene" else
+      paste(postgwas_count_text(n$distance), "bp"), ")")
     regulatory_text <- if (is.na(r$input)) "not annotated" else paste0("RegulomeDB ", r$regulome_rank, " (score ",
       text(r$regulome_probability), "); ", plural(r$eqtls, "GTEx eQTL"),
       if (r$eqtls > 0) paste0(", strongest ", r$strongest_eqtl) else "")
@@ -797,6 +878,7 @@ locus_report <- function(loci, stats, sets, vep, regulatory, known) {
     data.frame(locus = loci$locus[i], lead = lead, rsid = loci$rsid[i], effect_allele = s$effect_allele,
       odds_ratio_95ci = paste0(ratio(s$odds_ratio), " (", ratio(low), " to ", ratio(high), ")"),
       p_value = text(s$p_value), credible_set_size = sum(sets$locus == loci$locus[i]),
+      nearest_protein_coding_gene = nearest_text,
       gene_and_consequence = if (is.na(v$input)) "not annotated" else paste0(gene, ": ", v$consequence),
       regulatory_evidence = regulatory_text, known_associations = known_text, stringsAsFactors = FALSE)
   })

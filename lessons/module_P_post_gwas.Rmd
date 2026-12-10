@@ -43,7 +43,7 @@ source("R/postgwas.R")
 - **Full route.** Follow steps P.1 to P.9 in order. You start from your own GWAS results of modules 6 and 7.
 - **Annotation only.** You already have variants of interest, from this course or from your own study. Go straight to [step P.4](#step-p-4) and continue to step P.7. These steps need R, RStudio, this project, the packages `httr2` and `jsonlite`, an internet connection and a text file with your variants. They do not need modules 0 to 7, the course data or the data password. Step P.8 is reading only. Step P.9 needs the full route.
 
-**How long it takes.** About 3 hours for the full route, and about 1 hour and 30 minutes for the annotation route. Each code step runs in about one minute or less. Steps P.4 to P.7 need an internet connection.
+**How long it takes.** About 3 hours for the full route, and about 1 hour and 30 minutes for the annotation route. Each code step runs in about one minute or less. Steps P.4 to P.7 and step P.9 need an internet connection.
 
 **What you need for the full route.** Your files at step 6.8: the final cohort of step 5.7, the covariates of step 6.3, the summary statistics of step 6.8 and the clumps of step 7.5. The first chunk of the module notebook checks these files. If some are missing, it tells you which ones, and you can still start at step P.4.
 
@@ -626,7 +626,7 @@ curl -s "https://api.regulomedb.org/summary/?regions=chr12:120987057-120987058&g
 curl -s "https://gtexportal.org/api/v2/association/singleTissueEqtl?variantId=chr12_120987058_A_G_b38&datasetId=gtex_v10"
 ```
 
-The first command asks RegulomeDB about one position. RegulomeDB counts positions from 0, so the variant at 120,987,058 is the region from 120,987,057 to 120,987,058. `genome=GRCh38` sets the genome build. `format=json` asks for JSON. This is the address that the "Download TSV" button of the RegulomeDB site uses, with JSON instead of TSV. The second command asks GTEx for the eQTLs of one variant. GTEx writes a variant as chromosome, position, reference allele and alternative allele, with `b38` for GRCh38. `datasetId=gtex_v10` chooses the GTEx release. The R helper sends up to 20 variants to RegulomeDB and up to 50 to GTEx in one request, and waits between requests.
+The first command asks RegulomeDB about one position. RegulomeDB counts positions from 0, so the variant at 120,987,058 is the region from 120,987,057 to 120,987,058. `genome=GRCh38` sets the genome build. `format=json` asks for JSON. This is the address that the "Download TSV" button of the RegulomeDB site uses, with JSON instead of TSV. RegulomeDB does not document it as an API, so it may change without notice, and the saved copy shown under the command is then the fallback. The second command asks GTEx for the eQTLs of one variant. GTEx writes a variant as chromosome, position, reference allele and alternative allele, with `b38` for GRCh38. `datasetId=gtex_v10` chooses the GTEx release. The R helper sends up to 20 variants to RegulomeDB and up to 50 to GTEx in one request, and waits between requests.
 
 <details><summary>Show the expected result</summary>
 
@@ -823,8 +823,8 @@ Both platforms accept a VCF file. [VCF](../docs/glossary.md#vcf-bcf) is the stan
 | [UCSC Genome Browser](https://genome.ucsc.edu/) | Shows any region with tracks: genes, regulation, conservation, GWAS Catalog. | GRCh38 and GRCh37 | Web, API and download | [Kent et al. 2002](https://pubmed.ncbi.nlm.nih.gov/12045153/) |
 | [LDlink](https://ldlink.nih.gov/) | Computes LD between variants in the populations of the 1000 Genomes Project. | GRCh37 and GRCh38 | Web, and an API with a free personal token | [Machiela and Chanock 2015](https://pubmed.ncbi.nlm.nih.gov/26139635/) |
 | [eQTL Catalogue](https://www.ebi.ac.uk/eqtl/) | eQTL results from many studies and tissues, processed in one uniform way. | GRCh38 | Web, API and download | [Kerimov et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34493866/) |
-| [SpliceAI](https://github.com/Illumina/SpliceAI) | Predicts whether a variant changes how a gene's RNA is spliced. | GRCh37 and GRCh38 | Software to install; see the licence in its repository | [Jaganathan et al. 2019](https://pubmed.ncbi.nlm.nih.gov/30661751/) |
-| [ANNOVAR](https://annovar.openbioinformatics.org/) | Annotates large variant files from the command line, with gene and region databases. | GRCh37 (hg19) and GRCh38 (hg38) | Download after registration; see the site for its licence | [Wang et al. 2010](https://pubmed.ncbi.nlm.nih.gov/20601685/) |
+| [SpliceAI](https://github.com/Illumina/SpliceAI) | Predicts whether a variant changes how a gene's RNA is spliced. | GRCh37 and GRCh38 | Software to install. Code: [PolyForm Strict License 1.0.0](https://github.com/Illumina/SpliceAI/blob/master/LICENSE), non-commercial use only. Trained models: CC BY-NC 4.0. Precomputed scores: free for academic and not-for-profit use; other use needs a licence from Illumina ([README](https://github.com/Illumina/SpliceAI)). The repository is archived (read-only) since April 2026. | [Jaganathan et al. 2019](https://pubmed.ncbi.nlm.nih.gov/30661751/) |
+| [ANNOVAR](https://annovar.openbioinformatics.org/) | Annotates large variant files from the command line, with gene and region databases. | GRCh37 (hg19) and GRCh38 (hg38) | Download after registration. Software: free for personal, academic and non-profit use; commercial users buy a licence from QIAGEN ([licence](https://www.openbioinformatics.org/annovar/annovar_download_form.php)). Annotation databases keep their own terms: for example dbNSFP has separate academic and commercial versions. | [Wang et al. 2010](https://pubmed.ncbi.nlm.nih.gov/20601685/) |
 | [ENCODE SCREEN](https://screen.wenglab.org/) | Shows candidate regulatory elements, such as promoters and enhancers, and the cell types where they are active. | GRCh38 | Web and download | [ENCODE Project Consortium 2020](https://pubmed.ncbi.nlm.nih.gov/32728249/) |
 | [SNPnexus](https://www.snpnexus.org/) | Annotates a variant list with many sources in one query. | GRCh38 and GRCh37 | Web, no account | [Oscanoa et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32496546/); [Oscanoa et al. 2026](https://pubmed.ncbi.nlm.nih.gov/42109176/) |
 | [OpenCRAVAT](https://opencravat.org/) | Annotates variants with modules chosen from a store. | GRCh38 | Software to install (MIT licence); a web version | [Pagel et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32228266/) |
@@ -994,17 +994,21 @@ None.
 
 ## P.9 Reporting the loci {#step-p-9}
 
-<!-- step_meta: {"success_line": "3 loci written to sP-9_locus_table.tsv.", "student_summary": "We gather the results of steps P.1 to P.6 in one table with one row per locus, as in the results table of a paper: lead variant, effect allele, odds ratio with its 95% confidence interval, p-value, credible-set size, gene, consequence and public evidence. We then check which items of the STREGA reporting guideline apply.", "student_plink_options": []} -->
+<!-- step_meta: {"success_line": "3 loci written to sP-9_locus_table.tsv.", "student_summary": "We ask Ensembl for the nearest protein-coding gene of each lead variant. We gather the results of steps P.1 to P.6 in one table with one row per locus, as in the results table of a paper: lead variant, effect allele, odds ratio with its 95% confidence interval, p-value, credible-set size, nearest gene, consequence and public evidence. We then check which items of the STREGA reporting guideline apply.", "student_plink_options": []} -->
 
 ### What we do
 
-Build one table with one row per locus, from the results of steps P.1 to P.6, and save it. Then check the items of a reporting guideline that a paper on these loci must cover.
+Find the nearest protein-coding gene of each lead variant. Build one table with one row per locus, from the results of steps P.1 to P.6, and save it. Then check the items of a reporting guideline that a paper on these loci must cover.
+
+**This step needs the internet** for the nearest genes. Without a connection, read the saved copy as shown under the command.
 
 ### Why
 
 A paper reports each locus in one row of a table. A reader must find there the lead variant, the allele that the effect refers to, the size of the effect with its uncertainty, the p-value and what is known about the region. Every value in the row must come from a saved file, so that anyone can repeat the table.
 
 The **odds ratio** of a variant comes from its effect size (beta) in the logistic model of step 6.4: odds ratio = exp(beta). Its **95% [confidence interval](../docs/glossary.md#confidence-interval)** is exp(beta - 1.96 × SE) to exp(beta + 1.96 × SE), where SE is the [standard error](../docs/glossary.md#standard-error) of beta. An odds ratio always refers to the **effect allele**. Without the effect allele, a reader cannot know whether the allele raises or lowers the risk.
+
+**The nearest gene.** Papers often name a locus after its nearest gene. Step P.4 gives the gene that the lead variant lies in, but nothing for a variant between genes. So we ask the Ensembl overlap service for the protein-coding genes within 500 kb on each side of each lead variant, the window of step P.1. The distance is 0 when the variant lies inside a gene. Otherwise it is the number of base pairs to the nearest end of the gene. The nearest gene is a label, not a conclusion: the gene that a signal acts through can be farther away, as the eQTLs of step P.5 showed.
 
 **Reporting guidelines.** STREGA, STrengthening the REporting of Genetic Association studies ([Little et al. 2009](https://pubmed.ncbi.nlm.nih.gov/19192942/)), adds genetic items to 12 of the 22 items of the STROBE checklist for observational studies ([strobe-statement.org](https://www.strobe-statement.org/)). The STREGA items that apply to this course, with the step that covers each one:
 
@@ -1028,7 +1032,7 @@ STREGA asks for the numbers of items 8, 13, 14 and 15 separately for cases and c
 
 ### You need
 
-The files of steps P.1, P.3, P.4, P.5 and P.6, and the summary statistics of step 6.8.
+An internet connection, the files of steps P.1, P.3, P.4, P.5 and P.6, and the summary statistics of step 6.8.
 
 ### Command
 
@@ -1048,44 +1052,63 @@ regulatory <- regulatory_summary(read_postgwas_table(postgwas_output_path("sP-5_
 known <- known_summary(vep, read_postgwas_table(postgwas_output_path("sP-6_gwas_catalog.tsv")),
   read_postgwas_table(postgwas_output_path("sP-6_gwas_catalog_nearby.tsv")),
   read_postgwas_table(postgwas_output_path("sP-6_open_targets.tsv")))
-# 4. Build one row per locus, with the odds ratio and its 95% confidence interval.
-report <- locus_report(loci, stats, sets, vep, regulatory, known)
-print(report[, c("locus", "rsid", "effect_allele", "odds_ratio_95ci", "p_value", "credible_set_size")], row.names = FALSE)
-# 5. Save the table and check it.
+# 4. Ask Ensembl for the protein-coding genes within 500 kb of each variant. This needs the internet.
+nearest <- annotate_nearest_gene(postgwas_output_path("sP-4_vep.tsv"), out_prefix = postgwas_output_path("sP-9_nearest_genes"))
+# 5. Build one row per locus, with the odds ratio and its 95% confidence interval.
+report <- locus_report(loci, stats, sets, vep, regulatory, known, nearest)
+print(report[, c("locus", "rsid", "effect_allele", "odds_ratio_95ci", "p_value", "nearest_protein_coding_gene")], row.names = FALSE)
+# 6. Save the table and check it.
 guided_write(report, guided_path(cfg, "P.9", "locus_table.tsv"))
 stopifnot(nrow(report) == 3L)
 cat(nrow(report), "loci written to sP-9_locus_table.tsv.\n")
 ```
 
-Terminal equivalent: none. This step only joins tables that R has already saved.
+No internet connection? Instead of step 4, read the saved table, if your course data include it: `nearest <- read_postgwas_table("data/course/module_p/sP-9_nearest_genes.tsv")`.
+
+Terminal equivalent for the genes near one lead variant (works in the Terminal of macOS and Linux, and in the Windows Terminal with `curl.exe`):
+
+```sh
+curl -s "https://rest.ensembl.org/overlap/region/human/9:95926973-96926973?feature=gene;biotype=protein_coding" -H "Accept: application/json"
+```
+
+The address names the service (`overlap/region`), the species (`human`) and the region on GRCh38: chromosome 9, from 500 kb before to 500 kb after the lead variant of L2. `feature=gene` asks for genes. `biotype=protein_coding` keeps the genes that code for a protein. Ensembl accepts regions of at most 5 Mb. The R helper sends one request per variant, computes the distances and keeps the nearest gene. The rest of the step only joins tables that R has already saved.
 
 <details><summary>Show the expected result</summary>
 
-The chunk prints the first columns, then "3 loci written to sP-9_locus_table.tsv." The full table, as you could put it in a paper:
+The chunk prints these two lines, and the first columns of the table between them:
 
-| Locus | Lead (rsID) | Effect allele | Odds ratio (95% CI) | p-value | Credible set | Gene and consequence | Regulatory evidence (P.5) | Known associations (P.6) |
-| --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| L1 | `3:163224115:T:C` (rs1994750) | T | 1.75 (1.50 to 2.03) | 3.23e-13 | 1 | ENSG00000241168: intron_variant, non_coding_transcript_variant | RegulomeDB 1f (score 0.223); 2 GTEx eQTLs, strongest ENSG00000241168 in Testis (p 9.6e-11) | 0 GWAS Catalog associations; 0 Open Targets credible sets |
-| L2 | `9:96426973:A:G` (rs10820598) | G | 2.14 (1.79 to 2.57) | 1.23e-16 | 1 | no gene: intergenic_variant | RegulomeDB 1f (score 0.554); 24 GTEx eQTLs, strongest HABP4 in Testis (p 4.6e-37) | 0 GWAS Catalog associations; 116 Open Targets credible sets, most often L2G ZNF367 |
-| L3 | `12:120965921:G:A` (rs7953249) | A | 0.624 (0.542 to 0.719) | 6.53e-11 | 2 | HNF1A-AS1: intron_variant, non_coding_transcript_variant | RegulomeDB 1f (score 0.554); 44 GTEx eQTLs, strongest MLEC in Skin_Sun_Exposed_Lower_leg (p 9e-13) | 13 GWAS Catalog associations (top: c-reactive protein measurement); 406 Open Targets credible sets, most often L2G HNF1A |
+```text
+Found a protein-coding gene within 500,000 bp for 3 of 4 variant(s).
+3 loci written to sP-9_locus_table.tsv.
+```
+
+The full table, as you could put it in a paper:
+
+| Locus | Lead (rsID) | Effect allele | Odds ratio (95% CI) | p-value | Credible set | Nearest protein-coding gene | Gene and consequence (P.4) | Regulatory evidence (P.5) | Known associations (P.6) |
+| --- | --- | --- | --- | ---: | ---: | --- | --- | --- | --- |
+| L1 | `3:163224115:T:C` (rs1994750) | T | 1.75 (1.50 to 2.03) | 3.23e-13 | 1 | none within 500,000 bp | ENSG00000241168: intron_variant, non_coding_transcript_variant | RegulomeDB 1f (score 0.223); 2 GTEx eQTLs, strongest ENSG00000241168 in Testis (p 9.6e-11) | 0 GWAS Catalog associations; 0 Open Targets credible sets |
+| L2 | `9:96426973:A:G` (rs10820598) | G | 2.14 (1.79 to 2.57) | 1.23e-16 | 1 | ZNF367 (8,503 bp) | no gene: intergenic_variant | RegulomeDB 1f (score 0.554); 24 GTEx eQTLs, strongest HABP4 in Testis (p 4.6e-37) | 0 GWAS Catalog associations; 116 Open Targets credible sets, most often L2G ZNF367 |
+| L3 | `12:120965921:G:A` (rs7953249) | A | 0.624 (0.542 to 0.719) | 6.53e-11 | 2 | HNF1A (12,622 bp) | HNF1A-AS1: intron_variant, non_coding_transcript_variant | RegulomeDB 1f (score 0.554); 44 GTEx eQTLs, strongest MLEC in Skin_Sun_Exposed_Lower_leg (p 9e-13) | 13 GWAS Catalog associations (top: c-reactive protein measurement); 406 Open Targets credible sets, most often L2G HNF1A |
 
 How to read it:
 
 - At L1 and L2 the effect allele raises the odds of disease: the whole confidence interval is above 1. At L3 the effect allele A lowers them: the whole interval is below 1.
-- At L2 the lead variant lies outside any gene. The nearest genes are in the regional plot of step 7.6. "No gene" does not mean "no target gene": the eQTLs of step P.5 point to genes such as HABP4 and ZNF367.
+- At L1 no protein-coding gene lies within 500 kb. The lead variant lies in a non-coding RNA gene (step P.4). Such a region is often called a "gene desert".
+- At L2 the lead variant lies between genes. The nearest protein-coding gene is ZNF367, 8,503 bp away. The eQTLs of step P.5 point to HABP4 as well, and the credible sets of step P.6 to ZNF367.
+- At L3 the lead variant lies in HNF1A-AS1, a non-coding RNA gene. The nearest protein-coding gene is HNF1A, 12,622 bp away. The eQTLs of step P.5 point to other genes, such as MLEC. The nearest gene and the gene that changes expression need not be the same.
 - The last two columns describe real public data at real positions. In a paper on real data they support the interpretation. Here they cannot, because the signals are simulated.
 
-A table for a paper also needs a footnote. It gives the genome build (GRCh38), the model and its covariates (step 6.4) and the threshold (5e-8). It also gives the release of every public resource, from the release files of steps P.4 to P.6.
+A table for a paper also needs a footnote. It gives the genome build (GRCh38), the model and its covariates (step 6.4) and the threshold (5e-8). It also gives the release of every public resource, from the release files of steps P.4 to P.6 and of the nearest genes.
 
 <!-- verification_note:start -->
-Validation: executable chunk passed on Windows with R 4.5.2 on 10 December 2026, on the files of steps P.1 to P.6 for the 1,811 samples of the course cohort (data release 2026.1).
+Validation: executable chunk passed on Windows with R 4.5.2 and Ensembl release 116 (GRCh38) on 10 December 2026. It ran on the files of steps P.1 to P.6 for the 1,811 samples of the course cohort (data release 2026.1). The nearest genes can change in later Ensembl releases.
 <!-- verification_note:end -->
 
 </details>
 
 <details><summary>If something goes wrong</summary>
 
-"File not found" or "The annotation table was not found": run the step that makes the file first (P.4, P.5 or P.6). You can also read the saved copies of steps P.5 and P.6, as those steps explain. "The lead variant ... is not in the summary statistics": the loci of step P.1 come from another run; run steps P.1 to P.6 again from your own step 6.8. A column shows "not annotated": that lead variant is missing from the tables of steps P.4 to P.6, for example because it is not a single-letter variant.
+"File not found" or "The annotation table was not found": run the step that makes the file first (P.4, P.5 or P.6). You can also read the saved copies of steps P.5 and P.6, as those steps explain. "The lead variant ... is not in the summary statistics": the loci of step P.1 come from another run; run steps P.1 to P.6 again from your own step 6.8. "Ensembl did not answer as expected": the service is busy or down. Wait a few minutes and run the chunk again, or read the saved table. A column shows "not annotated": that lead variant is missing from the tables of steps P.4 to P.6, for example because it is not a single-letter variant.
 
 </details>
 
@@ -1101,7 +1124,9 @@ The effect allele, the 95% confidence interval and the genome build. Without the
 
 ### Files created
 
-`sP-9_locus_table.tsv`: one row per locus, with every column of the table above.
+- `sP-9_locus_table.tsv`: one row per locus, with every column of the table above.
+- `sP-9_nearest_genes.tsv` and `sP-9_nearest_genes.json`: the nearest protein-coding gene of each variant, and the raw answer of Ensembl.
+- `sP-9_nearest_genes_release.txt`: the Ensembl release, the window and the date.
 
 ## Module P recap {#module-p-recap}
 
@@ -1114,7 +1139,7 @@ The effect allele, the 95% confidence interval and the genome build. Without the
 - The GWAS Catalog and the Open Targets Platform show what real studies found at the same positions. At L3 they point to HNF1A.
 - Web platforms such as SNPnexus are a quick cross-check. Compare their releases with yours.
 - Colocalisation, Mendelian randomisation, polygenic scores, LD score regression and gene-based tests need larger or other data.
-- The locus table reports each locus with its effect allele, odds ratio, 95% confidence interval and evidence. The STREGA items list what else a paper must report.
+- The locus table reports each locus with its effect allele, odds ratio, 95% confidence interval, nearest protein-coding gene and evidence. The STREGA items list what else a paper must report.
 - Public records describe real biology at real positions. They do not confirm a simulated signal. Always report the release of every resource.
 
 **Next:** module P is an additional module. Return to the main path at any time.

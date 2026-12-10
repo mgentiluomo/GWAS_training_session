@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "2ea77712431164670a8249bd4026356d280bf6f0f29694c75eba513dd2c74ab4"
+course_source_sha256: "f4f8e717d722d1a21dd39ebd7027f7b497623d33238d9eda7db108edfa6e83e3"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -588,7 +588,7 @@ Read this step on the [course website](https://www.manuelgentiluomo.it/teaching/
 
 ## Step P.9 · Reporting the loci {#step-p-9}
 
-We gather the results of steps P.1 to P.6 in one table with one row per locus, as in the results table of a paper: lead variant, effect allele, odds ratio with its 95% confidence interval, p-value, credible-set size, gene, consequence and public evidence. We then check which items of the STREGA reporting guideline apply.
+We ask Ensembl for the nearest protein-coding gene of each lead variant. We gather the results of steps P.1 to P.6 in one table with one row per locus, as in the results table of a paper: lead variant, effect allele, odds ratio with its 95% confidence interval, p-value, credible-set size, nearest gene, consequence and public evidence. We then check which items of the STREGA reporting guideline apply.
 
 [Read step P.9 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-9).
 
@@ -606,9 +606,10 @@ regulatory <- regulatory_summary(read_postgwas_table(postgwas_output_path("sP-5_
 known <- known_summary(vep, read_postgwas_table(postgwas_output_path("sP-6_gwas_catalog.tsv")),
   read_postgwas_table(postgwas_output_path("sP-6_gwas_catalog_nearby.tsv")),
   read_postgwas_table(postgwas_output_path("sP-6_open_targets.tsv")))
-report <- locus_report(loci, stats, sets, vep, regulatory, known)  # <4>
-print(report[, c("locus", "rsid", "effect_allele", "odds_ratio_95ci", "p_value", "credible_set_size")], row.names = FALSE)
-guided_write(report, guided_path(cfg, "P.9", "locus_table.tsv"))  # <5>
+nearest <- annotate_nearest_gene(postgwas_output_path("sP-4_vep.tsv"), out_prefix = postgwas_output_path("sP-9_nearest_genes"))  # <4>
+report <- locus_report(loci, stats, sets, vep, regulatory, known, nearest)  # <5>
+print(report[, c("locus", "rsid", "effect_allele", "odds_ratio_95ci", "p_value", "nearest_protein_coding_gene")], row.names = FALSE)
+guided_write(report, guided_path(cfg, "P.9", "locus_table.tsv"))  # <6>
 stopifnot(nrow(report) == 3L)
 cat(nrow(report), "loci written to sP-9_locus_table.tsv.\n")
 ```
@@ -616,8 +617,9 @@ cat(nrow(report), "loci written to sP-9_locus_table.tsv.\n")
 1. Load the course functions and the module P helpers.
 2. Read the loci of step P.1, the summary statistics of step 6.8 and the credible sets of step P.3.
 3. Read the annotations of steps P.4 to P.6, and summarise them with one line per variant.
-4. Build one row per locus, with the odds ratio and its 95% confidence interval.
-5. Save the table and check it.
+4. Ask Ensembl for the protein-coding genes within 500 kb of each variant. This needs the internet.
+5. Build one row per locus, with the odds ratio and its 95% confidence interval.
+6. Save the table and check it.
 
 ### What each option does
 
@@ -625,21 +627,30 @@ No PLINK options are used in this step.
 
 ::: {.callout-tip title="Expected result" collapse="true"}
 
-The chunk prints the first columns, then "3 loci written to sP-9_locus_table.tsv." The full table, as you could put it in a paper:
+The chunk prints these two lines, and the first columns of the table between them:
 
-| Locus | Lead (rsID) | Effect allele | Odds ratio (95% CI) | p-value | Credible set | Gene and consequence | Regulatory evidence (P.5) | Known associations (P.6) |
-| --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| L1 | `3:163224115:T:C` (rs1994750) | T | 1.75 (1.50 to 2.03) | 3.23e-13 | 1 | ENSG00000241168: intron_variant, non_coding_transcript_variant | RegulomeDB 1f (score 0.223); 2 GTEx eQTLs, strongest ENSG00000241168 in Testis (p 9.6e-11) | 0 GWAS Catalog associations; 0 Open Targets credible sets |
-| L2 | `9:96426973:A:G` (rs10820598) | G | 2.14 (1.79 to 2.57) | 1.23e-16 | 1 | no gene: intergenic_variant | RegulomeDB 1f (score 0.554); 24 GTEx eQTLs, strongest HABP4 in Testis (p 4.6e-37) | 0 GWAS Catalog associations; 116 Open Targets credible sets, most often L2G ZNF367 |
-| L3 | `12:120965921:G:A` (rs7953249) | A | 0.624 (0.542 to 0.719) | 6.53e-11 | 2 | HNF1A-AS1: intron_variant, non_coding_transcript_variant | RegulomeDB 1f (score 0.554); 44 GTEx eQTLs, strongest MLEC in Skin_Sun_Exposed_Lower_leg (p 9e-13) | 13 GWAS Catalog associations (top: c-reactive protein measurement); 406 Open Targets credible sets, most often L2G HNF1A |
+```text
+Found a protein-coding gene within 500,000 bp for 3 of 4 variant(s).
+3 loci written to sP-9_locus_table.tsv.
+```
+
+The full table, as you could put it in a paper:
+
+| Locus | Lead (rsID) | Effect allele | Odds ratio (95% CI) | p-value | Credible set | Nearest protein-coding gene | Gene and consequence (P.4) | Regulatory evidence (P.5) | Known associations (P.6) |
+| --- | --- | --- | --- | ---: | ---: | --- | --- | --- | --- |
+| L1 | `3:163224115:T:C` (rs1994750) | T | 1.75 (1.50 to 2.03) | 3.23e-13 | 1 | none within 500,000 bp | ENSG00000241168: intron_variant, non_coding_transcript_variant | RegulomeDB 1f (score 0.223); 2 GTEx eQTLs, strongest ENSG00000241168 in Testis (p 9.6e-11) | 0 GWAS Catalog associations; 0 Open Targets credible sets |
+| L2 | `9:96426973:A:G` (rs10820598) | G | 2.14 (1.79 to 2.57) | 1.23e-16 | 1 | ZNF367 (8,503 bp) | no gene: intergenic_variant | RegulomeDB 1f (score 0.554); 24 GTEx eQTLs, strongest HABP4 in Testis (p 4.6e-37) | 0 GWAS Catalog associations; 116 Open Targets credible sets, most often L2G ZNF367 |
+| L3 | `12:120965921:G:A` (rs7953249) | A | 0.624 (0.542 to 0.719) | 6.53e-11 | 2 | HNF1A (12,622 bp) | HNF1A-AS1: intron_variant, non_coding_transcript_variant | RegulomeDB 1f (score 0.554); 44 GTEx eQTLs, strongest MLEC in Skin_Sun_Exposed_Lower_leg (p 9e-13) | 13 GWAS Catalog associations (top: c-reactive protein measurement); 406 Open Targets credible sets, most often L2G HNF1A |
 
 How to read it:
 
 - At L1 and L2 the effect allele raises the odds of disease: the whole confidence interval is above 1. At L3 the effect allele A lowers them: the whole interval is below 1.
-- At L2 the lead variant lies outside any gene. The nearest genes are in the regional plot of step 7.6. "No gene" does not mean "no target gene": the eQTLs of step P.5 point to genes such as HABP4 and ZNF367.
+- At L1 no protein-coding gene lies within 500 kb. The lead variant lies in a non-coding RNA gene (step P.4). Such a region is often called a "gene desert".
+- At L2 the lead variant lies between genes. The nearest protein-coding gene is ZNF367, 8,503 bp away. The eQTLs of step P.5 point to HABP4 as well, and the credible sets of step P.6 to ZNF367.
+- At L3 the lead variant lies in HNF1A-AS1, a non-coding RNA gene. The nearest protein-coding gene is HNF1A, 12,622 bp away. The eQTLs of step P.5 point to other genes, such as MLEC. The nearest gene and the gene that changes expression need not be the same.
 - The last two columns describe real public data at real positions. In a paper on real data they support the interpretation. Here they cannot, because the signals are simulated.
 
-A table for a paper also needs a footnote. It gives the genome build (GRCh38), the model and its covariates (step 6.4) and the threshold (5e-8). It also gives the release of every public resource, from the release files of steps P.4 to P.6.
+A table for a paper also needs a footnote. It gives the genome build (GRCh38), the model and its covariates (step 6.4) and the threshold (5e-8). It also gives the release of every public resource, from the release files of steps P.4 to P.6 and of the nearest genes.
 
 :::
 

@@ -6,7 +6,7 @@
   "anchor": "step-p-4",
   "title": "Functional consequence of each variant",
   "source": "lessons/module_P_post_gwas.Rmd",
-  "source_sha256": "2ea77712431164670a8249bd4026356d280bf6f0f29694c75eba513dd2c74ab4",
+  "source_sha256": "f4f8e717d722d1a21dd39ebd7027f7b497623d33238d9eda7db108edfa6e83e3",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Ask [Ensembl VEP](docs/glossary.md#vep) what is known about each variant in our list. We save one table with one row per variant.\n\n**Start here if you only want to annotate.** You do not need modules 0 to 7, steps P.1 to P.3 or the course data. You need:\n\n1. R and RStudio (steps 0.1 and 0.2) and this project (step 0.3).\n2. The packages `httr2` and `jsonlite`: run `install.packages(\"httr2\")` once in the Console.\n3. A text file with one variant per line. Write each variant as an [rsID](docs/glossary.md#rsid), for example `rs429358`, or as chromosome:position:reference:alternative on [GRCh38](docs/glossary.md#grch38), for example `19:44908684:T:C`. Lines that start with `#` are comments.\n\n```text\n# my loci of interest\nrs429358\nrs7903146\n19:44908684:T:C\n```\n\nSave the file as `my_variants.txt` in the project folder. If your positions are on GRCh37, convert them first (step 2.6). A GRCh37 position sent as GRCh38 points to a different place in the genome, and the annotation is wrong without any warning.",

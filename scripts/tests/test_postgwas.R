@@ -326,6 +326,33 @@ local({
     grepl("most often L2G APOE", report$known_associations[1L], fixed = TRUE),
     identical(report$regulatory_evidence[2L], "not annotated"), identical(report$known_associations[2L], "not annotated")
   )
+  # Step P.9: the nearest protein-coding gene, from a saved Ensembl overlap answer trimmed to three genes.
+  overlap_path <- file.path("scripts", "tests", "fixtures", "ensembl_overlap_public_example.json")
+  nearest <- read_nearest_gene_json(overlap_path, vep_path)
+  stopifnot(
+    identical(nearest$input, inputs), identical(nearest$nearest_gene, c("APOE", "TCF7L2", "APOE")),
+    identical(nearest$distance, c(0, 0, 0)), identical(nearest$protein_coding_genes, c(3L, 2L, 3L)),
+    identical(nearest$window, rep(500000, 3L))
+  )
+  overlap <- jsonlite::fromJSON(overlap_path, simplifyVector = FALSE)
+  names(overlap) <- vapply(overlap, function(a) a$input, character(1))
+  # Move the TCF7L2 variant upstream of the gene: TCF7L2 starts 50,015 bp away, VTI1A ends 81,103 bp away.
+  moved <- data.frame(input = c("rs7903146", "rs429358"), rsid = c("rs7903146", "rs429358"),
+    chromosome = c("10", "19"), position = c(112900000, 44908684), stringsAsFactors = FALSE)
+  overlap$rs429358$genes <- list()
+  moved_nearest <- nearest_gene_table(overlap, moved)
+  stopifnot(
+    identical(moved_nearest$nearest_gene, c("TCF7L2", NA)), identical(moved_nearest$distance, c(50015, NA)),
+    identical(moved_nearest$protein_coding_genes, c(2L, 0L))
+  )
+  near_loci <- data.frame(locus = c("A", "B", "C"), lead = c("rs7903146", "rs429358", "19:44908684:T:C"),
+    rsid = c("rs7903146", "rs429358", "rs429358"), stringsAsFactors = FALSE)
+  near_stats <- data.frame(variant_id = near_loci$lead, effect_allele = "T", odds_ratio = 1.5, beta = log(1.5),
+    standard_error = 0.05, p_value = 1e-10, stringsAsFactors = FALSE)
+  near_report <- locus_report(near_loci, near_stats, sets, vep, regulatory, known,
+    rbind(moved_nearest, nearest[nearest$input == "19:44908684:T:C", ]))
+  stopifnot(identical(near_report$nearest_protein_coding_gene,
+    c("TCF7L2 (50,015 bp)", "none within 500,000 bp", "APOE (inside the gene)")))
   options(OutDec = ".")
   cat("Post-GWAS helper tests passed offline.\n")
 })

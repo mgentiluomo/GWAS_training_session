@@ -6,7 +6,7 @@
   "anchor": "step-p-6",
   "title": "Known associations and target genes",
   "source": "lessons/module_P_post_gwas.Rmd",
-  "source_sha256": "2ea77712431164670a8249bd4026356d280bf6f0f29694c75eba513dd2c74ab4",
+  "source_sha256": "f4f8e717d722d1a21dd39ebd7027f7b497623d33238d9eda7db108edfa6e83e3",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Ask two public services what earlier studies found at each variant. We save one table from each service and print one line per variant.\n\n**This step needs the internet.** It reads only the table of step P.4. It works for the course variants and for your own list, for example the public example of step P.4. Without a connection, read the saved copy as shown under the command.",
