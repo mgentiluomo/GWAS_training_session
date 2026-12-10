@@ -35,7 +35,7 @@ Operating system: Windows 11 Pro, R 4.5.2, httr2 1.3.0 (installed in this sessio
 ### Other changes to `R/postgwas.R`
 
 - The JSON file is now the answer exactly as Ensembl sent it (the pieces of several requests joined into one array). Before, `jsonlite::toJSON(auto_unbox = TRUE)` changed one-element arrays into plain values. New `read_vep_json()` rebuilds the table from this file offline.
-- `postgwas_read_variants()`: rsIDs in lower case, positions without `chr` and in upper case, so that `chr19:44908684:t:c` and `19:44908684:T:C` count as one variant; chromosomes limited to 1 to 22, X, Y and MT; position 0 rejected; a UTF-8 byte order mark removed; clearer error text.
+- `postgwas_read_variants()` writes rsIDs in lower case and positions without `chr`, in upper case. So `chr19:44908684:t:c` and `19:44908684:T:C` count as one variant. Chromosomes are limited to 1 to 22, X, Y and MT. Position 0 is rejected. A UTF-8 byte order mark is removed. The error text is clearer.
 - New columns: `reference`, `allele`, `other_alleles`, `transcript`, `canonical`, `amino_acids`. `consequence` is now the consequence of the allele of the row. The VEP field `most_severe_consequence` (over all alleles) is no longer copied.
 - `req_throttle()` uses the arguments of httr2 1.3.0 (`capacity`, `fill_time_s`), 10 requests per second. The Ensembl limit is 15. The user agent no longer names the university.
 - The table is written with `OutDec = "."` and without scientific notation for positions, whatever the student's settings.
@@ -43,7 +43,7 @@ Operating system: Windows 11 Pro, R 4.5.2, httr2 1.3.0 (installed in this sessio
 
 ### Test
 
-`scripts/tests/test_postgwas.R` (new), with the fixture `scripts/tests/fixtures/vep_public_example.json` (6,281 bytes). The fixture is a real VEP answer of release 116 for rs429358, rs7903146, rs10811661 and two positions: `19:44908684:T:C` and `13:58000000:A:G`. The second position is a real GRCh38 base with an invented change, used because it gives an intergenic answer. Only fields that the helpers read were kept. It contains no course data. The test runs offline. It covers good and bad lines, the GRCh37 warning text, duplicates, the reference check with supplied bases, the joining of JSON pieces, the flattening of all five records and a round trip of the table with `OutDec = ","`.
+`scripts/tests/test_postgwas.R` (new), with the fixture `scripts/tests/fixtures/vep_public_example.json` (6,281 bytes). The fixture is a real VEP answer of release 116 for rs429358, rs7903146, rs10811661 and two positions: `19:44908684:T:C` and `13:58000000:A:G`. The second position is a real GRCh38 base with an invented change, used because it gives an intergenic answer. Only fields that the helpers read were kept. It contains no course data. The test runs offline. It covers good and bad lines, the GRCh37 warning text and duplicates. It also covers the reference check with supplied bases, the joining of JSON pieces, the flattening of all five records and a round trip of the table with `OutDec = ","`.
 
 ### Checks (Windows 11, R 4.5.2, Python 3.12)
 
@@ -51,8 +51,12 @@ Operating system: Windows 11 Pro, R 4.5.2, httr2 1.3.0 (installed in this sessio
 | --- | --- |
 | `Rscript scripts/tests/test_postgwas.R` | passed |
 | `python -I scripts/tests/test_course_exports.py` | 22 tests, OK |
-| `python -I scripts/check_text.py` | 0 errors, 0 warnings |
+| `python -I scripts/check_text.py` | 0 errors, 0 warnings, after the fix below |
 | Live `annotate_vep()` with the edge cases above | as described; Ensembl release 116 |
+
+### A check that failed after the commit
+
+The first phase 1 commit (`9c9b36f`) was pushed although `check_text.py` reported two errors. The command chain took the exit code of `tail`, not of the check. The cause: `check_text.py` treats every file whose name starts with `module_` as a lesson, and this report is `docs/module_p_report.md`. The follow-up commit limits that rule to files outside `docs/`, shortens two long sentences, and records this here. History was not rewritten. From now on each check runs on its own, and its exit code is read before any commit.
 
 ### Codex tasks
 
