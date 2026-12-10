@@ -61,6 +61,8 @@ A [clump](../docs/glossary.md#clumping) groups the significant variants around a
 
 There are several ways to draw the boundaries. A common one, used here, is a fixed window: 500,000 base pairs (500 kb) on each side of the lead variant. Other studies use the LD around the lead, or the positions of genes. A fixed window is simple to explain and to repeat. It is wide enough to hold the variants in [LD](../docs/glossary.md#ld) with the lead in these data. Step 7.6 showed this LD in the regional plots.
 
+The window is wider than the 250 kb of clumping in step 7.5, and the two have different jobs. Clumping only groups association results that are correlated with the lead. A locus must also hold every variant that fine-mapping and annotation will look at, including weaker variants at the edges of the signal.
+
 For each locus, the table counts the tested variants and the variants below two thresholds: 5e-8, the [genome-wide significance](../docs/glossary.md#genome-wide-significance) threshold, and 1e-5, a "suggestive" threshold that many studies also report. The table also gives the [rsID](../docs/glossary.md#rsid) of each lead variant, which public databases use.
 
 <!-- Figure placeholder. Gemini prompt: Flat scientific diagram, white background. A horizontal chromosome segment with a scale bar in base pairs. A tall marker in the middle labelled 'lead variant'. A bracket from 500 kb to the left of it to 500 kb to the right labelled 'locus: 500 kb on each side'. Small vertical ticks inside the bracket labelled 'variants of the locus', and a few ticks outside it in grey labelled 'outside the locus'. Colour-blind-safe palette, shapes and labels as well as colour, no other text. -->

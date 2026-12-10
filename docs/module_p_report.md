@@ -190,3 +190,13 @@ The author accepted every proposal.
 | 7. "In preparation" | Keep the wording. | None. |
 
 Checks after these changes, each run on its own: lesson knitted again against the course data (exit 0, `sP-4_vep.tsv` unchanged), notebook export and `--check-notebooks`, step export, `test_course_exports.py`, `test_student_notebooks.py`, `check_text.py` (0 errors, 0 warnings), `check_course.R` and `test_postgwas.R`. All passed.
+
+## Session 2: steps P.5 to P.9 (10 December 2026)
+
+Branch `module-p/steps-5-9`, from `course/2026-guided-training` after the merge of PRs #1, #2 and #3.
+
+### Fix in P.1
+
+What changed: two sentences in the "Why" block of P.1. They say why the locus window (500 kb on each side) is wider than the 250 kb of clumping in step 7.5: clumping groups correlated association results, while a locus must also hold every variant that fine-mapping and annotation will look at.
+
+What ran (Windows 11, R 4.5.2, Python 3.12), each check on its own: notebook export, step export, `--check-notebooks`, `test_course_exports.py`, `test_student_notebooks.py`, `test_project_package.py`, `check_text.py` (0 errors, 0 warnings), `check_course.R` and `test_postgwas.R`. All passed. No code changed, so the lesson was not knitted again for this fix.
