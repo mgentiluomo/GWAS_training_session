@@ -68,3 +68,35 @@ The first phase 1 commit (`9c9b36f`) was pushed although `check_text.py` reporte
 
 1. Multi-allelic rsIDs: the row describes the most common alternative allele. A reader who cares about a rare allele should write the variant as a position. Is this rule acceptable for the course?
 2. ClinVar classes are long for well-known variants (rs429358 has ten classes for allele C). The table keeps all of them. P.4 could show only the first few in the printed view.
+
+## Phase 2: answers to the open questions of the plan (10 December 2026)
+
+### What changed
+
+`docs/post_gwas_plan.md` has a new section, "What the simulated loci allow". It replaces the open questions. It says what P.2 and P.3 can show and gives their expected outcomes. P.8 now lists MAGMA among the methods to read about.
+
+### Instructor information stays out of the repository
+
+The repository is what students download, and `docs/` travels with it. So the plan records only outcomes that students will see anyway in the expected results of P.2 and P.3. The number, positions and design odds ratios of the causal variants are in a note outside the repository: `C:\WEB_site\data_sources\codex_work\module-p-20261210\instructor_notes.md`.
+
+### What ran
+
+Windows 11, R 4.5.2, PLINK 2.0 b.1.4. Inputs: the main-path run in `C:\WEB_site\data_sources\codex_work\module-a-build-20261124\main_course`, whose clumps match `build_report.md`. Outputs in `C:\WEB_site\data_sources\codex_work\module-p-20261210\explore\`, outside the repository.
+
+- Conditional analysis with the model of step 6.4, 500 kb on each side of each lead, conditioned on the lead. Smallest p after conditioning: 0.033 (chromosome 9), 0.033 (chromosome 3), 2.2e-4 (chromosome 12). No second signal.
+- Contrast: chromosome 12 conditioned on its second credible-set variant (r2 0.78 with the lead). The lead drops to p 0.009.
+- Wakefield approximate Bayes factors (W = 0.04) on the summary statistics of step 6.8. 95% credible sets: 1, 1 and 2 variants. Changing W to 0.01 or 0.09 changes each set by at most one variant.
+- Chromosome 18 (L4, suggestive): a set of 3 array variants.
+
+### Proposal for P.2
+
+The simulation gives no second signal. P.2 teaches instead:
+
+1. That the eight significant variants are three signals.
+2. How to read a weak leftover.
+3. Through a contrast, why conditioning alone cannot choose between correlated variants. This prepares P.3.
+
+### Open questions
+
+3. P.2 and P.3 use a window of 500 kb on each side of the lead. P.1 must define the loci in the same way. Is 500 kb acceptable? The clumps of step 7.5 use 250 kb.
+4. Chromosome 18 (L4) as an optional extra example in P.3: yes or no? It shows that fine-mapping cannot find a variant that was not measured. The proposal keeps it as a short optional block.
