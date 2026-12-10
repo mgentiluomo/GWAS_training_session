@@ -5,6 +5,7 @@ Exit status 1 when a hard rule fails. Long sentences are reported as warnings on
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import re
 import sys
@@ -35,6 +36,17 @@ def prose(text: str) -> str:
     return INLINE.sub("", text)
 
 
+# Student-facing fields of the guided browser tours (tours/*.json). URLs and keys are not prose.
+TOUR_FIELDS = ("name", "question", "genome_build", "access", "licence", "example")
+TOUR_PART_FIELDS = ("title", "text", "alt_text")
+
+
+def tour_prose(path: Path) -> str:
+    tour = json.loads(path.read_text(encoding="utf-8"))
+    lines = [tour[key] for key in TOUR_FIELDS] + [part[key] for part in tour["parts"] for key in TOUR_PART_FIELDS]
+    return "\n".join(lines)
+
+
 def main() -> int:
     errors: list[str] = []
     warnings: list[str] = []
@@ -46,8 +58,9 @@ def main() -> int:
     # Entries waiting in the staging folder count while a text pass is under way.
     for staged in sorted((ROOT / "docs" / "_glossary_staging").glob("*.md")):
         anchors |= set(GLOSSARY_ANCHOR.findall(staged.read_text(encoding="utf-8")))
+    files += sorted((ROOT / "tours").glob("*.json"))
     for path in files:
-        raw = path.read_text(encoding="utf-8")
+        raw = tour_prose(path) if path.suffix == ".json" else path.read_text(encoding="utf-8")
         rel = path.relative_to(ROOT).as_posix()
         if EM_DASH in raw:
             errors.append(f"{rel}: contains an em dash")

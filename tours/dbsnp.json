@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "tool": "dbsnp",
+  "name": "dbSNP",
+  "url": "https://www.ncbi.nlm.nih.gov/snp/",
+  "steps": [],
+  "question": "Which rsID does the variant have, and what are its alleles and positions?",
+  "genome_build": "GRCh38, with GRCh37 positions",
+  "access": "Web, API and downloads; free",
+  "licence": "NCBI places no restrictions on the use of the data; acknowledge NLM/NCBI.",
+  "terms_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+  "citation": {
+    "text": "Sherry et al. 2001",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/11125122/"
+  },
+  "example": "rs429358",
+  "r_table": "sP-4_vep.tsv",
+  "status": "awaiting_capture",
+  "capture": null,
+  "parts": [
+    {
+      "id": "summary",
+      "title": "The rsID record",
+      "text": "The summary gives the alleles, the position on GRCh38 and the genes of the [rsID](../docs/glossary.md#rsid). Merged rsIDs are listed in the history.",
+      "r_columns": [
+        "rsid",
+        "chromosome",
+        "position",
+        "reference",
+        "allele",
+        "other_alleles"
+      ],
+      "image": null,
+      "alt_text": "dbSNP page of rs429358 with the summary highlighted.",
+      "frame": null,
+      "short": true
+    },
+    {
+      "id": "frequency",
+      "title": "Allele frequencies",
+      "text": "dbSNP lists frequencies from several projects. They can differ from gnomAD because the people differ.",
+      "r_columns": [],
+      "image": null,
+      "alt_text": "dbSNP page of rs429358 with the allele frequency section highlighted.",
+      "frame": null,
+      "short": false
+    }
+  ]
+}

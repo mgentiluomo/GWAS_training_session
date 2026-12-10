@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "tool": "clinvar",
+  "name": "ClinVar",
+  "url": "https://www.ncbi.nlm.nih.gov/clinvar/",
+  "steps": [
+    "P.4"
+  ],
+  "question": "Has the variant been classified in patients, and for which condition?",
+  "genome_build": "GRCh38 and GRCh37",
+  "access": "Web, E-utilities API and downloads; free",
+  "licence": "NCBI places no restrictions on the use of the data; acknowledge NLM/NCBI.",
+  "terms_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+  "citation": {
+    "text": "Landrum et al. 2018",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/29165669/"
+  },
+  "example": "rs429358",
+  "r_table": "sP-4_vep.tsv",
+  "status": "awaiting_capture",
+  "capture": null,
+  "parts": [
+    {
+      "id": "classification",
+      "title": "Germline classification",
+      "text": "The classification summarises the submissions, for example pathogenic or risk factor. Different submitters can classify the same variant for different conditions.",
+      "r_columns": [
+        "clinvar"
+      ],
+      "image": null,
+      "alt_text": "ClinVar page of the APOE variant with the germline classification highlighted.",
+      "frame": null,
+      "short": true
+    },
+    {
+      "id": "conditions",
+      "title": "Conditions",
+      "text": "The list names each condition with its classification and the number of submissions. Public records describe real biology at real positions.",
+      "r_columns": [
+        "clinvar"
+      ],
+      "image": null,
+      "alt_text": "ClinVar page with the list of conditions highlighted.",
+      "frame": null,
+      "short": false
+    }
+  ]
+}
