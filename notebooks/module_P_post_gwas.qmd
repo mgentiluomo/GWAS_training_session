@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "e88471c452e40ccb0f835ec432a5b1f467336f1e638d8f5edaf74da0b65d7799"
+course_source_sha256: "2ea77712431164670a8249bd4026356d280bf6f0f29694c75eba513dd2c74ab4"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -31,7 +31,7 @@ The linked step pages explain the ideas and provide troubleshooting.
 
 ::: {.callout-note title="In this module"}
 
-**Time.** About 1 hour and 30 minutes for the full route.
+**Time.** About 3 hours for the full route, and about 1 hour and 30 minutes for the annotation route.
 
 **Before you start.** You need the full [checkpoint at step 6.8](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-8). The first code chunk checks the files that this module needs.
 
@@ -43,6 +43,9 @@ The linked step pages explain the ideas and provide troubleshooting.
 - [P.4 Functional consequence of each variant](#step-p-4)
 - [P.5 Regulatory annotation](#step-p-5)
 - [P.6 Known associations and target genes](#step-p-6)
+- [P.7 Integrated web platforms](#step-p-7)
+- [P.8 What comes next](#step-p-8)
+- [P.9 Reporting the loci](#step-p-9)
 
 **Where the module ends.** This module has no checkpoint.
 
@@ -513,6 +516,130 @@ How to read it:
 **The example of step P.4.** rs429358 has 1,468 associations in the GWAS Catalog (the strongest for Alzheimer disease) and 1,833 credible sets, which point to APOE. rs7903146 has 353 associations (the strongest for type 2 diabetes) and 879 credible sets, which point to TCF7L2.
 
 `sP-6_gwas_catalog.tsv` has one row per association, with the trait, the p-value, the effect allele, the study accession (GCST) and the PubMed ID. An effect allele written with `?` means that the study did not report it. `sP-6_open_targets.tsv` has one row per credible set. The files `sP-6_gwas_catalog_release.txt` and `sP-6_open_targets_release.txt` record the GWAS Catalog data release (8 December 2026) and the Open Targets Platform release (26.12).
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+## Step P.7 · Integrated web platforms {#step-p-7}
+
+We write our variants as a small VCF file and upload it by hand to SNPnexus, a web platform that gathers many annotations in one query. We compare its answer with steps P.4 to P.6. A table lists other classical resources, with what each one does and its genome build.
+
+[Read step P.7 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-7).
+
+```{r}
+#| label: sP-7
+source("R/postgwas.R")  # <1>
+write_upload_vcf(postgwas_output_path("sP-4_vep.tsv"), postgwas_output_path("sP-7_variants_for_upload.vcf"))  # <2>
+cat(readLines(postgwas_output_path("sP-7_variants_for_upload.vcf")), sep = "\n")  # <3>
+```
+
+1. Load the module P helpers. They need no course data.
+2. Write the variants of step P.4 as a VCF file on GRCh38, one line per distinct variant.
+3. Show the file.
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+The helper prints "Wrote 4 variant(s) to sP-7_variants_for_upload.vcf." and shows the file:
+
+```text
+##fileformat=VCFv4.2
+##reference=GRCh38
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+3	163224115	rs1994750	T	C	.	.	.
+9	96426973	rs10820598	A	G	.	.	.
+12	120965921	rs7953249	G	A	.	.	.
+12	120987058	rs7310409	A	G	.	.	.
+```
+
+A dot means "no value". The file has no samples and no genotypes: it lists variants only.
+
+**The example of step P.4.** For the three lines of `my_variants.txt`, the file has two lines: rs7903146 (`10 112998590 C T`) and rs429358 (`19 44908684 T C`). rs429358 and `19:44908684:T:C` are the same variant, so it is written once. The lines are sorted by chromosome and position.
+
+**What to compare.** Make a small table with one row per variant and these columns: gene and consequence, CADD, gnomAD frequency, eQTL genes, GWAS Catalog traits. Fill one column from steps P.4 to P.6 and one from SNPnexus. Expect the same gene, the same consequence and the same GWAS Catalog traits. Expect small differences in scores and frequencies, because the platform may use other releases, for example another gnomAD version or another set of GTEx tissues. Where the gene differs, check which transcript each source used. Write the releases of both sides in your table.
+
+:::
+
+::: {.callout-note title="PLINK terminal equivalent"}
+
+No PLINK equivalent
+
+:::
+
+## Step P.8 · What comes next {#step-p-8}
+
+We read about five methods that often follow a GWAS: colocalisation, Mendelian randomisation, polygenic scores, LD score regression and gene-based tests. For each one we see the question it answers, the data it needs and why the course cohort cannot be used for it.
+
+[Read step P.8 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-8).
+
+::: {.callout-note title="What you do"}
+
+Read this step on the [course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-8). There is no code to run.
+
+:::
+
+## Step P.9 · Reporting the loci {#step-p-9}
+
+We gather the results of steps P.1 to P.6 in one table with one row per locus, as in the results table of a paper: lead variant, effect allele, odds ratio with its 95% confidence interval, p-value, credible-set size, gene, consequence and public evidence. We then check which items of the STREGA reporting guideline apply.
+
+[Read step P.9 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-9).
+
+```{r}
+#| label: sP-9
+source("R/guided.R")  # <1>
+source("R/postgwas.R")
+cfg <- guided_init()
+loci <- guided_table(guided_path(cfg, "P.1", "loci.tsv"))  # <2>
+stats <- guided_summary_stats(cfg)
+sets <- guided_table(guided_path(cfg, "P.3", "credible_sets.tsv"))
+vep <- read_vep_table(postgwas_output_path("sP-4_vep.tsv"))  # <3>
+regulatory <- regulatory_summary(read_postgwas_table(postgwas_output_path("sP-5_regulomedb.tsv")),
+  read_postgwas_table(postgwas_output_path("sP-5_gtex.tsv")))
+known <- known_summary(vep, read_postgwas_table(postgwas_output_path("sP-6_gwas_catalog.tsv")),
+  read_postgwas_table(postgwas_output_path("sP-6_gwas_catalog_nearby.tsv")),
+  read_postgwas_table(postgwas_output_path("sP-6_open_targets.tsv")))
+report <- locus_report(loci, stats, sets, vep, regulatory, known)  # <4>
+print(report[, c("locus", "rsid", "effect_allele", "odds_ratio_95ci", "p_value", "credible_set_size")], row.names = FALSE)
+guided_write(report, guided_path(cfg, "P.9", "locus_table.tsv"))  # <5>
+stopifnot(nrow(report) == 3L)
+cat(nrow(report), "loci written to sP-9_locus_table.tsv.\n")
+```
+
+1. Load the course functions and the module P helpers.
+2. Read the loci of step P.1, the summary statistics of step 6.8 and the credible sets of step P.3.
+3. Read the annotations of steps P.4 to P.6, and summarise them with one line per variant.
+4. Build one row per locus, with the odds ratio and its 95% confidence interval.
+5. Save the table and check it.
+
+### What each option does
+
+No PLINK options are used in this step.
+
+::: {.callout-tip title="Expected result" collapse="true"}
+
+The chunk prints the first columns, then "3 loci written to sP-9_locus_table.tsv." The full table, as you could put it in a paper:
+
+| Locus | Lead (rsID) | Effect allele | Odds ratio (95% CI) | p-value | Credible set | Gene and consequence | Regulatory evidence (P.5) | Known associations (P.6) |
+| --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
+| L1 | `3:163224115:T:C` (rs1994750) | T | 1.75 (1.50 to 2.03) | 3.23e-13 | 1 | ENSG00000241168: intron_variant, non_coding_transcript_variant | RegulomeDB 1f (score 0.223); 2 GTEx eQTLs, strongest ENSG00000241168 in Testis (p 9.6e-11) | 0 GWAS Catalog associations; 0 Open Targets credible sets |
+| L2 | `9:96426973:A:G` (rs10820598) | G | 2.14 (1.79 to 2.57) | 1.23e-16 | 1 | no gene: intergenic_variant | RegulomeDB 1f (score 0.554); 24 GTEx eQTLs, strongest HABP4 in Testis (p 4.6e-37) | 0 GWAS Catalog associations; 116 Open Targets credible sets, most often L2G ZNF367 |
+| L3 | `12:120965921:G:A` (rs7953249) | A | 0.624 (0.542 to 0.719) | 6.53e-11 | 2 | HNF1A-AS1: intron_variant, non_coding_transcript_variant | RegulomeDB 1f (score 0.554); 44 GTEx eQTLs, strongest MLEC in Skin_Sun_Exposed_Lower_leg (p 9e-13) | 13 GWAS Catalog associations (top: c-reactive protein measurement); 406 Open Targets credible sets, most often L2G HNF1A |
+
+How to read it:
+
+- At L1 and L2 the effect allele raises the odds of disease: the whole confidence interval is above 1. At L3 the effect allele A lowers them: the whole interval is below 1.
+- At L2 the lead variant lies outside any gene. The nearest genes are in the regional plot of step 7.6. "No gene" does not mean "no target gene": the eQTLs of step P.5 point to genes such as HABP4 and ZNF367.
+- The last two columns describe real public data at real positions. In a paper on real data they support the interpretation. Here they cannot, because the signals are simulated.
+
+A table for a paper also needs a footnote. It gives the genome build (GRCh38), the model and its covariates (step 6.4) and the threshold (5e-8). It also gives the release of every public resource, from the release files of steps P.4 to P.6.
 
 :::
 

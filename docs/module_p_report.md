@@ -235,3 +235,34 @@ Open questions (the lesson uses the choice in brackets):
 2. RegulomeDB has no documented API. The helper uses the download address of the site (version 3.0 beta). It may change without notice; the saved copy is the fallback.
 3. GWAS Catalog nearby window (100 kb on each side).
 4. Should the next data release include the P.5 and P.6 answers? (The lessons say "if your course data include them".)
+
+### Steps P.7, P.8 and P.9, and the module frame
+
+What changed:
+
+- P.7 (integrated web platforms). A short R chunk writes `sP-7_variants_for_upload.vcf` from the P.4 table, with the new helper `write_upload_vcf()`. The student uploads it by hand to SNPnexus and compares the answer with P.4 to P.6. Nothing is sent from R, and nothing is scraped. OpenCRAVAT is the alternative. Its web version did not answer on 10 December 2026, so the lesson says so and points to the local installation. The "Why" block holds the table of classical resources (HaploReg v4.2, dbSNP, UCSC Genome Browser, LDlink, eQTL Catalogue, SpliceAI, ANNOVAR, ENCODE SCREEN, SNPnexus, OpenCRAVAT). Each row has what it does, genome build, access and a PubMed reference, and links only to the official site. One Gemini prompt marks a figure placeholder.
+- P.8 (what comes next, reading only, about 4 minutes, as the exporter counts). Colocalisation, Mendelian randomisation, polygenic scores, LD score regression for heritability, and MAGMA. Each has its question, its input, why the course cohort cannot be used, and two or three PubMed references.
+- P.9 (reporting the loci). An R chunk joins the files of P.1, P.3, P.4, P.5, P.6 and the summary statistics of step 6.8 with the new helper `locus_report()`, and writes `sP-9_locus_table.tsv`. The columns are: locus, lead, rsID, effect allele, odds ratio with 95% CI (exp(beta ± 1.96 SE)), p-value, credible-set size, gene and consequence, regulatory evidence, and known associations. A table lists the STREGA items that apply, with the step that covers each one. The item numbers and wording come from Table 1 of Little et al. 2009, read from the published table.
+- Module frame: the overview now covers what you learn, both routes and the time (about 3 hours for the full route, 1 hour 30 minutes for the annotation route). It says that steps P.4 to P.7 need the internet. The recap covers P.5 to P.9, and "in preparation" is gone. `module_meta` is unchanged: P.9 reads only files that P.1 to P.6 write and the step 6.8 file, which is already a prerequisite.
+- Glossary: confidence interval.
+- Tests: `test_postgwas.R` now also checks `write_upload_vcf()` (one line per distinct SNV, sorted) and `locus_report()` (the interval keeps trailing zeros, "not annotated" for a missing lead).
+
+What ran (Windows 11, R 4.5.2, Python 3.12):
+
+- The whole lesson knitted against the course data (exit 0, 1 minute, no warning). P.7 wrote 4 variants. P.9 wrote 3 loci: L1 1.75 (1.50 to 2.03), L2 2.14 (1.79 to 2.57), L3 0.624 (0.542 to 0.719). The P.5 and P.6 tables of this run are byte-identical to the staging copy.
+- Checks, each on its own, all exit 0: notebook export, step export, `--check-notebooks`, `test_course_exports.py`, `test_student_notebooks.py`, `test_project_package.py`, `check_text.py` (0 errors, 0 warnings), `check_course.R`, `test_postgwas.R`.
+- PubMed: every PMID of module P was checked against PubMed in this session (44 distinct PMIDs). New in P.8: Skrivankova 2021 (34698778), Wand 2021 (33692554), Bulik-Sullivan 2015 genetic correlation (26414676), Watanabe 2017 FUMA (29184056).
+
+Agents: one subagent read STREGA Table 1 for the exact item numbers. A second one read the official SNPnexus and OpenCRAVAT pages for their input formats. Codex was not used for these steps.
+
+Files waiting for the author:
+
+- The upload to SNPnexus was not run by me. The expected result of P.7 says what to compare, not exact SNPnexus values. Please run it once and check the steps of the browser list.
+- Two figure placeholders with Gemini prompts (P.1 and P.7).
+- The staging folder `C:\WEB_site\data_sources\module_p_staging_20261210b\` (not in any release).
+
+Open questions (the lesson uses the choice in brackets):
+
+5. Nearest gene for an intergenic lead. VEP over REST gives no nearest gene, so P.9 writes "no gene" at L2 and points to the regional plot of step 7.6 and to the eQTL genes. (Kept simple; a call to the Ensembl overlap endpoint could add it.)
+6. OpenCRAVAT web version did not answer. (SNPnexus is the main platform; OpenCRAVAT is an option.)
+7. Licences of SpliceAI and ANNOVAR. (The table says "see the licence" instead of stating it.)

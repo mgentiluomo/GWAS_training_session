@@ -875,3 +875,7 @@ A method that uses GWAS summary statistics and LD with nearby variants to estima
 ### Gene-based test {#gene-based-test}
 
 A test that combines the association results of all variants in or near a gene into one p-value for the gene. MAGMA is a widely used program for gene-based and gene-set tests.
+
+### Confidence interval {#confidence-interval}
+
+A range of values around an estimate that shows how precise it is. A 95% confidence interval is built so that, in many repeated studies, 95% of such intervals would contain the true value. For an odds ratio, an interval that does not include 1 matches a p-value below 0.05.

@@ -298,6 +298,34 @@ local({
     identical(reread$regulome_probability, regulome$regulome_probability), identical(reread$input, inputs)
   )
   unlink(saved)
+  # Step P.7: the upload file lists each distinct single-letter variant once, sorted, on GRCh38.
+  vcf <- tempfile(fileext = ".vcf")
+  written <- suppressMessages(write_upload_vcf(vep_path, vcf))
+  vcf_lines <- readLines(vcf)
+  stopifnot(
+    identical(vcf_lines[1:2], c("##fileformat=VCFv4.2", "##reference=GRCh38")),
+    identical(vcf_lines[-(1:3)], c("10\t112998590\trs7903146\tC\tT\t.\t.\t.", "19\t44908684\trs429358\tT\tC\t.\t.\t.")),
+    nrow(written) == 2L
+  )
+  unlink(vcf)
+
+  # Step P.9: one row per locus; the odds ratio interval is exp(beta +/- 1.96 SE) and keeps trailing zeros.
+  loci <- data.frame(locus = c("A", "B"), lead = c("19:44908684:T:C", "1:1000:G:A"), rsid = c("rs429358", NA),
+    stringsAsFactors = FALSE)
+  stats <- data.frame(variant_id = c("19:44908684:T:C", "1:1000:G:A"), effect_allele = c("C", "A"),
+    odds_ratio = c(1.5, 1.2), beta = c(log(1.5), log(1.2)), standard_error = c(0.05, 0.1),
+    p_value = c(3.2e-16, 0.07), stringsAsFactors = FALSE)
+  sets <- data.frame(locus = c("A", "A", "A", "B"), stringsAsFactors = FALSE)
+  report <- locus_report(loci, stats, sets, vep, regulatory, known)
+  stopifnot(
+    identical(report$odds_ratio_95ci[1L], "1.50 (1.36 to 1.65)"), identical(report$p_value[1L], "3.2e-16"),
+    identical(report$credible_set_size, c(3L, 1L)), identical(report$effect_allele, c("C", "A")),
+    identical(report$gene_and_consequence[1L], "APOE: missense_variant"),
+    startsWith(report$regulatory_evidence[1L], "RegulomeDB 1f (score 0.554); 4 GTEx eQTLs, strongest APOC1"),
+    grepl("1468 GWAS Catalog associations", report$known_associations[1L], fixed = TRUE),
+    grepl("most often L2G APOE", report$known_associations[1L], fixed = TRUE),
+    identical(report$regulatory_evidence[2L], "not annotated"), identical(report$known_associations[2L], "not annotated")
+  )
   options(OutDec = ".")
   cat("Post-GWAS helper tests passed offline.\n")
 })

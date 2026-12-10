@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.1",
+  "id": "P.8",
+  "module": "P",
+  "step": 8,
+  "anchor": "step-p-8",
+  "title": "What comes next",
+  "source": "lessons/module_P_post_gwas.Rmd",
+  "source_sha256": "2ea77712431164670a8249bd4026356d280bf6f0f29694c75eba513dd2c74ab4",
+  "verification": "manual_required",
+  "blocks": {
+    "what_we_do": "Reading, about 4 minutes. You can come back to it later.\n\nRead about five methods that often follow a GWAS. We do not run them: the course cohort is too small, and its signals are simulated.",
+    "why": "A GWAS and the steps of this module find loci and describe their variants. Other questions need other methods. Each one needs data that this course does not have.\n\n**[Colocalisation](docs/glossary.md#colocalisation).**\n\n- *Question.* Do a GWAS signal and another signal in the same region, for example an [eQTL](docs/glossary.md#eqtl) of step P.5, come from the same causal variant?\n- *Input.* Summary statistics of both studies for all variants of the region, on the same genome build, with their LD.\n- *Why not here.* The course signals are simulated. A real eQTL cannot share a causal variant with a simulated signal, so any result would be meaningless.\n- *References.* [Giambartolomei et al. 2014](https://pubmed.ncbi.nlm.nih.gov/24830394/); [Wallace 2020](https://pubmed.ncbi.nlm.nih.gov/32310995/).\n\n**[Mendelian randomisation](docs/glossary.md#mendelian-randomisation).**\n\n- *Question.* Does an exposure, for example body mass, cause a disease? Variants that change the exposure act as a natural experiment, because alleles are given out at random at conception.\n- *Input.* Strong variants for the exposure, with their effects on the exposure and on the disease, usually from two large GWAS.\n- *Why not here.* The course has no exposure GWAS, and the disease is simulated. The method also rests on assumptions that need large studies to check, for example that the variants act on the disease only through the exposure.\n- *References.* [Davey Smith and Hemani 2014](https://pubmed.ncbi.nlm.nih.gov/25064373/); [Burgess et al. 2013](https://pubmed.ncbi.nlm.nih.gov/24114802/); [Skrivankova et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34698778/), the reporting guideline STROBE-MR.\n\n**[Polygenic scores](docs/glossary.md#polygenic-score).**\n\n- *Question.* How much genetic liability to a disease does each person carry, summed over many variants?\n- *Input.* Effect sizes from a large GWAS (the base data), and genotypes of other people (the target data) who were not in that GWAS.\n- *Why not here.* With 1,811 people, the effect sizes are too imprecise to score anyone. The simulated disease has only a few planted loci, so it is not polygenic. And scoring the same people who gave the effect sizes inflates the results.\n- *References.* [Torkamani et al. 2018](https://pubmed.ncbi.nlm.nih.gov/29789686/); [Wand et al. 2021](https://pubmed.ncbi.nlm.nih.gov/33692554/), the reporting standard PRS-RS.\n\n**[Heritability](docs/glossary.md#heritability) with [LD score regression](docs/glossary.md#ld-score-regression).**\n\n- *Question.* How much of the variation of a trait do common variants explain? Is the [inflation](docs/glossary.md#inflation) of a QQ plot due to many small true effects or to population structure? Do two traits share genetic effects?\n- *Input.* Summary statistics of a large GWAS, with about one million common variants, and LD scores from a reference panel of the same ancestry.\n- *Why not here.* The method needs many thousands of people and many small effects spread over the genome. The course has 1,811 people, fewer tested variants and a few planted loci.\n- *References.* [Bulik-Sullivan et al. 2015](https://pubmed.ncbi.nlm.nih.gov/25642630/) (heritability and inflation); [Bulik-Sullivan et al. 2015](https://pubmed.ncbi.nlm.nih.gov/26414676/) (shared effects between traits).\n\n**[Gene-based tests](docs/glossary.md#gene-based-test) with MAGMA.**\n\n- *Question.* Which genes, or groups of genes such as pathways, hold more association than expected, when we combine all their variants?\n- *Input.* GWAS summary statistics, gene positions on the same build and an LD reference panel.\n- *Why not here.* The program would run, but its answer would only point back to the planted loci. It would also link real genes and pathways to a simulated disease, which is misleading.\n- *References.* [de Leeuw et al. 2015](https://pubmed.ncbi.nlm.nih.gov/25885710/); [Watanabe et al. 2017](https://pubmed.ncbi.nlm.nih.gov/29184056/), the web platform FUMA, which runs MAGMA.\n\nAll five methods start from summary statistics like the file of step 6.8. This is one reason why GWAS results are shared as summary statistics.",
+    "you_need": "The results of steps P.1 to P.6, for the comparison. No extra dataset is needed.",
+    "command": "No code to run. This is a reading-only step.",
+    "expected_result": "For each method, you can say which question it answers, which data it needs and why the course data cannot be used for it.",
+    "troubleshooting": "If a method seems to answer the same question as another, compare their inputs. Colocalisation needs two signals in one region. Mendelian randomisation needs an exposure and an outcome. LD score regression needs the whole genome.",
+    "quick_check": "A colleague wants to build a polygenic score from the course GWAS and test it on the same 1,811 people. What is wrong?\n\n<details><summary>Show the answer</summary>\n\nTwo things. The score would be tested on the people who gave the effect sizes, so it would look better than it is. And 1,811 people give effect sizes that are too imprecise. A polygenic score needs effect sizes from a large, independent GWAS.\n\n</details>",
+    "files_created": "None."
+  },
+  "setup_code": "",
+  "r_commands": [],
+  "notebook_only_expected_code": [],
+  "plink": {
+    "applicable": false,
+    "commands": [],
+    "options": []
+  },
+  "figures": [],
+  "student_summary": "We read about five methods that often follow a GWAS: colocalisation, Mendelian randomisation, polygenic scores, LD score regression and gene-based tests. For each one we see the question it answers, the data it needs and why the course cohort cannot be used for it.",
+  "student_kind": "reading",
+  "student_expected_result": "For each method, you can say which question it answers, which data it needs and why the course data cannot be used for it."
+}

@@ -404,9 +404,9 @@ postgwas_write_release <- function(lines, out_prefix) {
 postgwas_number <- function(x) if (is.null(x) || !length(x)) NA_real_ else suppressWarnings(as.numeric(x[[1]]))
 
 # Numbers written as text always use a full stop as the decimal mark, even when R uses a decimal comma.
-postgwas_number_text <- function(x, digits = 6) {
+postgwas_number_text <- function(x, digits = 6, keep_zeros = FALSE) {
   x <- suppressWarnings(as.numeric(x))
-  out <- formatC(x, digits = digits, format = "g", decimal.mark = ".")
+  out <- formatC(x, digits = digits, format = "g", flag = if (keep_zeros) "#" else "", decimal.mark = ".")
   out[is.na(x)] <- NA_character_
   trimws(out)
 }
@@ -765,4 +765,63 @@ known_summary <- function(vep, catalog, nearby, targets) {
       most_frequent_l2g_gene = best_gene, stringsAsFactors = FALSE)
   })
   do.call(rbind, rows)
+}
+
+# ---- Step P.9: the final locus table ---------------------------------------------------------------------------
+# One row per locus, in the style of a results table of a paper. `loci` is the table of step P.1, `stats` the
+# summary statistics of step 6.8, `sets` the credible sets of step P.3, `vep` the table of step P.4, and
+# `regulatory` and `known` the summaries of steps P.5 and P.6. The odds ratio and its 95% confidence interval come
+# from the effect size (beta) and its standard error: exp(beta - 1.96 SE) to exp(beta + 1.96 SE).
+locus_report <- function(loci, stats, sets, vep, regulatory, known) {
+  text <- function(x, digits = 3) postgwas_number_text(x, digits)
+  ratio <- function(x) postgwas_number_text(x, 3, keep_zeros = TRUE)
+  plural <- function(n, word) paste0(n, " ", word, if (isTRUE(n == 1)) "" else "s")
+  rows <- lapply(seq_len(nrow(loci)), function(i) {
+    lead <- loci$lead[i]
+    s <- stats[match(lead, stats$variant_id), ]
+    if (is.na(s$variant_id)) stop("The lead variant ", lead, " is not in the summary statistics.", call. = FALSE)
+    low <- exp(s$beta - 1.96 * s$standard_error)
+    high <- exp(s$beta + 1.96 * s$standard_error)
+    v <- vep[match(lead, vep$input), ]
+    gene <- if (is.na(v$input)) NA else if (!is.na(v$gene) && nzchar(v$gene)) v$gene else
+      if (!is.na(v$gene_id) && nzchar(v$gene_id)) v$gene_id else "no gene"
+    r <- regulatory[match(lead, regulatory$input), ]
+    k <- known[match(lead, known$input), ]
+    regulatory_text <- if (is.na(r$input)) "not annotated" else paste0("RegulomeDB ", r$regulome_rank, " (score ",
+      text(r$regulome_probability), "); ", plural(r$eqtls, "GTEx eQTL"),
+      if (r$eqtls > 0) paste0(", strongest ", r$strongest_eqtl) else "")
+    known_text <- if (is.na(k$input)) "not annotated" else paste0(plural(k$catalog_associations,
+      "GWAS Catalog association"), if (k$catalog_associations > 0) paste0(" (top: ", sub(";.*", "", k$catalog_traits),
+      ")") else "", "; ", plural(k$credible_sets, "Open Targets credible set"),
+      if (!is.na(k$most_frequent_l2g_gene)) paste0(", most often L2G ", k$most_frequent_l2g_gene) else "")
+    data.frame(locus = loci$locus[i], lead = lead, rsid = loci$rsid[i], effect_allele = s$effect_allele,
+      odds_ratio_95ci = paste0(ratio(s$odds_ratio), " (", ratio(low), " to ", ratio(high), ")"),
+      p_value = text(s$p_value), credible_set_size = sum(sets$locus == loci$locus[i]),
+      gene_and_consequence = if (is.na(v$input)) "not annotated" else paste0(gene, ": ", v$consequence),
+      regulatory_evidence = regulatory_text, known_associations = known_text, stringsAsFactors = FALSE)
+  })
+  do.call(rbind, rows)
+}
+
+# ---- Step P.7: a file to upload by hand to web platforms -------------------------------------------------------
+# Writes the single-letter variants of the P.4 table as a minimal VCF (GRCh38), one line per distinct variant.
+# SNPnexus and OpenCRAVAT both accept this format. Nothing is sent: the student uploads the file by hand.
+write_upload_vcf <- function(vep_file, path) {
+  variants <- postgwas_annotated_variants(read_vep_table(vep_file))
+  postgwas_skip_message(variants, "The upload file")
+  variants <- variants[variants$snv, , drop = FALSE]
+  key <- paste(variants$chromosome, variants$position, variants$reference, variants$allele)
+  variants <- variants[!duplicated(key), , drop = FALSE]
+  chromosome_order <- match(variants$chromosome, c(1:22, "X", "Y", "MT"))
+  variants <- variants[order(chromosome_order, variants$position), , drop = FALSE]
+  id <- ifelse(is.na(variants$rsid) | !nzchar(variants$rsid), ".", variants$rsid)
+  lines <- c("##fileformat=VCFv4.2", "##reference=GRCh38",
+    paste("#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO", sep = "\t"),
+    paste(variants$chromosome, format(variants$position, scientific = FALSE, trim = TRUE), id,
+      variants$reference, variants$allele, ".", ".", ".", sep = "\t"))
+  con <- file(path, open = "wb")
+  on.exit(close(con))
+  writeLines(lines, con, sep = "\n", useBytes = TRUE)
+  message("Wrote ", nrow(variants), " variant(s) to ", basename(path), ".")
+  invisible(variants)
 }
