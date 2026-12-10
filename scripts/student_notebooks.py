@@ -74,7 +74,8 @@ def build_models(root: Path = ROOT, additional: bool = False) -> list[dict]:
         link = lambda m: {"module": m["module"], "title": m["title"], "file": Path(m["source"]).with_suffix(".qmd").name}
         model["previous"] = link(models[index - 1]) if index else None
         model["next"] = link(following) if following else None
-        model["end_checkpoint"] = following["prerequisites"]["checkpoint"] if following else None
+        # Additional modules do not build on each other, so none ends at the checkpoint of the next one.
+        model["end_checkpoint"] = following["prerequisites"]["checkpoint"] if following and not additional else None
     return models
 
 

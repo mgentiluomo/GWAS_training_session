@@ -390,12 +390,19 @@ def step_metadata(metadata: dict, record: dict) -> dict:
 # The website shows the same lines in the setup of every step whose R code runs by default (A.7 to A.9),
 # so that a student who follows the step pages loads the helpers too.
 # The chunk never downloads: when the data folder is missing it points to the download command of its step.
+# Module P keeps its helpers in the project instead (in_project): its annotation route (P.4 onwards) must work
+# without any data download. Its first chunk sources R/postgwas.R and runs a check that reports, without stopping,
+# which course files the full route still needs. The lesson's own setup chunk already sources the file, so the
+# step pages add nothing more.
 ADDITIONAL_HELPERS = {"A": {"file": "imputation.R", "folder": "module_a", "variable": "COURSE_MODULE_A_DIR",
-                            "check": "imputation_check_module()", "download_step": "A.1"}}
+                            "check": "imputation_check_module()", "download_step": "A.1"},
+                      "P": {"file": "postgwas.R", "in_project": True, "check": "postgwas_check_module()"}}
 
 
 def additional_loader(code: str) -> list[str]:
     spec = ADDITIONAL_HELPERS[code]
+    if spec.get("in_project"):
+        return [f'source("R/{spec["file"]}")', spec["check"]]
     return [
         f'module_dir <- Sys.getenv("{spec["variable"]}", unset = file.path(Sys.getenv("COURSE_DATA_DIR", unset = "data/course"), "{spec["folder"]}"))',
         f'if (!dir.exists(module_dir)) stop("The module {code} data are not in ", module_dir, ". Run the download command of step '
@@ -414,7 +421,8 @@ def step_setup(setup: list[str], module: str, r_commands: list[dict]) -> str:
     if not r_commands:
         return ""
     parts = list(setup)
-    if module in ADDITIONAL_HELPERS and any(command["run_by_default"] for command in r_commands):
+    if (module in ADDITIONAL_HELPERS and not ADDITIONAL_HELPERS[module].get("in_project")
+            and any(command["run_by_default"] for command in r_commands)):
         parts.append("\n".join(additional_loader(module)))
     return "\n\n".join(parts)
 
