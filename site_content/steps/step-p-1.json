@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.1",
+  "id": "P.1",
+  "module": "P",
+  "step": 1,
+  "anchor": "step-p-1",
+  "title": "From clumps to loci",
+  "source": "lessons/module_P_post_gwas.Rmd",
+  "source_sha256": "97263a89f9615e991dc44ea8b8ad209627e5095e617b476bf01b2723daa3b41c",
+  "verification": "windows_executed",
+  "blocks": {
+    "what_we_do": "Turn each clump of step 7.5 into a locus with clear boundaries. Save a table of the loci and a small genotype file set that holds only their variants.",
+    "why": "A [clump](docs/glossary.md#clumping) groups the significant variants around a lead variant. It does not say where a region starts and ends. The next steps need a fixed set of variants for each region. We call this region a locus (plural: loci).\n\nThere are several ways to draw the boundaries. A common one, used here, is a fixed window: 500,000 base pairs (500 kb) on each side of the lead variant. Other studies use the LD around the lead, or the positions of genes. A fixed window is simple to explain and to repeat. It is wide enough to hold the variants in [LD](docs/glossary.md#ld) with the lead in these data. Step 7.6 showed this LD in the regional plots.\n\nFor each locus, the table counts the tested variants and the variants below two thresholds: 5e-8, the [genome-wide significance](docs/glossary.md#genome-wide-significance) threshold, and 1e-5, a \"suggestive\" threshold that many studies also report. The table also gives the [rsID](docs/glossary.md#rsid) of each lead variant, which public databases use.",
+    "you_need": "Your summary statistics from step 6.8, your clumps from step 7.5 and your final cohort from step 5.7.",
+    "command": "```{r sP-1}\n# 1. Load the course functions and find your files.\nsource(\"R/guided.R\")\ncfg <- guided_init()\n# 2. Read the clumps of step 7.5 and the summary statistics of step 6.8.\nclumps <- guided_table(paste0(guided_path(cfg, \"7.5\", \"clump\"), \".clumps\"))\nstats <- guided_summary_stats(cfg)\n# 3. Define each locus as 500,000 base pairs on each side of its lead variant.\nhalf_width <- 500000\nlead <- stats[match(clumps$ID, stats$variant_id), ]\nnames <- c(\"3\" = \"L1\", \"9\" = \"L2\", \"12\" = \"L3\")\nloci <- data.frame(locus = unname(names[lead$chromosome]),\n  chromosome = lead$chromosome, start = pmax(1L, lead$base_pair_location - half_width),\n  end = lead$base_pair_location + half_width, lead = lead$variant_id,\n  rsid = guided_variant_labels(cfg, lead$chromosome, lead$base_pair_location, lead$variant_id),\n  effect_allele = lead$effect_allele, odds_ratio = signif(lead$odds_ratio, 3), p_value = signif(lead$p_value, 3),\n  stringsAsFactors = FALSE)\nloci <- loci[order(as.integer(loci$chromosome)), ]\n# 4. Count the tested variants of each locus, and those below the two thresholds.\ninside <- function(i) stats$chromosome == loci$chromosome[i] & stats$base_pair_location >= loci$start[i] &\n  stats$base_pair_location <= loci$end[i] & valid_p(stats$p_value)\nloci$variants <- vapply(seq_len(nrow(loci)), function(i) sum(inside(i)), integer(1))\nloci$below_5e8 <- vapply(seq_len(nrow(loci)), function(i) sum(stats$p_value[inside(i)] < 5e-8), integer(1))\nloci$below_1e5 <- vapply(seq_len(nrow(loci)), function(i) sum(stats$p_value[inside(i)] < 1e-5), integer(1))\nprint(loci, row.names = FALSE)\n# 5. Save the locus table, and the loci as a region file that PLINK reads (bed1: chromosome, start, end, name).\nguided_write(loci, guided_path(cfg, \"P.1\", \"loci.tsv\"))\nwriteLines(paste(loci$chromosome, loci$start, loci$end, loci$locus, sep = \"\\t\"), guided_path(cfg, \"P.1\", \"loci.bed1\"))\n# 6. Keep only the variants of the loci in a small genotype file set, for steps P.2 and P.3.\nrun_plink(cfg, c(\"--pfile\", guided_path(cfg, \"5.7\"), \"--extract\", \"bed1\", guided_path(cfg, \"P.1\", \"loci.bed1\"),\n  \"--make-pgen\", \"--out\", guided_path(cfg, \"P.1\", \"loci\")))\n# 7. Check the number of loci and of genome-wide significant variants.\nstopifnot(nrow(loci) == 3L, sum(loci$below_5e8) == 8L)\n```\n\nPlain PLINK 2 command (use `bin\\plink2.exe` on Windows):\n\n```sh\nbin/plink2 --pfile results/guided/s5-7_state --extract bed1 results/guided/sP-1_loci.bed1 --make-pgen --out results/guided/sP-1_loci --threads 2 --memory 2048\n```\n\n`--pfile` reads the final genotype files of step 5.7. `--extract bed1` keeps the variants inside the regions of the file `sP-1_loci.bed1`, which lists a chromosome, a start and an end on each line, with positions counted from 1. `--make-pgen` writes the kept variants as a new genotype file set. `--out` sets the start of the output file names. `--threads 2` limits PLINK to two worker threads. `--memory 2048` gives PLINK 2048 MiB (about 2 GB) of working memory.",
+    "expected_result": "Three loci: L1 on chromosome 3, L2 on chromosome 9 and L3 on chromosome 12, with 202 variants in all.\n\n| Locus | Chromosome | Start | End | Lead | rsID | Effect allele | Odds ratio | p-value | Variants | Below 5e-8 | Below 1e-5 |\n| --- | --- | ---: | ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |\n| L1 | 3 | 162,724,115 | 163,724,115 | `3:163224115:T:C` | rs1994750 | T | 1.75 | 3.23e-13 | 42 | 1 | 6 |\n| L2 | 9 | 95,926,973 | 96,926,973 | `9:96426973:A:G` | rs10820598 | G | 2.14 | 1.23e-16 | 66 | 4 | 4 |\n| L3 | 12 | 120,465,921 | 121,465,921 | `12:120965921:G:A` | rs7953249 | A | 0.624 | 6.53e-11 | 94 | 3 | 13 |\n\nThe eight genome-wide significant variants of step 7.3 are all inside these loci. PLINK reports \"202 variants remaining after main filters\" and writes `sP-1_loci.pgen` for the 1,811 samples. At L3 the effect allele A lowers the odds of disease (odds ratio below 1).\n\n\nValidation: executable chunks passed on Windows with PLINK 2.0 b.1.4 and R 4.5.2 on the 1,811 samples of the course cohort (data release 2026.1), on 10 December 2026.",
+    "troubleshooting": "\"cannot open file\" for `s7-5_clump.clumps` or `s6-8_gwas_summary_statistics.tsv`: run steps 6.8 and 7.5 first, or restart with `restore_checkpoint(\"7.1\")` and run module 7 again. A different number of loci: check that you used the clumping settings of step 7.5. \"The selected executable is not a working PLINK 2 binary\": see step 0.6.",
+    "quick_check": "Locus L1 has one variant below 5e-8 but six below 1e-5. Why does it still count as one locus?\n\n<details><summary>Show the answer</summary>\n\nA locus is a region, not a variant. All six variants lie within 500 kb of the same lead variant, so they belong to the same locus. Step P.2 tests whether they carry one signal or more.\n\n</details>",
+    "files_created": "`sP-1_loci.tsv` (the locus table), `sP-1_loci.bed1` (the regions for PLINK), `sP-1_loci.pgen`, `sP-1_loci.pvar` and `sP-1_loci.psam` (the genotypes of the 202 variants) and the log files."
+  },
+  "setup_code": "source(\"R/postgwas.R\")",
+  "r_commands": [
+    {
+      "label": "sP-1",
+      "code": "# 1. Load the course functions and find your files.\nsource(\"R/guided.R\")\ncfg <- guided_init()\n# 2. Read the clumps of step 7.5 and the summary statistics of step 6.8.\nclumps <- guided_table(paste0(guided_path(cfg, \"7.5\", \"clump\"), \".clumps\"))\nstats <- guided_summary_stats(cfg)\n# 3. Define each locus as 500,000 base pairs on each side of its lead variant.\nhalf_width <- 500000\nlead <- stats[match(clumps$ID, stats$variant_id), ]\nnames <- c(\"3\" = \"L1\", \"9\" = \"L2\", \"12\" = \"L3\")\nloci <- data.frame(locus = unname(names[lead$chromosome]),\n  chromosome = lead$chromosome, start = pmax(1L, lead$base_pair_location - half_width),\n  end = lead$base_pair_location + half_width, lead = lead$variant_id,\n  rsid = guided_variant_labels(cfg, lead$chromosome, lead$base_pair_location, lead$variant_id),\n  effect_allele = lead$effect_allele, odds_ratio = signif(lead$odds_ratio, 3), p_value = signif(lead$p_value, 3),\n  stringsAsFactors = FALSE)\nloci <- loci[order(as.integer(loci$chromosome)), ]\n# 4. Count the tested variants of each locus, and those below the two thresholds.\ninside <- function(i) stats$chromosome == loci$chromosome[i] & stats$base_pair_location >= loci$start[i] &\n  stats$base_pair_location <= loci$end[i] & valid_p(stats$p_value)\nloci$variants <- vapply(seq_len(nrow(loci)), function(i) sum(inside(i)), integer(1))\nloci$below_5e8 <- vapply(seq_len(nrow(loci)), function(i) sum(stats$p_value[inside(i)] < 5e-8), integer(1))\nloci$below_1e5 <- vapply(seq_len(nrow(loci)), function(i) sum(stats$p_value[inside(i)] < 1e-5), integer(1))\nprint(loci, row.names = FALSE)\n# 5. Save the locus table, and the loci as a region file that PLINK reads (bed1: chromosome, start, end, name).\nguided_write(loci, guided_path(cfg, \"P.1\", \"loci.tsv\"))\nwriteLines(paste(loci$chromosome, loci$start, loci$end, loci$locus, sep = \"\\t\"), guided_path(cfg, \"P.1\", \"loci.bed1\"))\n# 6. Keep only the variants of the loci in a small genotype file set, for steps P.2 and P.3.\nrun_plink(cfg, c(\"--pfile\", guided_path(cfg, \"5.7\"), \"--extract\", \"bed1\", guided_path(cfg, \"P.1\", \"loci.bed1\"),\n  \"--make-pgen\", \"--out\", guided_path(cfg, \"P.1\", \"loci\")))\n# 7. Check the number of loci and of genome-wide significant variants.\nstopifnot(nrow(loci) == 3L, sum(loci$below_5e8) == 8L)",
+      "run_by_default": true
+    }
+  ],
+  "notebook_only_expected_code": [],
+  "plink": {
+    "applicable": true,
+    "commands": [
+      "bin/plink2 --pfile results/guided/s5-7_state --extract bed1 results/guided/sP-1_loci.bed1 --make-pgen --out results/guided/sP-1_loci --threads 2 --memory 2048"
+    ],
+    "options": [
+      {
+        "name": "--extract",
+        "explanation_markdown": "`--extract bed1` keeps the variants inside the regions of the file `sP-1_loci.bed1`, which lists a chromosome, a start and an end on each line, with positions counted from 1."
+      },
+      {
+        "name": "--make-pgen",
+        "explanation_markdown": "`--make-pgen` writes the kept variants as a new genotype file set."
+      },
+      {
+        "name": "--memory",
+        "explanation_markdown": "`--memory 2048` gives PLINK 2048 MiB (about 2 GB) of working memory."
+      },
+      {
+        "name": "--out",
+        "explanation_markdown": "`--out` sets the start of the output file names."
+      },
+      {
+        "name": "--pfile",
+        "explanation_markdown": "`--pfile` reads the final genotype files of step 5.7."
+      },
+      {
+        "name": "--threads",
+        "explanation_markdown": "`--threads 2` limits PLINK to two worker threads."
+      }
+    ]
+  },
+  "figures": [
+    {
+      "kind": "placeholder",
+      "asset": null,
+      "gemini_prompt": "Flat scientific diagram, white background. A horizontal chromosome segment with a scale bar in base pairs. A tall marker in the middle labelled 'lead variant'. A bracket from 500 kb to the left of it to 500 kb to the right labelled 'locus: 500 kb on each side'. Small vertical ticks inside the bracket labelled 'variants of the locus', and a few ticks outside it in grey labelled 'outside the locus'. Colour-blind-safe palette, shapes and labels as well as colour, no other text.",
+      "alt_text": "Teaching schematic: From clumps to loci.",
+      "reviewed": false
+    }
+  ],
+  "student_summary": "We turn each clump of the GWAS into a locus: a window of 500,000 base pairs on each side of its lead variant. We save a table of the loci and a small genotype file set with only their variants, for the next steps.",
+  "student_plink_options": [
+    {
+      "label": "keep the variants of the loci",
+      "options": [
+        {
+          "name": "--pfile",
+          "explanation": "Reads s5-7_state.pgen, .pvar and .psam, which hold the final study genotypes and sample details."
+        },
+        {
+          "name": "--extract",
+          "explanation": "Keeps only the variants inside the regions listed in sP-1_loci.bed1.",
+          "modifiers": [
+            {
+              "name": "bed1",
+              "explanation": "Says that the region file has a chromosome, a start and an end on each line, with positions counted from 1."
+            }
+          ]
+        },
+        {
+          "name": "--make-pgen",
+          "explanation": "Writes the kept variants as a new genotype file set: a .pgen, a .pvar and a .psam file."
+        },
+        {
+          "name": "--out",
+          "explanation": "Starts output file names with sP-1_loci, including sP-1_loci.pgen."
+        }
+      ]
+    }
+  ],
+  "success_line": "Three loci: L1 on chromosome 3, L2 on chromosome 9 and L3 on chromosome 12, with 202 variants in all.",
+  "verification_notes": [
+    "\nValidation: executable chunks passed on Windows with PLINK 2.0 b.1.4 and R 4.5.2 on the 1,811 samples of the course cohort (data release 2026.1), on 10 December 2026.\n"
+  ],
+  "student_expected_result": "Three loci: L1 on chromosome 3, L2 on chromosome 9 and L3 on chromosome 12, with 202 variants in all.\n\n| Locus | Chromosome | Start | End | Lead | rsID | Effect allele | Odds ratio | p-value | Variants | Below 5e-8 | Below 1e-5 |\n| --- | --- | ---: | ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |\n| L1 | 3 | 162,724,115 | 163,724,115 | `3:163224115:T:C` | rs1994750 | T | 1.75 | 3.23e-13 | 42 | 1 | 6 |\n| L2 | 9 | 95,926,973 | 96,926,973 | `9:96426973:A:G` | rs10820598 | G | 2.14 | 1.23e-16 | 66 | 4 | 4 |\n| L3 | 12 | 120,465,921 | 121,465,921 | `12:120965921:G:A` | rs7953249 | A | 0.624 | 6.53e-11 | 94 | 3 | 13 |\n\nThe eight genome-wide significant variants of step 7.3 are all inside these loci. PLINK reports \"202 variants remaining after main filters\" and writes `sP-1_loci.pgen` for the 1,811 samples. At L3 the effect allele A lowers the odds of disease (odds ratio below 1)."
+}

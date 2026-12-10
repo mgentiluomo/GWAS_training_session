@@ -100,3 +100,77 @@ The simulation gives no second signal. P.2 teaches instead:
 
 3. P.2 and P.3 use a window of 500 kb on each side of the lead. P.1 must define the loci in the same way. Is 500 kb acceptable? The clumps of step 7.5 use 250 kb.
 4. Chromosome 18 (L4) as an optional extra example in P.3: yes or no? It shows that fine-mapping cannot find a variant that was not measured. The proposal keeps it as a short optional block.
+
+## Phase 3: the lesson, steps P.1 to P.4 (10 December 2026)
+
+### What changed
+
+- `lessons/module_P_post_gwas.Rmd` is new. It follows `lessons/module_A_imputation.Rmd`: front matter, knit setup, setup chunk, `module_meta`, "Module P at a glance" with the two routes and a direct link to P.4, steps P.1 to P.4 and "Module P recap". Every step has the fixed blocks in order and a `step_meta`.
+- P.4 moved from `lessons/drafts/module_P_step_4_draft.Rmd` into the lesson. The draft is deleted in the same commit. The "Start here" box is now at the start of "What we do", because the exporter keeps only the text inside the fixed blocks.
+- P.3 has SuSiE as "Another approach (optional)", with in-sample LD from `--r-unphased square ref-based`. It explains why `ref-based` is needed: without it, the signs of the correlations do not match the z-scores and SuSiE finds false sets.
+- `docs/glossary.md`: nine new entries (locus, conditional analysis, approximate Bayes factor, prior, posterior probability, credible set, CADD, AlphaMissense, ClinVar), each linked at first use in the lesson.
+- `R/postgwas.R`: `postgwas_module_inputs`, `postgwas_check_module()` and `postgwas_output_path()`.
+- `scripts/course_exports.py`: module P in `ADDITIONAL_HELPERS`, with helpers in the project (see below).
+- `scripts/student_notebooks.py`: fix. With two additional modules, the notebook of module A said it ended "at the checkpoint at step 6.8", the checkpoint of module P. Additional modules do not build on each other, so none now ends at the checkpoint of the next one. The notebook of module A is unchanged against the last commit.
+- `scripts/tests/test_postgwas.R`: a new check that `postgwas_module_inputs` and the `module_meta` of the lesson list the same files.
+- Generated: `notebooks/module_P_post_gwas.qmd`, `site_content/steps/step-p-1.json` to `step-p-4.json` and `site_content/modules/module-p.json`.
+
+### How module P loads its helpers
+
+Choice: the helpers live in the project, in `R/postgwas.R`, not in a data download as for module A.
+
+- The annotation route must work without course data, the data password or `R/guided.R`. A data download would break this.
+- The setup chunk of the lesson sources only `R/postgwas.R`. The first chunk of the notebook sources it and runs `postgwas_check_module()`. This check never stops. It reports missing packages and the course files that P.1 to P.3 still need, and says that P.4 works without them.
+- Steps P.1 to P.3 load `R/guided.R` in their own first lines. P.4 does not.
+- P.4 finds its files with `postgwas_output_path()`, which follows `COURSE_OUTPUT_DIR` like the course helpers, without loading them.
+
+### What ran
+
+Windows 11, R 4.5.2, PLINK 2.0 b.1.4, httr2 1.3.0, susieR 0.14.2. The whole lesson was knitted with `rmarkdown::render` (pandoc from RStudio) against the course data (`classroom-stage-2026.1-final`), outputs in `C:\WEB_site\data_sources\codex_work\module-p-20261210\guided\`. It took 29 seconds, including the Ensembl request. Every number in the expected results comes from this run.
+
+- P.1: three loci, 42, 66 and 94 variants, 202 in the locus fileset.
+- P.2: no locus keeps a variant below 5e-8 after conditioning (smallest p 0.0326, 0.0328 and 0.000205). Contrast at L3: the lead keeps p 0.00892.
+- P.3: credible sets of 1, 1 and 2 variants; four variants to annotate.
+- P.4: Ensembl release 116. All four variants are MODIFIER, with no AlphaMissense score and no ClinVar entry. The table is identical, byte for byte, to the offline copy in the staging folder.
+- Optional SuSiE block (run earlier in this phase on the same files): one set per locus, the same variants as the Bayes factor method.
+
+### Checks (each run on its own, exit code checked)
+
+| Check | Result |
+| --- | --- |
+| `python -B scripts/build_tutorial.py --export-notebooks notebooks` | passed |
+| `... --export-notebooks notebooks --check-notebooks` | passed, 11 files up to date |
+| `python -B scripts/build_tutorial.py --export-steps site_content/steps` | passed, 14 additional steps |
+| `python -I scripts/tests/test_course_exports.py` | passed (it failed first because the step JSON of P was not exported yet) |
+| `python -I scripts/tests/test_student_notebooks.py` | passed |
+| `python -I scripts/tests/test_project_package.py` | passed |
+| `python -I scripts/check_text.py` | 0 errors, 0 warnings (one long sentence fixed) |
+| `source("scripts/check_course.R")` | passed |
+| `Rscript scripts/tests/test_postgwas.R` | passed |
+
+### Literature
+
+Every PubMed ID in the lesson was checked against its PubMed record (title, first author, DOI): 27268795, 22955828, 38183205, 37733863, 38057664, 26432245, 29165669, 18642345, 23104008, 22426310, 29844615 and 35853082. SuSiE (Wang et al. 2020) is not in PubMed. It is linked by DOI, doi:10.1111/rssb.12388, which resolves to JRSS-B 82(5):1273.
+
+### Codex tasks
+
+None in this phase. The lesson text depended on the numbers of the run and on the exporter rules, so I wrote it myself. The link and PubMed audit was short enough to do directly.
+
+### Files waiting for the author
+
+The offline copy of the P.4 answer is in `C:\WEB_site\data_sources\module_p_staging_20261210\`. It is not in any release.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `module_p/sP-4_vep.tsv` | 888 | `66f2f693b68232c5358ac15d2ffcb65b4736affcff3b9d45697770b8814eff7e` |
+| `module_p/sP-4_vep.json` | 4,986 | `23fa58f1bc34d700ba7ccc57116e1b07bc751a1153ee6f2bcc24905419fe3000` |
+| `module_p/sP-4_vep_release.txt` | 59 | `a60c8a2fbd4260a00cb8795a6a0feda1779d05219e815f4a0d5dd69e79aa8e19` |
+
+`SHA256SUMS.txt` lists the three files.
+
+### Open questions
+
+5. The lesson tells students without internet to read `data/course/module_p/sP-4_vep.tsv`, "if your course data include it". The file reaches students only if a future release adds it. Should it go into the next data release, or should the lesson stop mentioning it?
+6. P.4 shows only the course variants. A second short example with public variants (rs429358, rs7903146), as in the tests, would show a missense row with CADD, AlphaMissense and ClinVar. Should it be added for the annotation route?
+7. The recap says that further steps (P.5 to P.9) are "in preparation". Is this wording acceptable until they exist?
+8. The optional L4 example on chromosome 18 (question 4) is not in the lesson. It can be added to P.3 as a short note if you want it.

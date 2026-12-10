@@ -1,0 +1,146 @@
+{
+  "schema_version": "1.1",
+  "id": "P.2",
+  "module": "P",
+  "step": 2,
+  "anchor": "step-p-2",
+  "title": "Conditional analysis",
+  "source": "lessons/module_P_post_gwas.Rmd",
+  "source_sha256": "97263a89f9615e991dc44ea8b8ad209627e5095e617b476bf01b2723daa3b41c",
+  "verification": "windows_executed",
+  "blocks": {
+    "what_we_do": "Test every variant of each locus again, with the model of step 6.4 plus one extra factor: the genotype of the lead variant. Then do the same at L3 with a different variant as the extra factor.",
+    "why": "L2 has four genome-wide significant variants and L3 has three. Are these several signals, or one signal seen many times? Variants in strong LD with the lead give small p-values only because they travel with it. A second, independent signal would give a small p-value of its own.\n\n[Conditional analysis](docs/glossary.md#conditional-analysis) separates the two cases. We add the genotype of the lead variant to the model as a [covariate](docs/glossary.md#covariate). The test of every other variant then asks: does this variant add anything once we know the lead? A variant that only travels with the lead loses its signal. A variant with an independent effect keeps it.\n\nHow to read the result:\n\n- A new signal needs the same standard as the first one: a p-value below 5e-8 after conditioning.\n- A locus has about 40 to 90 variants, and we test three loci. With about 200 tests, a smallest p-value near 1e-3 or 1e-4 is expected by chance alone.\n- The lead variant itself cannot be tested in its own conditional model. PLINK writes NA for it, with the code `CORR_TOO_HIGH`.\n\nThe last part of the chunk is a contrast. At L3 we condition on the second strongest variant, `12:120987058:A:G`, instead of the lead. If the lead then keeps only a weak signal, the two variants describe the same signal, and conditional analysis cannot say which of them is the better candidate. Step P.3 answers that question.\n\nConditional analysis with genotypes, as here, needs the individual data. Large studies often have only [summary statistics](docs/glossary.md#summary-statistics). They use a method called COJO, which does the same from summary statistics and an LD reference ([Yang et al. 2012](https://pubmed.ncbi.nlm.nih.gov/22426310/)).",
+    "you_need": "The locus table and the locus genotype files from step P.1, the covariates from step 6.3 and the summary statistics from step 6.8.",
+    "command": "```{r sP-2}\n# 1. Load the course functions and read the loci of step P.1.\nsource(\"R/guided.R\")\ncfg <- guided_init()\nloci <- read.delim(guided_path(cfg, \"P.1\", \"loci.tsv\"), colClasses = c(chromosome = \"character\"))\nstats <- guided_summary_stats(cfg)\n# 2. Test each locus again with the model of step 6.4, adjusted for its lead variant.\nconditional <- list()\nfor (i in seq_len(nrow(loci))) {\n  report <- guided_path(cfg, \"P.2\", paste0(\"conditional_chr\", loci$chromosome[i]))\n  run_plink(cfg, c(\"--pfile\", guided_path(cfg, \"P.1\", \"loci\"), \"--chr\", loci$chromosome[i],\n    \"--maf\", \"0.01\", \"--covar\", guided_path(cfg, \"6.3\", \"covariates.tsv\"), \"--covar-name\", \"Age,PC1-PC10\",\n    \"--covar-variance-standardize\", \"--condition\", loci$lead[i], \"--glm\", \"sex\", \"hide-covar\", \"firth-fallback\",\n    \"--out\", report))\n  conditional[[i]] <- guided_table(paste0(report, \".Disease.glm.logistic.hybrid\"))\n}\n# 3. Compare the smallest p-value of the other variants of each locus, before and after the adjustment.\nbefore <- vapply(seq_len(nrow(loci)), function(i) {\n  min(stats$p_value[stats$chromosome == loci$chromosome[i] & stats$base_pair_location >= loci$start[i] &\n    stats$base_pair_location <= loci$end[i] & stats$variant_id != loci$lead[i] & valid_p(stats$p_value)])\n}, numeric(1))\nsummary_table <- data.frame(locus = loci$locus, lead = loci$lead,\n  smallest_p_other_variants = signif(before, 3),\n  smallest_p_after_conditioning = signif(vapply(conditional, function(x) min(as.numeric(x$P), na.rm = TRUE), numeric(1)), 3),\n  variant_after_conditioning = vapply(conditional, function(x) x$ID[which.min(as.numeric(x$P))], character(1)),\n  below_5e8_after = vapply(conditional, function(x) sum(as.numeric(x$P) < 5e-8, na.rm = TRUE), integer(1)))\nprint(summary_table, row.names = FALSE)\nguided_write(summary_table, guided_path(cfg, \"P.2\", \"conditional_summary.tsv\"))\nstopifnot(all(summary_table$below_5e8_after == 0L))\n# 4. Contrast at L3: adjust for the second strongest variant instead of the lead.\ni <- which(loci$chromosome == \"12\")\nregion <- stats[stats$chromosome == \"12\" & stats$base_pair_location >= loci$start[i] &\n  stats$base_pair_location <= loci$end[i] & valid_p(stats$p_value), ]\nsecond <- region$variant_id[order(region$p_value)][2]\nreport <- guided_path(cfg, \"P.2\", \"contrast_chr12\")\nrun_plink(cfg, c(\"--pfile\", guided_path(cfg, \"P.1\", \"loci\"), \"--chr\", \"12\",\n  \"--maf\", \"0.01\", \"--covar\", guided_path(cfg, \"6.3\", \"covariates.tsv\"), \"--covar-name\", \"Age,PC1-PC10\",\n  \"--covar-variance-standardize\", \"--condition\", second, \"--glm\", \"sex\", \"hide-covar\", \"firth-fallback\",\n  \"--out\", report))\ncontrast <- guided_table(paste0(report, \".Disease.glm.logistic.hybrid\"))\ncat(\"Adjusted for\", second, \"- the lead\", loci$lead[i], \"now has p =\",\n  signif(as.numeric(contrast$P[contrast$ID == loci$lead[i]]), 3), \"\\n\")\n```\n\nPlain PLINK 2 command for locus L1 (use `bin\\plink2.exe` on Windows):\n\n```sh\nbin/plink2 --pfile results/guided/sP-1_loci --chr 3 --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --condition 3:163224115:T:C --glm sex hide-covar firth-fallback --out results/guided/sP-2_conditional_chr3 --threads 2 --memory 2048\n```\n\n`--pfile` reads the genotype files of the three loci. `--chr 3` keeps chromosome 3, where L1 lies; R runs the same command for chromosomes 9 and 12. `--maf 0.01` keeps variants with a minor allele frequency of at least 1%. `--covar` loads the covariate table, which is keyed by sample ID. `--covar-name` selects Age and PC1 to PC10. `--covar-variance-standardize` rescales the numerical covariates so that the fit is stable. `--condition` adds the genotype of the named variant as one more covariate. `--glm sex hide-covar firth-fallback` is the model of the main analysis: it adds sex, hides the rows of the covariates and uses Firth correction when the ordinary fit fails. `--out` sets the start of the output file names. `--threads 2` limits PLINK to two worker threads. `--memory 2048` gives PLINK 2048 MiB (about 2 GB) of working memory.",
+    "expected_result": "After conditioning on its lead, no locus has a variant below 5e-8.\n\n| Locus | Lead | Smallest p of the other variants, before | Smallest p after conditioning | Variant | Below 5e-8 after |\n| --- | --- | ---: | ---: | --- | ---: |\n| L1 | `3:163224115:T:C` | 5.32e-07 | 0.0326 | `3:163126285:C:T` | 0 |\n| L2 | `9:96426973:A:G` | 1.61e-13 | 0.0328 | `9:96261175:T:C` | 0 |\n| L3 | `12:120965921:G:A` | 1.45e-09 | 0.000205 | `12:121012210:G:A` | 0 |\n\nThe contrast prints: \"Adjusted for 12:120987058:A:G - the lead 12:120965921:G:A now has p = 0.00892\".\n\nHow to read it:\n\n- Each locus holds one signal. The other significant variants of L2 and L3 lose their signal once the lead is in the model: they were significant only because they are in LD with it.\n- The smallest p-value left, 0.000205 at L3, is far from 5e-8. Among about 200 tests, a value like this is expected by chance.\n- In the contrast, the lead of L3 keeps only a weak signal (p 0.0089). The two variants carry almost the same information. Conditional analysis cannot choose between them.\n\n\nValidation: executable chunks passed on Windows with PLINK 2.0 b.1.4 and R 4.5.2 on the 1,811 samples of the course cohort (data release 2026.1), on 10 December 2026.",
+    "troubleshooting": "PLINK stops with an error that mentions `--condition`: the lead variant is probably not in `sP-1_loci.pvar`. Run step P.1 again. A row with NA and `CORR_TOO_HIGH` in the output: this is the variant you conditioned on, as expected. \"cannot open file\" for `s6-3_covariates.tsv`: run step 6.3 first, or restart with `restore_checkpoint(\"7.1\")`.",
+    "quick_check": "After conditioning on the lead, a variant at a locus has p = 3e-9. What do you conclude?\n\n<details><summary>Show the answer</summary>\n\nThe locus probably holds a second, independent signal: the variant stays genome-wide significant after the lead is in the model. Report both signals. Check that the two variants are not in strong LD, because then the model can give unstable estimates.\n\n</details>",
+    "files_created": "`sP-2_conditional_chr3`, `sP-2_conditional_chr9` and `sP-2_conditional_chr12` (each with a `.Disease.glm.logistic.hybrid` report), `sP-2_conditional_summary.tsv`, `sP-2_contrast_chr12.Disease.glm.logistic.hybrid` and the log files."
+  },
+  "setup_code": "source(\"R/postgwas.R\")",
+  "r_commands": [
+    {
+      "label": "sP-2",
+      "code": "# 1. Load the course functions and read the loci of step P.1.\nsource(\"R/guided.R\")\ncfg <- guided_init()\nloci <- read.delim(guided_path(cfg, \"P.1\", \"loci.tsv\"), colClasses = c(chromosome = \"character\"))\nstats <- guided_summary_stats(cfg)\n# 2. Test each locus again with the model of step 6.4, adjusted for its lead variant.\nconditional <- list()\nfor (i in seq_len(nrow(loci))) {\n  report <- guided_path(cfg, \"P.2\", paste0(\"conditional_chr\", loci$chromosome[i]))\n  run_plink(cfg, c(\"--pfile\", guided_path(cfg, \"P.1\", \"loci\"), \"--chr\", loci$chromosome[i],\n    \"--maf\", \"0.01\", \"--covar\", guided_path(cfg, \"6.3\", \"covariates.tsv\"), \"--covar-name\", \"Age,PC1-PC10\",\n    \"--covar-variance-standardize\", \"--condition\", loci$lead[i], \"--glm\", \"sex\", \"hide-covar\", \"firth-fallback\",\n    \"--out\", report))\n  conditional[[i]] <- guided_table(paste0(report, \".Disease.glm.logistic.hybrid\"))\n}\n# 3. Compare the smallest p-value of the other variants of each locus, before and after the adjustment.\nbefore <- vapply(seq_len(nrow(loci)), function(i) {\n  min(stats$p_value[stats$chromosome == loci$chromosome[i] & stats$base_pair_location >= loci$start[i] &\n    stats$base_pair_location <= loci$end[i] & stats$variant_id != loci$lead[i] & valid_p(stats$p_value)])\n}, numeric(1))\nsummary_table <- data.frame(locus = loci$locus, lead = loci$lead,\n  smallest_p_other_variants = signif(before, 3),\n  smallest_p_after_conditioning = signif(vapply(conditional, function(x) min(as.numeric(x$P), na.rm = TRUE), numeric(1)), 3),\n  variant_after_conditioning = vapply(conditional, function(x) x$ID[which.min(as.numeric(x$P))], character(1)),\n  below_5e8_after = vapply(conditional, function(x) sum(as.numeric(x$P) < 5e-8, na.rm = TRUE), integer(1)))\nprint(summary_table, row.names = FALSE)\nguided_write(summary_table, guided_path(cfg, \"P.2\", \"conditional_summary.tsv\"))\nstopifnot(all(summary_table$below_5e8_after == 0L))\n# 4. Contrast at L3: adjust for the second strongest variant instead of the lead.\ni <- which(loci$chromosome == \"12\")\nregion <- stats[stats$chromosome == \"12\" & stats$base_pair_location >= loci$start[i] &\n  stats$base_pair_location <= loci$end[i] & valid_p(stats$p_value), ]\nsecond <- region$variant_id[order(region$p_value)][2]\nreport <- guided_path(cfg, \"P.2\", \"contrast_chr12\")\nrun_plink(cfg, c(\"--pfile\", guided_path(cfg, \"P.1\", \"loci\"), \"--chr\", \"12\",\n  \"--maf\", \"0.01\", \"--covar\", guided_path(cfg, \"6.3\", \"covariates.tsv\"), \"--covar-name\", \"Age,PC1-PC10\",\n  \"--covar-variance-standardize\", \"--condition\", second, \"--glm\", \"sex\", \"hide-covar\", \"firth-fallback\",\n  \"--out\", report))\ncontrast <- guided_table(paste0(report, \".Disease.glm.logistic.hybrid\"))\ncat(\"Adjusted for\", second, \"- the lead\", loci$lead[i], \"now has p =\",\n  signif(as.numeric(contrast$P[contrast$ID == loci$lead[i]]), 3), \"\\n\")",
+      "run_by_default": true
+    }
+  ],
+  "notebook_only_expected_code": [],
+  "plink": {
+    "applicable": true,
+    "commands": [
+      "bin/plink2 --pfile results/guided/sP-1_loci --chr 3 --maf 0.01 --covar results/guided/s6-3_covariates.tsv --covar-name Age,PC1-PC10 --covar-variance-standardize --condition 3:163224115:T:C --glm sex hide-covar firth-fallback --out results/guided/sP-2_conditional_chr3 --threads 2 --memory 2048"
+    ],
+    "options": [
+      {
+        "name": "--chr",
+        "explanation_markdown": "`--chr 3` keeps chromosome 3, where L1 lies"
+      },
+      {
+        "name": "--condition",
+        "explanation_markdown": "`--condition` adds the genotype of the named variant as one more covariate."
+      },
+      {
+        "name": "--covar",
+        "explanation_markdown": "`--covar` loads the covariate table, which is keyed by sample ID."
+      },
+      {
+        "name": "--covar-name",
+        "explanation_markdown": "`--covar-name` selects Age and PC1 to PC10."
+      },
+      {
+        "name": "--covar-variance-standardize",
+        "explanation_markdown": "`--covar-variance-standardize` rescales the numerical covariates so that the fit is stable."
+      },
+      {
+        "name": "--glm",
+        "explanation_markdown": "`--glm sex hide-covar firth-fallback` is the model of the main analysis: it adds sex, hides the rows of the covariates and uses Firth correction when the ordinary fit fails."
+      },
+      {
+        "name": "--maf",
+        "explanation_markdown": "`--maf 0.01` keeps variants with a minor allele frequency of at least 1%."
+      },
+      {
+        "name": "--memory",
+        "explanation_markdown": "`--memory 2048` gives PLINK 2048 MiB (about 2 GB) of working memory."
+      },
+      {
+        "name": "--out",
+        "explanation_markdown": "`--out` sets the start of the output file names."
+      },
+      {
+        "name": "--pfile",
+        "explanation_markdown": "`--pfile` reads the genotype files of the three loci."
+      },
+      {
+        "name": "--threads",
+        "explanation_markdown": "`--threads 2` limits PLINK to two worker threads."
+      }
+    ]
+  },
+  "figures": [],
+  "student_summary": "We test each locus again with the model of the main analysis, adding the genotype of its lead variant as an extra factor. If another variant stays significant, the locus holds a second, independent signal.",
+  "student_plink_options": [
+    {
+      "label": "test locus L1 adjusted for its lead variant",
+      "options": [
+        {
+          "name": "--pfile",
+          "explanation": "Reads sP-1_loci.pgen, .pvar and .psam, which hold the genotypes of the variants of the three loci."
+        },
+        {
+          "name": "--chr",
+          "explanation": "Keeps chromosome 3 only, where locus L1 lies. R runs the same command for chromosomes 9 and 12."
+        },
+        {
+          "name": "--maf",
+          "explanation": "Keeps variants whose less common allele has a frequency of at least 1% in the study group."
+        },
+        {
+          "name": "--covar",
+          "explanation": "Reads s6-3_covariates.tsv, matching age and genetic component scores to samples by their IDs."
+        },
+        {
+          "name": "--covar-name",
+          "explanation": "Selects Age and PC1 to PC10 as extra factors to adjust the disease comparison; each PC describes one pattern of genetic variation."
+        },
+        {
+          "name": "--covar-variance-standardize",
+          "explanation": "Rescales the numerical adjustment factors to mean zero and variance one, a common scale that helps the model calculation remain stable."
+        },
+        {
+          "name": "--condition",
+          "explanation": "Adds the genotype of the lead variant 3:163224115:T:C as one more adjustment factor in the model of every other variant."
+        },
+        {
+          "name": "--glm",
+          "explanation": "Fits a logistic model at each variant to estimate how each extra copy of the tested DNA version changes the odds of disease.",
+          "modifiers": [
+            {
+              "name": "sex",
+              "explanation": "Adds the recorded sex as an adjustment factor in the model."
+            },
+            {
+              "name": "hide-covar",
+              "explanation": "Reports the genetic tests without separate rows for the effects of the adjustment factors."
+            },
+            {
+              "name": "firth-fallback",
+              "explanation": "Uses Firth correction, which gives usable estimates when very few people carry the allele, when the ordinary model calculation fails."
+            }
+          ]
+        },
+        {
+          "name": "--out",
+          "explanation": "Starts output file names with sP-2_conditional_chr3, including sP-2_conditional_chr3.Disease.glm.logistic.hybrid."
+        }
+      ]
+    }
+  ],
+  "success_line": "After conditioning on its lead, no locus has a variant below 5e-8.",
+  "verification_notes": [
+    "\nValidation: executable chunks passed on Windows with PLINK 2.0 b.1.4 and R 4.5.2 on the 1,811 samples of the course cohort (data release 2026.1), on 10 December 2026.\n"
+  ],
+  "student_expected_result": "After conditioning on its lead, no locus has a variant below 5e-8.\n\n| Locus | Lead | Smallest p of the other variants, before | Smallest p after conditioning | Variant | Below 5e-8 after |\n| --- | --- | ---: | ---: | --- | ---: |\n| L1 | `3:163224115:T:C` | 5.32e-07 | 0.0326 | `3:163126285:C:T` | 0 |\n| L2 | `9:96426973:A:G` | 1.61e-13 | 0.0328 | `9:96261175:T:C` | 0 |\n| L3 | `12:120965921:G:A` | 1.45e-09 | 0.000205 | `12:121012210:G:A` | 0 |\n\nThe contrast prints: \"Adjusted for 12:120987058:A:G - the lead 12:120965921:G:A now has p = 0.00892\".\n\nHow to read it:\n\n- Each locus holds one signal. The other significant variants of L2 and L3 lose their signal once the lead is in the model: they were significant only because they are in LD with it.\n- The smallest p-value left, 0.000205 at L3, is far from 5e-8. Among about 200 tests, a value like this is expected by chance.\n- In the contrast, the lead of L3 keeps only a weak signal (p 0.0089). The two variants carry almost the same information. Conditional analysis cannot choose between them."
+}

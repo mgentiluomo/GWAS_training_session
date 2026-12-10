@@ -15,6 +15,49 @@ postgwas_require <- function() {
 
 `%||%` <- function(a, b) if (is.null(a) || !length(a)) b else a
 
+# Files of the full route (steps P.1 to P.3). The same list is in module_meta of lessons/module_P_post_gwas.Rmd:
+# a test checks that they agree. data: under the course data folder. output: the student's saved files of the
+# main path. Step P.4 and the steps after it need none of them.
+postgwas_module_inputs <- list(
+  checkpoint = "6.8", restart_step = "7.1",
+  data = "array/sim2026_array_annotation.tsv",
+  output = c("s5-7_state.pgen", "s5-7_state.pvar", "s5-7_state.psam", "s6-3_covariates.tsv",
+    "s6-8_gwas_summary_statistics.tsv", "s7-5_clump.clumps"))
+
+# The input check of module P, run by the first chunk of its notebook. It never stops, because a reader who
+# only wants to annotate starts at step P.4 without course files. It needs only base R.
+postgwas_check_module <- function() {
+  if (!file.exists("R/postgwas.R")) {
+    stop("Open GWAS_course.Rproj and run this notebook from the project root.", call. = FALSE)
+  }
+  if (requireNamespace("knitr", quietly = TRUE)) knitr::opts_knit$set(root.dir = normalizePath("."))
+  packages <- c("httr2", "jsonlite")
+  absent <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
+  if (length(absent)) {
+    message("Step P.4 needs the package(s) ", paste(absent, collapse = ", "), ". Install them once with: ",
+      "install.packages(c(", paste0("\"", absent, "\"", collapse = ", "), "))")
+  }
+  spec <- postgwas_module_inputs
+  data_dir <- Sys.getenv("COURSE_DATA_DIR", unset = "data/course")
+  output_dir <- Sys.getenv("COURSE_OUTPUT_DIR", unset = "results/guided")
+  files <- c(file.path(data_dir, spec$data), file.path(output_dir, spec$output))
+  missing <- files[!file.exists(files)]
+  if (length(missing)) {
+    message("Steps P.1 to P.3 need your files from modules 5 to 7, and these are missing: ",
+      paste(missing, collapse = ", "), ". Finish module 7 first, or restart with restore_checkpoint(\"7.1\") ",
+      "and run module 7 again. Step P.4 works without them: you can start there with your own variant list.")
+  } else {
+    cat("Module P input files are present.\n")
+  }
+  invisible(!length(missing))
+}
+
+# The path of a module P output file, in the same folder as the course outputs (results/guided by default).
+# It does not load R/guided.R, so step P.4 works without the course files.
+postgwas_output_path <- function(name) {
+  file.path(Sys.getenv("COURSE_OUTPUT_DIR", unset = "results/guided"), name)
+}
+
 # Read a variant list: one variant per line, written either as an rsID (rs429358) or as GRCh38
 # chromosome:position:reference:alternative (19:44908684:T:C). A "chr" prefix is accepted. Empty lines and
 # lines that start with # are ignored. Positions are rewritten in one form (19:44908684:T:C), so that
