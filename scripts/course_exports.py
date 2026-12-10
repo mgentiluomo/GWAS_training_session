@@ -40,12 +40,19 @@ BLOCKS = [
     ("try_other_thresholds", "<details><summary>Try other thresholds (optional)</summary>"),
     # Optional alternative methods (for example another imputation server). Output goes to separate prefixes, never to the main path.
     ("another_approach", "<details><summary>Another approach (optional)</summary>"),
+    # Optional guided screenshots of the official web pages of the tools used in the step (module P).
+    # It holds a short text, a link to the atlas and one <!-- tour: <tool> short --> marker per tool.
+    ("browser_tour", "<details><summary>See it in the browser (optional)</summary>"),
     # Optional last block for readers who want the statistics and the literature behind a step.
     # It must come last, after "Files created", so the beginner path ends where it always did.
     ("under_the_hood", "<details><summary>Under the hood & literature</summary>"),
 ]
-OPTIONAL_BLOCKS = {"what_this_check_can_reveal", "try_other_thresholds", "another_approach", "under_the_hood"}
-COLLAPSED_BLOCKS = {"expected_result", "troubleshooting", "try_other_thresholds", "another_approach", "under_the_hood"}
+OPTIONAL_BLOCKS = {"what_this_check_can_reveal", "try_other_thresholds", "another_approach", "browser_tour", "under_the_hood"}
+COLLAPSED_BLOCKS = {"expected_result", "troubleshooting", "try_other_thresholds", "another_approach", "browser_tour",
+                    "under_the_hood"}
+# A guided tour of an official tool page, described in tours/<tool>.json (see docs/site_content_schema.md).
+TOUR_MARKER = re.compile(r"<!--\s*tour:\s*([a-z][a-z0-9_]*)\s+(short)\s*-->")
+TOUR_SCHEMA_VERSION = "1.0"
 FENCE = re.compile(r"^```.*?^```\s*$", re.M | re.S)
 MD_LINK = re.compile(r"(\]\()([^)\s]+)((?:\s+\"[^\"]*\")?\))")
 HTML_HREF = re.compile(r"(\bhref=\")([^\"]+)(\")")
@@ -513,6 +520,8 @@ def lesson_steps(path: Path, root: Path, step_pattern: re.Pattern) -> list[dict]
                             "alt_text": alt.group(1) if alt else f"Teaching schematic: {match.group(3)}.", "reviewed": False})
         figures.extend(screenshot_figures(body, root))
         figures.extend(results)
+        step_id = f"{match.group(1)}.{match.group(2)}"
+        tours = step_tours(blocks, body, step_id, root)
         verified = "passed on Windows" in body or "executable preparation chunks passed on Windows" in text
         blocks = {name: re.sub(r"<!--.*?-->", "", content, flags=re.S).strip()
                   for name, content in blocks.items()}
@@ -539,9 +548,61 @@ def lesson_steps(path: Path, root: Path, step_pattern: re.Pattern) -> list[dict]
             record["verification_notes"] = verification_notes
         if verification_notes or "student_summary" in record:
             record["student_expected_result"] = re.sub(r"<!--.*?-->", "", CHUNK.sub("", student_expected), flags=re.S).strip()
+        if tours:
+            record["tours"] = tours
         interactive = re.search(r"<!-- interactive_data:\s*(.*?)\s*-->", body, re.S)
         if interactive:
             record["interactive_data"] = json.loads(interactive.group(1))
+        records.append(record)
+    return records
+
+
+def read_tours(root: Path = ROOT) -> dict[str, dict]:
+    """The guided browser tours in tours/*.json, keyed by tool. scripts/tests/test_tours.py checks their fields."""
+    tours = {}
+    for path in sorted((root / "tours").glob("*.json")):
+        tour = json.loads(path.read_text(encoding="utf-8"))
+        if tour.get("schema_version") != TOUR_SCHEMA_VERSION or tour.get("tool") != path.stem:
+            raise ValueError(f"{path.name}: expected schema_version {TOUR_SCHEMA_VERSION} and tool {path.stem}.")
+        tours[path.stem] = tour
+    return tours
+
+
+def step_tours(blocks: dict[str, str], body: str, step_id: str, root: Path = ROOT) -> list[dict]:
+    """Resolve the <!-- tour: <tool> short --> markers of a step's "See it in the browser" block."""
+    markers = TOUR_MARKER.findall(blocks.get("browser_tour", ""))
+    if len(TOUR_MARKER.findall(body)) != len(markers):
+        raise ValueError(f"Step {step_id}: a tour marker sits outside the 'See it in the browser' block.")
+    if "browser_tour" in blocks and not markers:
+        raise ValueError(f"Step {step_id}: the 'See it in the browser' block needs at least one tour marker.")
+    if not markers:
+        return []
+    known = read_tours(root)
+    result = []
+    for tool, mode in markers:
+        tour = known.get(tool)
+        if tour is None:
+            raise ValueError(f"Step {step_id}: no tours/{tool}.json for the tour marker.")
+        if step_id not in tour["steps"]:
+            raise ValueError(f"Step {step_id}: tours/{tool}.json does not list this step.")
+        if not any(part["short"] for part in tour["parts"]):
+            raise ValueError(f"Step {step_id}: tours/{tool}.json has no short parts.")
+        result.append({"tool": tool, "mode": mode})
+    if len({t["tool"] for t in result}) != len(result):
+        raise ValueError(f"Step {step_id}: a tool has two tour markers.")
+    return result
+
+
+def export_tours(root: Path = ROOT) -> list[dict]:
+    """Tours for the website: links rewritten as repository paths, as for the steps. Images stay under Figures/tours."""
+    records = []
+    for tool, tour in read_tours(root).items():
+        record = json.loads(json.dumps(tour))
+        record["module"] = "P"
+        for part in record["parts"]:
+            part["text"] = normalise_links(part["text"], base="tours")
+            if part["image"] and not (root / part["image"]).is_file():
+                raise ValueError(f"tours/{tool}.json: missing image {part['image']}.")
         records.append(record)
     return records
 
@@ -660,6 +721,16 @@ def main() -> None:
         formats = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(formats)
         entries = formats.export_formats(args.export_steps.parent / "formats")
+        tour_dir = args.export_steps.parent / "tours"
+        tour_dir.mkdir(parents=True, exist_ok=True)
+        tours = export_tours()
+        for stale in tour_dir.glob("*.json"):
+            if stale.stem not in {t["tool"] for t in tours}:
+                stale.unlink()
+        for record in tours:
+            (tour_dir / f"{record['tool']}.json").write_text(
+                json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        print(f"Exported {len(tours)} guided browser tours.")
         if extra:
             print(f"Exported {len(extra)} steps and {len(extra_modules)} module pages of the additional modules.")
         print(f"Exported {len(records)} steps, {len(modules)} module pages and {len(entries)} format descriptions with tiny invented examples; no classroom data or website deployment created.")

@@ -63,6 +63,7 @@ def build_models(root: Path = ROOT, additional: bool = False) -> list[dict]:
                 "terminal_commands": record["plink"]["commands"],
                 "thresholds": (record.get("blocks") or {}).get("try_other_thresholds", ""),
                 "approach": (record.get("blocks") or {}).get("another_approach", ""),
+                "tours": [tour["tool"] for tour in record.get("tours", [])],
             })
         models.append({"module": number, "title": module["title"], "prerequisites": spec,
                        "time": re.match(r"[^.]*\.", time_line[1])[0] if time_line else "",
@@ -390,6 +391,19 @@ def what_you_do(text: str) -> list[str]:
     return ['::: {.callout-note title="What you do"}', "", text, "", ":::", ""]
 
 
+def tour_callout(tools: list[str], root: Path = ROOT) -> list[str]:
+    """Notebooks link to the guided screenshots on the website; they never embed the images."""
+    if not tools:
+        return []
+    names = {tool: json.loads((root / "tours" / f"{tool}.json").read_text(encoding="utf-8"))["name"] for tool in tools}
+    atlas = f"{SITE}/module-p/annotation-tools"
+    lines = ['::: {.callout-tip title="See it in the browser (optional)" collapse="true"}', "",
+             "Guided screenshots of the official web pages are on the course website. "
+             "Each part names the column of the R table that holds the same value.", ""]
+    lines.extend(f"- [{names[tool]}]({atlas}#{tool.replace('_', '-')})" for tool in tools)
+    return lines + ["", ":::", ""]
+
+
 def render_steps_qmd(model: dict, used: set[str] | None = None) -> list[str]:
     used = set() if used is None else used
     lines = []
@@ -404,6 +418,7 @@ def render_steps_qmd(model: dict, used: set[str] | None = None) -> list[str]:
                 lines.extend(what_you_do(f"Read this step on the [course website]({url}). There is no code to run."))
             else:
                 lines.extend(what_you_do("No R code runs in this step. " + qmd_links(record["action"], used)))
+            lines.extend(tour_callout(record.get("tours", [])))
             continue
         for chunk in record["chunks"]:
             lines.extend(qmd_chunk(chunk))
@@ -423,6 +438,7 @@ def render_steps_qmd(model: dict, used: set[str] | None = None) -> list[str]:
         if record.get("approach"):
             lines.extend(['::: {.callout-tip title="Another approach (optional)" collapse="true"}', "",
                           qmd_thresholds(record["approach"], used), "", ":::", ""])
+        lines.extend(tour_callout(record.get("tours", [])))
     return lines
 
 

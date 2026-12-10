@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "tool": "snpnexus",
+  "name": "SNPnexus",
+  "url": "https://www.snpnexus.org/",
+  "steps": [
+    "P.7"
+  ],
+  "question": "What do many annotation sources say about a list of variants, in one query?",
+  "genome_build": "GRCh38 (default) and GRCh37",
+  "access": "Web, no account; free",
+  "licence": "Free for all usage; some integrated datasets need a licence for commercial use.",
+  "terms_url": "https://www.snpnexus.org/about",
+  "citation": {
+    "text": "Oscanoa et al. 2026",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/42109176/"
+  },
+  "example": "rs429358 and rs7903146",
+  "r_table": null,
+  "status": "ready",
+  "capture": {
+    "date": "2026-12-10",
+    "browser": "Chromium (Playwright), 1280 x 800, light theme",
+    "pages": [
+      {
+        "image": "Figures/tours/snpnexus/snpnexus_query.png",
+        "url": "https://www.snpnexus.org/"
+      },
+      {
+        "image": "Figures/tours/snpnexus/snpnexus_annotations.png",
+        "url": "https://www.snpnexus.org/"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "assembly",
+      "title": "Choose the assembly",
+      "text": "SNPnexus asks first for the genome assembly. Keep GRCh38, the default and the build of the course.",
+      "r_columns": [],
+      "image": "Figures/tours/snpnexus/snpnexus_query.png",
+      "alt_text": "SNPnexus Input Query section with the GRCh38 and GRCh37 buttons highlighted.",
+      "frame": {
+        "x": 6.6,
+        "y": 65.6,
+        "w": 86.9,
+        "h": 11.6
+      },
+      "short": true
+    },
+    {
+      "id": "input",
+      "title": "Type or upload the variants",
+      "text": "Type rsIDs or positions, or upload the VCF file of step P.7 under Sample Upload. Validate the query before you submit it.",
+      "r_columns": [],
+      "image": "Figures/tours/snpnexus/snpnexus_query.png",
+      "alt_text": "SNPnexus variant input tabs, text box and Validate query button, highlighted.",
+      "frame": {
+        "x": 7.5,
+        "y": 77.2,
+        "w": 54.5,
+        "h": 22.8
+      },
+      "short": true
+    },
+    {
+      "id": "annotations",
+      "title": "Choose the annotations",
+      "text": "Each line is a group of sources: gene consequences, prediction scores, population frequencies, regulation, GTEx and the GWAS Catalog. Compare each answer with the R tables of steps P.4 to P.6.",
+      "r_columns": [],
+      "image": "Figures/tours/snpnexus/snpnexus_annotations.png",
+      "alt_text": "SNPnexus list of annotation groups from Gene/Protein Consequences to Known Phenotype/Trait Association, highlighted.",
+      "frame": {
+        "x": 6.6,
+        "y": 57.6,
+        "w": 13.6,
+        "h": 42.4
+      },
+      "short": true
+    }
+  ],
+  "module": "P"
+}

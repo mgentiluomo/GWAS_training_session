@@ -561,6 +561,20 @@ No. AlphaMissense scores only missense variants, so an empty value is expected h
 - `sP-4_vep.json`: the full answer from Ensembl, for reference.
 - `sP-4_vep_release.txt`: the Ensembl release used, the date and the genome build.
 
+<details><summary>See it in the browser (optional)</summary>
+
+These screenshots show Ensembl VEP, gnomAD and ClinVar as you see them in a web browser. In this step, R asks the same questions through their programming interfaces. Move through the numbered parts with the buttons, the pins or the arrow keys. Each part names the column of the R table that holds the same value. When the R table does not have it, the part says where to look on the page.
+
+The examples are two public variants: rs429358 in *APOE* and rs7903146 in *TCF7L2*. Public records describe real human biology. The course data are simulated, so your values differ.
+
+The [Atlas of annotation tools](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools) has the full tour of each tool, with its genome build, access, licence and citation.
+
+<!-- tour: vep short -->
+<!-- tour: gnomad short -->
+<!-- tour: clinvar short -->
+
+</details>
+
 ## P.5 Regulatory annotation {#step-p-5}
 
 <!-- step_meta: {"success_line": "RegulomeDB ranked 4 of 4 variant(s).", "student_summary": "We ask two public services whether each variant sits in a region that controls genes. RegulomeDB gives a rank and a score of regulatory evidence. GTEx lists the genes whose expression changes with the variant, and in which tissues. We save both answers as tables.", "student_plink_options": []} -->
@@ -678,6 +692,19 @@ Not necessarily. The two signals can come from different causal variants in LD. 
 - `sP-5_gtex.tsv` and `sP-5_gtex.json`: one row per eQTL, and the raw answer.
 - `sP-5_regulomedb_release.txt` and `sP-5_gtex_release.txt`: the versions and the date.
 
+<details><summary>See it in the browser (optional)</summary>
+
+These screenshots show RegulomeDB and the GTEx portal as you see them in a web browser. In this step, R asks the same questions through their programming interfaces. Move through the numbered parts with the buttons, the pins or the arrow keys. Each part names the column of the R table that holds the same value. When the R table does not have it, the part says where to look on the page.
+
+The examples are two public variants: rs429358 in *APOE* and rs7903146 in *TCF7L2*. Public records describe real human biology. The course data are simulated, so your values differ.
+
+The [Atlas of annotation tools](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools) has the full tour of each tool, with its genome build, access, licence and citation.
+
+<!-- tour: regulomedb short -->
+<!-- tour: gtex short -->
+
+</details>
+
 ## P.6 Known associations and target genes {#step-p-6}
 
 <!-- step_meta: {"success_line": "The GWAS Catalog lists 52 association(s) at 2 of 4 variant(s).", "student_summary": "We ask the GWAS Catalog which published studies report an association at each variant or near it. We ask the Open Targets Platform which fine-mapped signals contain the variant and which gene its locus-to-gene model points to.", "student_plink_options": []} -->
@@ -791,6 +818,19 @@ No. The score is a prediction from public data for another study's signal. It su
 - `sP-6_gwas_catalog_nearby.tsv`: the catalogued variants within 100 kb.
 - `sP-6_open_targets.tsv` and `sP-6_open_targets.json`: the credible sets and L2G genes, and the raw answer.
 - `sP-6_gwas_catalog_release.txt` and `sP-6_open_targets_release.txt`: the releases and the date.
+
+<details><summary>See it in the browser (optional)</summary>
+
+These screenshots show the GWAS Catalog and the Open Targets Platform as you see them in a web browser. In this step, R asks the same questions through their programming interfaces. Move through the numbered parts with the buttons, the pins or the arrow keys. Each part names the column of the R table that holds the same value. When the R table does not have it, the part says where to look on the page.
+
+The examples are two public variants: rs429358 in *APOE* and rs7903146 in *TCF7L2*. Public records describe real human biology. The course data are simulated, so your values differ.
+
+The [Atlas of annotation tools](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools) has the full tour of each tool, with its genome build, access, licence and citation.
+
+<!-- tour: gwas_catalog short -->
+<!-- tour: open_targets short -->
+
+</details>
 
 ## P.7 Integrated web platforms {#step-p-7}
 
@@ -907,6 +947,19 @@ Probably neither. The two values may come from different gnomAD releases, or fro
 
 - `sP-7_variants_for_upload.vcf`: the variants to upload, on GRCh38.
 - The tables that you download from SNPnexus or OpenCRAVAT, if you save them in the results folder.
+<details><summary>See it in the browser (optional)</summary>
+
+These screenshots show SNPnexus and the UCSC Genome Browser as you see them in a web browser. In this step you use them by hand. Move through the numbered parts with the buttons, the pins or the arrow keys. Each part names the column of the R table that holds the same value. When the R table does not have it, the part says where to look on the page.
+
+The examples are two public variants: rs429358 in *APOE* and rs7903146 in *TCF7L2*. Public records describe real human biology. The course data are simulated, so your values differ.
+
+The [Atlas of annotation tools](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools) has the full tour of each tool, with its genome build, access, licence and citation.
+
+<!-- tour: snpnexus short -->
+<!-- tour: ucsc short -->
+
+</details>
+
 ## P.8 What comes next {#step-p-8}
 
 Reading, about 4 minutes. You can come back to it later.

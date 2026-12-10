@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.0",
+  "tool": "open_targets",
+  "name": "Open Targets Platform",
+  "url": "https://platform.opentargets.org/",
+  "steps": [
+    "P.6"
+  ],
+  "question": "Which fine-mapped signals contain the variant, and which gene do they point to?",
+  "genome_build": "GRCh38",
+  "access": "Web, GraphQL API (used in step P.6) and downloads; free (CC0)",
+  "licence": "Data marked with CC0 1.0. Open Targets expects attribution.",
+  "terms_url": "https://platform-docs.opentargets.org/licence",
+  "citation": {
+    "text": "Suveges et al. 2026",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/43122383/"
+  },
+  "example": "rs7903146",
+  "r_table": "sP-6_open_targets.tsv",
+  "status": "ready",
+  "capture": {
+    "date": "2026-12-10",
+    "browser": "Chromium (Playwright), 1280 x 800, light theme",
+    "pages": [
+      {
+        "image": "Figures/tours/open_targets/open_targets_variant.png",
+        "url": "https://platform.opentargets.org/variant/10_112998590_C_T"
+      },
+      {
+        "image": "Figures/tours/open_targets/open_targets_credible_sets.png",
+        "url": "https://platform.opentargets.org/variant/10_112998590_C_T"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "variant",
+      "title": "The variant ID of Open Targets",
+      "text": "Open Targets writes a variant as chromosome, position, reference and alternative allele on GRCh38, without a prefix. The links lead to Ensembl, ClinVar and gnomAD.",
+      "r_columns": [
+        "open_targets_id"
+      ],
+      "image": "Figures/tours/open_targets/open_targets_variant.png",
+      "alt_text": "Open Targets page of variant 10_112998590_C_T with its title and links highlighted.",
+      "frame": {
+        "x": 9.9,
+        "y": 8.0,
+        "w": 61.7,
+        "h": 9.5
+      },
+      "short": true
+    },
+    {
+      "id": "effect",
+      "title": "Consequence from VEP",
+      "text": "Open Targets shows the VEP consequence, intron variant. It is the same answer as step P.4.",
+      "r_columns": [],
+      "image": "Figures/tours/open_targets/open_targets_variant.png",
+      "alt_text": "Open Targets variant description with the Ensembl VEP most severe consequence, intron variant, highlighted.",
+      "frame": {
+        "x": 5.3,
+        "y": 44.4,
+        "w": 43.8,
+        "h": 7.5
+      },
+      "short": false
+    },
+    {
+      "id": "frequency",
+      "title": "Frequencies by population",
+      "text": "The bars show the allele frequency in gnomAD populations. The R table of step P.4 keeps the overall gnomAD frequency.",
+      "r_columns": [],
+      "image": "Figures/tours/open_targets/open_targets_variant.png",
+      "alt_text": "Open Targets bar chart of population allele frequencies from gnomAD, highlighted.",
+      "frame": {
+        "x": 52.3,
+        "y": 28.2,
+        "w": 37.4,
+        "h": 32.6
+      },
+      "short": false
+    },
+    {
+      "id": "credible_sets",
+      "title": "GWAS credible sets",
+      "text": "Each row is a published signal whose [credible set](docs/glossary.md#credible-set) contains the variant, with its [posterior probability](docs/glossary.md#posterior-probability) and the gene with the highest [L2G score](docs/glossary.md#locus-to-gene). Public records describe real biology at real positions.",
+      "r_columns": [
+        "credible_sets_total",
+        "trait",
+        "posterior_probability",
+        "top_l2g_gene",
+        "top_l2g_score"
+      ],
+      "image": "Figures/tours/open_targets/open_targets_credible_sets.png",
+      "alt_text": "Open Targets section GWAS credible sets for rs7903146, highlighted.",
+      "frame": {
+        "x": 5.3,
+        "y": 7.8,
+        "w": 87.6,
+        "h": 77.9
+      },
+      "short": true
+    }
+  ],
+  "module": "P"
+}

@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "f4f8e717d722d1a21dd39ebd7027f7b497623d33238d9eda7db108edfa6e83e3"
+course_source_sha256: "439fc2144dae71d79cb0d9302fc1cbad6f70ecebe64edda82cd1e0a25e5a9fd5"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -414,6 +414,16 @@ No PLINK equivalent
 
 :::
 
+::: {.callout-tip title="See it in the browser (optional)" collapse="true"}
+
+Guided screenshots of the official web pages are on the course website. Each part names the column of the R table that holds the same value.
+
+- [Ensembl VEP](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#vep)
+- [gnomAD browser](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#gnomad)
+- [ClinVar](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#clinvar)
+
+:::
+
 ## Step P.5 · Regulatory annotation {#step-p-5}
 
 We ask two public services whether each variant sits in a region that controls genes. RegulomeDB gives a rank and a score of regulatory evidence. GTEx lists the genes whose expression changes with the variant, and in which tissues. We save both answers as tables.
@@ -466,6 +476,15 @@ The data change between releases. The file `sP-5_regulomedb_release.txt` records
 ::: {.callout-note title="PLINK terminal equivalent"}
 
 No PLINK equivalent
+
+:::
+
+::: {.callout-tip title="See it in the browser (optional)" collapse="true"}
+
+Guided screenshots of the official web pages are on the course website. Each part names the column of the R table that holds the same value.
+
+- [RegulomeDB](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#regulomedb)
+- [GTEx Portal](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#gtex)
 
 :::
 
@@ -525,6 +544,15 @@ No PLINK equivalent
 
 :::
 
+::: {.callout-tip title="See it in the browser (optional)" collapse="true"}
+
+Guided screenshots of the official web pages are on the course website. Each part names the column of the R table that holds the same value.
+
+- [GWAS Catalog](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#gwas-catalog)
+- [Open Targets Platform](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#open-targets)
+
+:::
+
 ## Step P.7 · Integrated web platforms {#step-p-7}
 
 We write our variants as a small VCF file and upload it by hand to SNPnexus, a web platform that gathers many annotations in one query. We compare its answer with steps P.4 to P.6. A table lists other classical resources, with what each one does and its genome build.
@@ -571,6 +599,15 @@ A dot means "no value". The file has no samples and no genotypes: it lists varia
 ::: {.callout-note title="PLINK terminal equivalent"}
 
 No PLINK equivalent
+
+:::
+
+::: {.callout-tip title="See it in the browser (optional)" collapse="true"}
+
+Guided screenshots of the official web pages are on the course website. Each part names the column of the R table that holds the same value.
+
+- [SNPnexus](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#snpnexus)
+- [UCSC Genome Browser](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#ucsc)
 
 :::
 

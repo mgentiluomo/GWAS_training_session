@@ -6,7 +6,7 @@
   "anchor": "step-p-8",
   "title": "What comes next",
   "source": "lessons/module_P_post_gwas.Rmd",
-  "source_sha256": "f4f8e717d722d1a21dd39ebd7027f7b497623d33238d9eda7db108edfa6e83e3",
+  "source_sha256": "439fc2144dae71d79cb0d9302fc1cbad6f70ecebe64edda82cd1e0a25e5a9fd5",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Reading, about 4 minutes. You can come back to it later.\n\nRead about five methods that often follow a GWAS. We do not run them: the course cohort is too small, and its signals are simulated.",
