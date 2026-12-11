@@ -115,11 +115,23 @@ class TourSchemaTests(unittest.TestCase):
                     self.assertIsNone(tour["capture"])
                     continue
                 capture = tour["capture"]
-                self.assertEqual(set(capture), {"date", "browser", "pages"})
+                self.assertIn(set(capture), ({"date", "browser", "pages"}, {"date", "browser", "pages", "source"}))
                 self.assertRegex(capture["date"], r"^\d{4}-\d{2}-\d{2}$")
+                local = "source" in capture
+                if local:
+                    # Screenshots of a local installation: the version and licence of the software, no host.
+                    source = capture["source"]
+                    self.assertEqual(set(source), {"kind", "software_version", "software_licence"})
+                    self.assertEqual(source["kind"], "local_installation")
+                    self.assertRegex(source["software_version"], r"^\d+(\.\d+)+$")
+                    self.assertTrue(source["software_licence"].strip())
                 pages = {page["image"] for page in capture["pages"]}
                 for page in capture["pages"]:
-                    self.assertTrue(page["url"].startswith("https://"), page["url"])
+                    if local:
+                        # Only the path of the local page: never a host, a query string or a folder of the computer.
+                        self.assertRegex(page["url"], r"^/[A-Za-z0-9_./-]*$")
+                    else:
+                        self.assertTrue(page["url"].startswith("https://"), page["url"])
                 used = {part["image"] for part in tour["parts"]}
                 self.assertEqual(pages, used, "every image needs its page URL, and no extra pages")
 

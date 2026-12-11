@@ -1,6 +1,6 @@
 # Guided browser tours of the annotation tools: report
 
-Date: 10 December 2026. Operating system for every check: Windows 11 Pro.
+Date: 10 December 2026; OpenCRAVAT added on 11 December 2026. Operating system for every check: Windows 11 Pro.
 
 ## What was built
 
@@ -19,14 +19,14 @@ Pull request: https://github.com/mgentiluomo/GWAS_training_session/pull/5 (not m
 
 | File | Change |
 | --- | --- |
-| `tours/<tool>.json` | 11 tours: tool card and numbered parts. |
-| `Figures/tours/<tool>/*.png` | 13 screenshots, 1280 x 800, lossless PNG, 1.1 MB in total. |
-| `scripts/author/capture_tours.py` | Takes the screenshots and writes `capture`, `status`, `image` and `frame`. |
+| `tours/<tool>.json` | 12 tours: tool card and numbered parts. |
+| `Figures/tours/<tool>/*.png` | 18 screenshots, 1280 x 800, lossless PNG. |
+| `scripts/author/capture_tours.py` | Takes the screenshots and writes `capture`, `status`, `image` and `frame`. Since 11 December it also captures a local installation (`--local-url`, `--job-id`). |
 | `scripts/tests/test_tours.py` | Schema, images, frames, capture record, text rules and marker resolution (9 tests). |
 | `scripts/check_text.py` | Now also reads the text fields of the tours. |
 | `scripts/course_exports.py` | New optional block `browser_tour`; resolves `<!-- tour: <tool> short -->` markers into `tours`; writes `site_content/tours/*.json`. |
 | `scripts/student_notebooks.py` | Notebooks show a collapsed callout with links to the atlas, no images. |
-| `lessons/module_P_post_gwas.Rmd` | The block in P.4 (VEP, gnomAD, ClinVar), P.5 (RegulomeDB, GTEx), P.6 (GWAS Catalog, Open Targets) and P.7 (SNPnexus, UCSC). |
+| `lessons/module_P_post_gwas.Rmd` | The block in P.4 (VEP, gnomAD, ClinVar), P.5 (RegulomeDB, GTEx), P.6 (GWAS Catalog, Open Targets) and P.7 (SNPnexus, OpenCRAVAT, UCSC). |
 | `docs/site_content_schema.md` | Sections "Optional block: See it in the browser" and "Guided browser tours". |
 | `notebooks/`, `site_content/` | Regenerated. |
 
@@ -102,7 +102,7 @@ website over the unchanged image.
 | UCSC Genome Browser | Reuse of all graphics permitted; cite a publication. | https://genome.ucsc.edu/license/ |
 | LDlink | NCI material, free of copyright; cite LDlink. | https://ldlink.nih.gov/citations |
 | SNPnexus | Free for academic use; some datasets need a commercial licence. | https://www.snpnexus.org/ |
-| OpenCRAVAT | "All rights reserved"; run.opencravat.org refused the connection. Excluded. | |
+| OpenCRAVAT | Software under the MIT licence. The website states "All rights reserved", so the screenshots come from a local installation, not from run.opencravat.org. Included since 11 December 2026. | https://github.com/KarchinLab/open-cravat/blob/master/LICENSE |
 
 ## Screenshots and dates
 
@@ -119,11 +119,68 @@ English, scale 1, no login, cookie banners dismissed.
 | Open Targets Platform | `open_targets_variant.png`, `open_targets_credible_sets.png` | ready |
 | LDlink | `ldlink_ldproxy.png` | ready |
 | SNPnexus | `snpnexus_query.png`, `snpnexus_annotations.png` | ready |
+| OpenCRAVAT (local installation, 11 December 2026) | `opencravat_submit.png`, `opencravat_annotators.png`, `opencravat_summary.png`, `opencravat_variant.png`, `opencravat_detail.png` | ready |
 | ClinVar | none | awaiting capture |
 | dbSNP | none | awaiting capture |
 | UCSC Genome Browser | none | awaiting capture |
 
 The page URLs of each image are in the `capture` field of its tour.
+
+## OpenCRAVAT from a local installation (11 December 2026)
+
+On 10 December run.opencravat.org refused the connection and the website states "All rights reserved". On
+11 December the web server answered again (guest access, a new backend in beta). The author decided to take the
+screenshots from a local installation of the software, whose code is under the MIT licence.
+
+- **Installation.** Python 3.12 virtual environment in `C:\WEB_site\tools\opencravat\`, outside both
+  repositories. PyPI gave `open-cravat` **3.2.4** (the same as the latest GitHub release). Base modules from
+  `oc module install-base`, with the mapper `hg38` 1.47.2. OpenCRAVAT keeps its configuration in
+  `C:\open-cravat\conf\` (fixed on Windows); modules, jobs and logs were moved to the tools folder. Metrics
+  were switched off.
+- **Local fixes on Windows, inside the virtual environment only.** Version 3.2.4 builds POSIX paths for its
+  job queue, and its worker pool cannot share semaphores on Windows. Two files of the installed package were
+  patched (`cravat/gui/config.py`, `cravat/gui/workers.py`; the originals are kept as `.orig`), and `pywin32`
+  was added. The interface ran with `oc gui --headless --http-only` on 127.0.0.1 only.
+- **Job.** The two public variants rs429358 and rs7903146, as the GRCh38 VCF lines of the VEP tour, genome
+  hg38, submitted from the interface. Status: finished, 2 variants, no errors.
+- **Capture.** `python -I scripts/author/capture_tours.py opencravat --local-url http://127.0.0.1:8080 --job-id <id>`.
+  Chromium, 1280 x 800, light theme, scale 1. The interface is drawn for wide screens, so each page is zoomed
+  (CSS zoom 1.12 on the job page, 1.25 on the summary, 1.4 on the result table) to keep the text readable on
+  the site. The summary tab folds "Analysis Information", which shows the folder of the job on the computer. Every
+  image was checked: no user name, e-mail address or local folder is visible. The tour records only the page
+  paths and the version reported by the local server.
+- **Caption.** "Screenshot of the OpenCRAVAT graphical interface, version 3.2.4, local installation, MIT
+  licence, 11 December 2026; Pagel et al. 2020." The schema has an optional `capture.source` for this case.
+- **Citation.** Pagel et al. 2020, JCO Clinical Cancer Informatics 4:310-317, doi:10.1200/CCI.19.00132,
+  PMID 32228266 (checked on PubMed).
+- **Genome build.** GRCh38 (hg38). The interface also offers hg19/GRCh37 and hg18/GRCh36 input, lifted over to
+  hg38 by the converter (`cravat_convert.py`, `--genome`). The documentation start page does not state it, and
+  its Quickstart link returned 404 on 11 December.
+
+Annotation modules. The module records of the OpenCRAVAT store have no licence field, so the terms below are
+those of each data source. Sizes are the store sizes.
+
+| Module | Version (data) | Size | Terms of the source |
+| --- | --- | --- | --- |
+| ClinVar | 2026.12.01 | 1.8 GB | NCBI: public domain, acknowledge NLM. |
+| AlphaMissense | 1.1.1 | 4.0 GB | Google DeepMind predictions: CC BY-NC-SA 4.0, non-commercial use only. |
+| dbSNP Common | 1.1.1 (v156) | 1.3 GB | NCBI: public domain. |
+| GWAS Catalog | 2026.12.01 | 256 MB | EMBL-EBI terms of use. |
+| GTEx eQTLs | 8.0.0 (v8) | 18 MB | GTEx Portal: use with acknowledgement. |
+| RegulomeDB | 1.0.1 (v2.0) | 1.1 GB | No specific terms; cite the publication. |
+| Gene Ontology (base module, not used in the job) | 2025.11.01 | 47 MB | CC BY 4.0. |
+
+Disk used by all modules: 9.6 GB, within the 20 GB budget.
+
+Modules not installed: gnomAD4 (v4.1, 23.3 GB), gnomAD (v2.1, 17.4 GB) and gnomAD3 (44.0 GB) are all above the
+5 GB limit, so the OpenCRAVAT tour has no gnomAD frequency; the gnomAD tour covers it. dbSNP (52.8 GB, replaced by
+dbSNP Common), REVEL (7.0 GB) and CADD (86.6 GB) are also above the limit.
+
+Checks for this change (11 December 2026, Windows 11 Pro), each exit code read directly:
+`build_tutorial.py --export-notebooks` and `--export-steps` (12 tours) passed; `--check-notebooks` passed
+(11 files up to date); `test_tours.py` 9 tests OK; `test_course_exports.py` 22 OK; `test_student_notebooks.py`
+37 OK; `test_project_package.py` 17 OK; `test_package_release.py` 12 OK, 1 skipped; `check_text.py` 0 errors,
+0 warnings. Website: `npx tsc --noEmit` passed; eslint on the three changed files passed.
 
 ## Open questions for the author
 

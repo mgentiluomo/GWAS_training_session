@@ -6,7 +6,7 @@
   "anchor": "step-p-1",
   "title": "From clumps to loci",
   "source": "lessons/module_P_post_gwas.Rmd",
-  "source_sha256": "439fc2144dae71d79cb0d9302fc1cbad6f70ecebe64edda82cd1e0a25e5a9fd5",
+  "source_sha256": "29404ccdc401197339225302cd259814fbe0a8835a8832154b5bb71585a39867",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Turn each clump of step 7.5 into a locus with clear boundaries. Save a table of the loci and a small genotype file set that holds only their variants.",

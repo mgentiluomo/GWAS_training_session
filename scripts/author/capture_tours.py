@@ -9,10 +9,17 @@ tours/<tool>.json. This script writes only what comes from the page: the image p
     python -I scripts/author/capture_tours.py gnomad gtex     # some tools
     python -I scripts/author/capture_tours.py clinvar --headed
     python -I scripts/author/capture_tours.py --debug-dir D:/tmp/tours   # also writes images with the frames drawn
+    python -I scripts/author/capture_tours.py opencravat --local-url http://127.0.0.1:8080 --job-id <id>
 
 Some sites protect themselves from automated browsers with a check (NCBI for ClinVar and dbSNP, UCSC). The
 script never tries to get round such a check. For those tools, run it with --headed: a normal browser window
 opens, you pass the check yourself, and the script continues when the page is ready.
+
+Some tools are captured from a local installation of free software instead of their public website (OpenCRAVAT:
+its website states "All rights reserved", its code is under the MIT licence). Start the software yourself, at a
+local address only, run the job of the two example variants from its interface, then pass --local-url and the
+job identifier. The tour records only the path of each local page, never the host, a query string or a folder of
+the computer, and the software version that the local server reports.
 
 Settings: Chromium, viewport 1280 x 800, device scale 1, light theme, English. No log-in, no personal data.
 PNG files are saved with lossless compression under Figures/tours/<tool>/.
@@ -93,6 +100,83 @@ def ldproxy(page) -> None:
     page.wait_for_timeout(500)
 
 
+# OpenCRAVAT, local installation. Its pages are drawn for wide screens, so each page is zoomed (CSS zoom) to keep
+# the text readable when the 1280 x 800 image is shown at the width of the site. The zoom changes nothing else.
+OPENCRAVAT_ANNOTATORS = ["AlphaMissense", "ClinVar", "dbSNP Common", "GTEx eQTLs", "GWAS Catalog", "RegulomeDB"]
+
+
+def zoom(page, factor: float) -> None:
+    page.evaluate(f"document.documentElement.style.zoom = '{factor}'")
+    page.wait_for_timeout(1500)
+
+
+def oc_form(page) -> None:
+    """Fill the job form as the author did for the job: hg38, the two VCF lines and six annotators. No submit."""
+    page.wait_for_selector("#assembly-select option[value=hg38]", state="attached", timeout=60000)
+    page.select_option("#assembly-select", "hg38")
+    page.fill("#input-text", EXAMPLE_VCF)
+    page.get_by_text("All", exact=True).first.click()
+    page.wait_for_timeout(800)
+    for name in OPENCRAVAT_ANNOTATORS:
+        page.get_by_text(name, exact=True).first.click()
+    page.wait_for_timeout(800)
+
+
+def oc_submit(page) -> None:
+    oc_form(page)
+    zoom(page, 1.12)
+    page.evaluate("window.scrollTo(0, 0)")
+
+
+def oc_annotators(page) -> None:
+    oc_form(page)
+    zoom(page, 1.12)
+    page.locator("#modchoose-header").scroll_into_view_if_needed()
+    page.evaluate("document.querySelector('#modchoose-header').scrollIntoView(true)")
+    page.wait_for_timeout(800)
+
+
+def oc_summary(page) -> None:
+    # Fold "Analysis Information": it shows the folder of the job on this computer.
+    page.locator("legend.section_header img").first.click()
+    page.wait_for_timeout(800)
+    zoom(page, 1.25)
+
+
+def oc_variant_tab(page, header: str) -> None:
+    """Open the Variant tab and scroll the table to the right until the column `header` is the first one."""
+    page.click("#tabhead_variant")
+    page.wait_for_timeout(5000)
+    zoom(page, 1.4)
+    page.mouse.move(600, 330)
+    # The table draws only the columns in view, so scroll until the header exists and sits at the left edge.
+    for _ in range(80):
+        target = page.locator(f"#tablediv_variant :text-is('{header}')")
+        box = target.first.bounding_box() if target.count() else None
+        if box is not None and box["x"] < 60:
+            break
+        page.mouse.wheel(100 if box is None else min(100, box["x"] - 20), 0)
+        page.wait_for_timeout(200)
+    page.wait_for_timeout(1000)
+
+
+def oc_genes(page) -> None:
+    oc_variant_tab(page, "Gene")
+
+
+def oc_detail(page) -> None:
+    oc_variant_tab(page, "Gene")
+    page.locator("#tablediv_variant").get_by_text("TCF7L2", exact=True).first.click()
+    page.wait_for_timeout(2000)
+    # Show the GWAS category only: tick GWAS, untick the default Annotation category.
+    page.locator("#widgetCategorySelector_variant_gwas").click()
+    page.wait_for_timeout(1000)
+    page.locator("#widgetCategorySelector_variant_home").click()
+    page.wait_for_timeout(2000)
+    page.evaluate("document.querySelector('#detaildiv_variant').scrollIntoView(true)")
+    page.wait_for_timeout(1000)
+
+
 # Pages to capture: one image per page state. `parts` maps the part id of tours/<tool>.json to the elements that
 # its frame must cover (Playwright selectors; the frame is the box around all of them, with a margin).
 PLANS: dict[str, dict] = {
@@ -162,6 +246,31 @@ PLANS: dict[str, dict] = {
          "parts": {
              "annotations": ["text=Gene/Protein Consequences", "text=Known Phenotype/Trait Association"]}},
     ]},
+    # A local installation: pages are paths under --local-url; {job_id} comes from --job-id. Only the path, without
+    # the query string, is recorded in the tour.
+    "opencravat": {"local": {"licence": "MIT", "version_path": "/submit/packageversions"}, "pages": [
+        {"image": "opencravat_submit.png", "path": "/submit/nocache/index.html", "wait": 15000, "action": oc_submit,
+         "parts": {
+             "input": ["text=Genome: >> nth=0", "#assembly-select", "#input-text"],
+             "jobs": ["#jobs-table"]}},
+        {"image": "opencravat_annotators.png", "path": "/submit/nocache/index.html", "wait": 15000,
+         "action": oc_annotators, "parts": {
+             "annotators": ["#annotator-select-div"]}},
+        {"image": "opencravat_summary.png", "path": "/result/index.html?job_id={job_id}", "wait": 12000,
+         "action": oc_summary, "parts": {
+             "summary": ["#detailwidget_info_sosummary"]}},
+        {"image": "opencravat_variant.png", "path": "/result/index.html?job_id={job_id}", "wait": 12000,
+         "action": oc_genes, "parts": {
+             "variant_table": ["#tablediv_variant :text-is('Gene') >> visible=true",
+                               "#tablediv_variant :text-is('Sequence Ontology') >> visible=true",
+                               "#tablediv_variant .pq-grid-row td:has-text('intron_variant')"],
+             "scores": ["#tablediv_variant :text-is('Score') >> visible=true",
+                        "#tablediv_variant :text-is('Clinical Significance') >> visible=true",
+                        "#tablediv_variant .pq-grid-row[pq-row-indx='1'] td:has-text('risk factor')"]}},
+        {"image": "opencravat_detail.png", "path": "/result/index.html?job_id={job_id}", "wait": 12000,
+         "action": oc_detail, "parts": {
+             "detail": ["#widgetCategorySelector_variant_gwas", "#detailwidget_variant_gwas_catalog"]}},
+    ]},
     # Sites with a check against automated browsers: run with --headed and pass the check yourself.
     "clinvar": {"headed": True, "pages": [
         {"image": "clinvar_variation.png", "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/17864/", "parts": {
@@ -226,11 +335,29 @@ def draw_frames(image: Path, frames: dict[str, dict], out: Path) -> None:
     picture.save(out)
 
 
-def capture(tool: str, plan: dict, headed: bool, debug_dir: Path | None) -> None:
+def local_version(base: str, path: str) -> str:
+    """The software version that the local server reports, for the caption."""
+    import urllib.request
+    with urllib.request.urlopen(base + path, timeout=30) as answer:
+        version = json.loads(answer.read().decode("utf-8"))["current"]
+    if not str(version).replace(".", "").isdigit():
+        raise SystemExit(f"Unexpected version from the local server: {version!r}")
+    return str(version)
+
+
+def capture(tool: str, plan: dict, headed: bool, debug_dir: Path | None, local_url: str | None = None,
+            job_id: str | None = None) -> None:
     from playwright.sync_api import sync_playwright
     if plan.get("headed") and not headed:
         print(f"{tool}: this site checks for automated browsers. Run again with --headed and pass the check yourself.")
         return
+    local = plan.get("local")
+    if local:
+        if not local_url or not local_url.startswith(("http://127.0.0.1:", "http://localhost:")):
+            raise SystemExit(f"{tool}: start the local server and pass --local-url http://127.0.0.1:<port>.")
+        local_url = local_url.rstrip("/")
+        if any("{job_id}" in spec["path"] for spec in plan["pages"]) and not job_id:
+            raise SystemExit(f"{tool}: run the example job in the local interface and pass its --job-id.")
     tour_path = TOURS / f"{tool}.json"
     tour = json.loads(tour_path.read_text(encoding="utf-8"))
     parts = {part["id"]: part for part in tour["parts"]}
@@ -241,10 +368,15 @@ def capture(tool: str, plan: dict, headed: bool, debug_dir: Path | None) -> None
                                       color_scheme="light", extra_http_headers={"Accept-Language": "en-GB,en"})
         for spec in plan["pages"]:
             page = context.new_page()
-            page.goto(spec["url"], wait_until="domcontentloaded", timeout=90000)
+            if local:
+                path = spec["path"].format(job_id=job_id)
+                url, recorded = local_url + path, path.split("?", 1)[0]
+            else:
+                url = recorded = spec["url"]
+            page.goto(url, wait_until="domcontentloaded", timeout=90000)
             if headed:
                 input(f"{tool}: pass any check in the browser window, wait for the page, then press Enter here. ")
-            page.wait_for_timeout(7000)
+            page.wait_for_timeout(spec.get("wait", 7000))
             dismiss_banners(page)
             if spec.get("action"):
                 spec["action"](page)
@@ -258,11 +390,11 @@ def capture(tool: str, plan: dict, headed: bool, debug_dir: Path | None) -> None
                     raise SystemExit(f"{tool}: part {part_id} is not in {tour_path.name}")
                 frame = frame_of(page, selectors)
                 if frame is None:
-                    raise SystemExit(f"{tool}: no element found for part {part_id} on {spec['url']}")
+                    raise SystemExit(f"{tool}: no element found for part {part_id} on {recorded}")
                 frames[part_id] = frame
                 parts[part_id]["image"] = image.relative_to(ROOT).as_posix()
                 parts[part_id]["frame"] = frame
-            pages_done.append({"image": image.relative_to(ROOT).as_posix(), "url": spec["url"]})
+            pages_done.append({"image": image.relative_to(ROOT).as_posix(), "url": recorded})
             if debug_dir:
                 draw_frames(image, frames, debug_dir / tool / spec["image"])
             print(f"{tool}: {spec['image']} ({image.stat().st_size:,} bytes), parts {', '.join(frames)}")
@@ -273,6 +405,10 @@ def capture(tool: str, plan: dict, headed: bool, debug_dir: Path | None) -> None
         raise SystemExit(f"{tool}: parts without an image: {', '.join(missing)}")
     tour["capture"] = {"date": dt.date.today().isoformat(), "browser": "Chromium (Playwright), 1280 x 800, light theme",
                        "pages": pages_done}
+    if local:
+        tour["capture"]["source"] = {"kind": "local_installation",
+                                     "software_version": local_version(local_url, local["version_path"]),
+                                     "software_licence": local["licence"]}
     tour["status"] = "ready"
     tour_path.write_text(json.dumps(tour, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
@@ -282,13 +418,15 @@ def main() -> None:
     parser.add_argument("tools", nargs="*", help="Tools to capture (default: every tool without a bot check).")
     parser.add_argument("--headed", action="store_true", help="Open a visible browser, for sites with a bot check.")
     parser.add_argument("--debug-dir", type=Path, help="Also write copies of the images with the frames drawn.")
+    parser.add_argument("--local-url", help="Address of a local installation, for example http://127.0.0.1:8080.")
+    parser.add_argument("--job-id", help="Identifier of the example job run in the local installation.")
     args = parser.parse_args()
-    tools = args.tools or [name for name, plan in PLANS.items() if not plan.get("headed")]
+    tools = args.tools or [name for name, plan in PLANS.items() if not plan.get("headed") and not plan.get("local")]
     unknown = [name for name in tools if name not in PLANS]
     if unknown:
         sys.exit(f"Unknown tool(s): {', '.join(unknown)}. Known: {', '.join(PLANS)}")
     for tool in tools:
-        capture(tool, PLANS[tool], args.headed, args.debug_dir)
+        capture(tool, PLANS[tool], args.headed, args.debug_dir, args.local_url, args.job_id)
 
 
 if __name__ == "__main__":

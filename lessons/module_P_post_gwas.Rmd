@@ -850,7 +850,7 @@ So we use them as a cross-check. If a platform and our own steps agree, we can t
 
 **SNPnexus** ([Oscanoa et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32496546/); [Oscanoa et al. 2026](https://pubmed.ncbi.nlm.nih.gov/42109176/)) annotates a list of variants on GRCh38 or GRCh37. It covers the gene and its consequence, prediction scores such as CADD, population frequencies such as gnomAD, regulatory elements, GTEx and the GWAS Catalog. It needs no account. The official site is [snpnexus.org](https://www.snpnexus.org/), with its [guide](https://www.snpnexus.org/guide).
 
-**OpenCRAVAT** ([Pagel et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32228266/)) is free software, under the MIT licence, that annotates variants with modules chosen from a store. It runs on your own computer, and its documentation also describes a web version. The official site is [opencravat.org](https://opencravat.org/), with its [documentation](https://docs.opencravat.org/en/latest/). On 10 December 2026 its web version did not answer, so this step uses SNPnexus, and OpenCRAVAT is an option.
+**OpenCRAVAT** ([Pagel et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32228266/)) is free software, under the MIT licence, that annotates variants with modules chosen from a store. It runs on your own computer, and its documentation also describes a web version. The official site is [opencravat.org](https://opencravat.org/), with its [documentation](https://docs.opencravat.org/en/latest/). Its web server, run.opencravat.org, did not answer on 10 December 2026. On 11 December it offered guest access, with a new backend in beta. This step uses SNPnexus, and OpenCRAVAT is an option.
 
 Both platforms accept a VCF file. [VCF](../docs/glossary.md#vcf-bcf) is the standard text format for variants: one line per variant, with the chromosome, the position, the ID, the reference allele and the alternative allele.
 
@@ -949,13 +949,14 @@ Probably neither. The two values may come from different gnomAD releases, or fro
 - The tables that you download from SNPnexus or OpenCRAVAT, if you save them in the results folder.
 <details><summary>See it in the browser (optional)</summary>
 
-These screenshots show SNPnexus and the UCSC Genome Browser as you see them in a web browser. In this step you use them by hand. Move through the numbered parts with the buttons, the pins or the arrow keys. Each part names the column of the R table that holds the same value. When the R table does not have it, the part says where to look on the page.
+These screenshots show SNPnexus, OpenCRAVAT and the UCSC Genome Browser as you see them in a web browser. In this step you use them by hand. The OpenCRAVAT screenshots come from a copy installed on a computer, because its website does not allow the reuse of its pages. Move through the numbered parts with the buttons, the pins or the arrow keys. Each part names the column of the R table that holds the same value. When the R table does not have it, the part says where to look on the page.
 
 The examples are two public variants: rs429358 in *APOE* and rs7903146 in *TCF7L2*. Public records describe real human biology. The course data are simulated, so your values differ.
 
 The [Atlas of annotation tools](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools) has the full tour of each tool, with its genome build, access, licence and citation.
 
 <!-- tour: snpnexus short -->
+<!-- tour: opencravat short -->
 <!-- tour: ucsc short -->
 
 </details>

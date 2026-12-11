@@ -261,7 +261,7 @@ under `Figures/tours/<tool>/`. The website copies them as it copies result figur
 | `example` | The example variant or variants on the screenshots. |
 | `r_table` | The course table that holds the same values (`sP-4_vep.tsv`), or `null`. |
 | `status` | `ready` (every part has an image) or `awaiting_capture` (no images yet). |
-| `capture` | `null` while awaiting capture; otherwise `date` (YYYY-MM-DD), `browser` and `pages`, one `{image, url}` per screenshot. |
+| `capture` | `null` while awaiting capture; otherwise `date` (YYYY-MM-DD), `browser` and `pages`, one `{image, url}` per screenshot. Optional `source` for screenshots of a local installation (see below). |
 | `parts` | The numbered parts, in order. |
 
 Each part:
@@ -280,6 +280,15 @@ Each part:
 Captions are built by the website from these fields: "Screenshot from [name], [capture page
 url], accessed [capture date]; [citation text]." Screenshots are never edited except for the
 highlight drawn by the website, so no image is labelled as modified.
+
+**Screenshots of a local installation.** When a tool's public website does not allow reuse of
+its pages, the screenshots may come from a local installation of free software, run on the
+author's computer at a local address only. `capture.source` is then
+`{"kind": "local_installation", "software_version", "software_licence"}`, and each page `url`
+is the path of the local page only, starting with `/`: never a host, a query string, a user
+name or a folder of the computer. The caption reads "Screenshot of the [name] graphical
+interface, version [software_version], local installation, [software_licence] licence,
+[capture date]; [citation text]." OpenCRAVAT uses this form.
 
 ## Links in exported text
 

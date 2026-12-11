@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "439fc2144dae71d79cb0d9302fc1cbad6f70ecebe64edda82cd1e0a25e5a9fd5"
+course_source_sha256: "29404ccdc401197339225302cd259814fbe0a8835a8832154b5bb71585a39867"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -607,6 +607,7 @@ No PLINK equivalent
 Guided screenshots of the official web pages are on the course website. Each part names the column of the R table that holds the same value.
 
 - [SNPnexus](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#snpnexus)
+- [OpenCRAVAT](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#opencravat)
 - [UCSC Genome Browser](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#ucsc)
 
 :::

@@ -6,7 +6,7 @@
   "anchor": "step-p-5",
   "title": "Regulatory annotation",
   "source": "lessons/module_P_post_gwas.Rmd",
-  "source_sha256": "439fc2144dae71d79cb0d9302fc1cbad6f70ecebe64edda82cd1e0a25e5a9fd5",
+  "source_sha256": "29404ccdc401197339225302cd259814fbe0a8835a8832154b5bb71585a39867",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Ask RegulomeDB and GTEx whether each variant may control a gene. We save one table from each service and print one line per variant.\n\n**This step needs the internet.** It reads only the table of step P.4 (`sP-4_vep.tsv`). It works for the course variants and for your own list, for example the public example of step P.4 (rs429358 and rs7903146). Without a connection, read the saved copy as shown under the command.",
