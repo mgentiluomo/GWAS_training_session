@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "29404ccdc401197339225302cd259814fbe0a8835a8832154b5bb71585a39867"
+course_source_sha256: "d854d16ccc32c13e7d9316321d12f14b09d47f2761e30b81069fee4e221435dd"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -388,7 +388,7 @@ The helper prints "Read 4 variant(s)", checks the reference alleles, sends the l
 | `12:120965921:G:A` | rs7953249 | A | HNF1A-AS1 | intron_variant, non_coding_transcript_variant | MODIFIER | 0.787 | 0.5815 | none |
 | `12:120987058:A:G` | rs7310409 | G | HNF1A | intron_variant | MODIFIER | 0.239 | 0.6139 | none |
 
-The AlphaMissense columns are empty: none of the four variants is missense. R prints an empty value as NA.
+The AlphaMissense and REVEL columns are empty: none of the four variants is missense. R prints an empty value as NA.
 
 How to read one row. `12:120987058:A:G` (rs7310409) lies in an intron of the gene HNF1A, on its canonical transcript. It does not change the protein, so its impact is MODIFIER. Its CADD score is 0.239, far below 10: nothing in the sequence marks it as harmful. The G allele has a frequency of 0.61 in gnomAD genomes, so it is common. ClinVar does not list it.
 
@@ -396,13 +396,13 @@ What the table shows. All four variants are common and lie outside coding sequen
 
 **The example file of the box.** If you annotate the three lines of `my_variants.txt` shown under "What we do", you get rows that show the other columns at work:
 
-| Input | Allele | Gene | Consequence | Impact | CADD | AlphaMissense | gnomAD genomes | ClinVar |
-| --- | --- | --- | --- | --- | ---: | --- | ---: | --- |
-| `rs429358` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
-| `rs7903146` | T | TCF7L2 | intron_variant | MODIFIER | 4.102 | none | 0.2740 | risk_factor |
-| `19:44908684:T:C` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+| Input | Allele | Gene | Consequence | Impact | CADD | AlphaMissense | REVEL | gnomAD genomes | ClinVar |
+| --- | --- | --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| `rs429358` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.229 | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+| `rs7903146` | T | TCF7L2 | intron_variant | MODIFIER | 4.102 | none | none | 0.2740 | risk_factor |
+| `19:44908684:T:C` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.229 | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
 
-The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score and an AlphaMissense prediction. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
+The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score, an AlphaMissense prediction and a REVEL score. Both missense scores are low: AlphaMissense calls the change likely benign, and REVEL gives 0.229. The link between APOE and disease comes from population studies, not from these predictions. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
 
 Annotations change between Ensembl releases: new transcripts, new scores and new ClinVar entries. If you run this step months later, some values can differ. The release you used is in `sP-4_vep_release.txt`. Always report it.
 
@@ -604,7 +604,7 @@ No PLINK equivalent
 
 ::: {.callout-tip title="See it in the browser (optional)" collapse="true"}
 
-Guided screenshots of the official web pages are on the course website. Each part names the column of the R table that holds the same value.
+Guided screenshots are on the course website: of the official web pages, and of a local installation of OpenCRAVAT. Each part names the column of the R table that holds the same value.
 
 - [SNPnexus](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#snpnexus)
 - [OpenCRAVAT](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#opencravat)

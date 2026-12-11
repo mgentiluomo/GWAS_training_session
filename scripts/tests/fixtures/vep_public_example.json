@@ -52,6 +52,7 @@
   "transcript_consequences": [
    {
     "cadd_phred": 16.6,
+    "revel": 0.229,
     "alphamissense": {
      "am_pathogenicity": 0.0365,
      "am_class": "likely_benign"
@@ -203,6 +204,7 @@
     "amino_acids": "C/R",
     "gene_symbol": "APOE",
     "cadd_phred": 16.6,
+    "revel": 0.229,
     "alphamissense": {
      "am_class": "likely_benign",
      "am_pathogenicity": 0.0365

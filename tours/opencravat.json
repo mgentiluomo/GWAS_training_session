@@ -74,7 +74,7 @@
     {
       "id": "annotators",
       "title": "Choose the annotators",
-      "text": "Each annotator is a module installed from the OpenCRAVAT store. Here: AlphaMissense, ClinVar, dbSNP Common, GTEx eQTLs, GWAS Catalog and RegulomeDB. Tick only the ones you want to compare, then press ANNOTATE.",
+      "text": "Each annotator is a module installed from the OpenCRAVAT store. Here: AlphaMissense, ClinVar, dbSNP Common, GTEx eQTLs, GWAS Catalog and RegulomeDB. Tick only the ones you want to compare, then press ANNOTATE. The store also has gnomAD, [CADD](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#cadd) and [REVEL](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#revel). They were not installed here because their data are large: from 7 GB for REVEL to 87 GB for CADD. Step P.4 gives the gnomAD frequency, the CADD score and the REVEL score through Ensembl VEP.",
       "r_columns": [],
       "image": "Figures/tours/opencravat/opencravat_annotators.png",
       "alt_text": "OpenCRAVAT Annotations panel with six ticked annotators: AlphaMissense, ClinVar, dbSNP Common, GTEx eQTLs, GWAS Catalog and RegulomeDB, highlighted.",

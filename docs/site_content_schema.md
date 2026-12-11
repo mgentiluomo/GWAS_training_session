@@ -251,7 +251,7 @@ under `Figures/tours/<tool>/`. The website copies them as it copies result figur
 | `tool` | Lower-case identifier, equal to the file name (`vep`, `gwas_catalog`). |
 | `name` | Name shown on the tab and the card. |
 | `url` | Official start page (https). |
-| `steps` | Steps that show the short tour, a subset of P.4 to P.7. Empty for atlas-only tools. |
+| `steps` | Steps that show the short tour, a subset of P.4 to P.7. Empty for atlas-only tools. For a card (`card_only`), the steps that explain the tool, with no tour marker. |
 | `question` | The question the tool answers, one sentence. |
 | `genome_build` | Build or builds the tool uses. |
 | `access` | Web, API, download, and whether it is free. |
@@ -260,7 +260,7 @@ under `Figures/tours/<tool>/`. The website copies them as it copies result figur
 | `citation` | `{"text", "url"}`: the publication to cite, with its PubMed or DOI link. |
 | `example` | The example variant or variants on the screenshots. |
 | `r_table` | The course table that holds the same values (`sP-4_vep.tsv`), or `null`. |
-| `status` | `ready` (every part has an image) or `awaiting_capture` (no images yet). |
+| `status` | `ready` (every part has an image), `awaiting_capture` (no images yet) or `card_only` (a card without screenshots, see below). |
 | `capture` | `null` while awaiting capture; otherwise `date` (YYYY-MM-DD), `browser` and `pages`, one `{image, url}` per screenshot. Optional `source` for screenshots of a local installation (see below). |
 | `parts` | The numbered parts, in order. |
 
@@ -289,6 +289,11 @@ is the path of the local page only, starting with `/`: never a host, a query str
 name or a folder of the computer. The caption reads "Screenshot of the [name] graphical
 interface, version [software_version], local installation, [software_licence] licence,
 [capture date]; [citation text]." OpenCRAVAT uses this form.
+
+**Cards without screenshots.** A tool whose pages may not be reused, or that has no page to show,
+has a card only: `status` is `card_only`, `capture` is `null`, and every part has `image` and
+`frame` `null` and `short` `false`. The parts are text that the website shows under the card. No
+step has a tour marker for it. CADD and REVEL use this form.
 
 ## Links in exported text
 

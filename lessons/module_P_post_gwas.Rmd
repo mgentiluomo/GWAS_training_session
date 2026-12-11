@@ -464,8 +464,9 @@ VEP, the Variant Effect Predictor, answers this question for every variant in on
 
 - **The gene and the consequence.** For example, a missense variant changes one amino acid in a protein. An intron variant sits inside a gene but outside the part that codes for the protein. Most GWAS variants are not in coding sequence ([Maurano et al. 2012](https://pubmed.ncbi.nlm.nih.gov/22955828/)). VEP gives the consequence on the [canonical transcript](../docs/glossary.md#canonical-transcript) of the gene.
 - **The impact.** VEP sorts consequences into HIGH, MODERATE, LOW and MODIFIER. HIGH means, for example, a variant that stops the protein early. MODIFIER means a variant outside coding sequence, whose effect cannot be predicted from the sequence alone.
-- **[CADD](../docs/glossary.md#cadd).** A score of how harmful a variant may be, built from many annotations ([Schubach et al. 2024](https://pubmed.ncbi.nlm.nih.gov/38183205/)). It is given on the phred scale: 10 means the variant is in the top 10% of all possible variants, 20 in the top 1%, 30 in the top 0.1%.
+- **[CADD](../docs/glossary.md#cadd).** A score of how harmful a variant may be, built from many annotations ([Schubach et al. 2024](https://pubmed.ncbi.nlm.nih.gov/38183205/)). It is given on the phred scale: 10 means the variant is in the top 10% of all possible variants, 20 in the top 1%, 30 in the top 0.1%. CADD scores are free for non-commercial use ([CADD terms](https://cadd.gs.washington.edu/)).
 - **[AlphaMissense](../docs/glossary.md#alphamissense).** A prediction of whether a missense variant damages the protein, from 0 to 1, with a class: likely benign, ambiguous or likely pathogenic ([Cheng et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37733863/)). It exists only for missense variants.
+- **[REVEL](../docs/glossary.md#revel).** A second score for missense variants, from 0 to 1: the higher the score, the more likely the change causes disease ([Ioannidis et al. 2016](https://pubmed.ncbi.nlm.nih.gov/27666373/)). It combines the answers of 13 older prediction tools into one number. Like AlphaMissense, it exists only for missense variants. REVEL scores are free for non-commercial use only ([REVEL terms](https://sites.google.com/site/revelgenomics/downloads)).
 - **Allele frequencies.** How common the alternative allele is in [gnomAD](../docs/glossary.md#gnomad) ([Chen et al. 2024](https://pubmed.ncbi.nlm.nih.gov/38057664/)) and in the [1000 Genomes Project](../docs/glossary.md#1000-genomes) ([1000 Genomes Project Consortium 2015](https://pubmed.ncbi.nlm.nih.gov/26432245/)).
 - **[ClinVar](../docs/glossary.md#clinvar).** Whether the variant has a clinical classification in ClinVar, the public archive of variants seen in patients ([Landrum et al. 2018](https://pubmed.ncbi.nlm.nih.gov/29165669/)).
 
@@ -497,10 +498,10 @@ No internet connection? Instead of step 3, read the supplied copy of the course 
 Terminal equivalent for one rsID, with the same options (works in the Terminal of macOS and Linux, and in the Windows Terminal with `curl.exe`):
 
 ```sh
-curl -s "https://rest.ensembl.org/vep/human/id/rs429358?canonical=1&pick_allele=1&variant_class=1&CADD=1&AlphaMissense=1" -H "Accept: application/json"
+curl -s "https://rest.ensembl.org/vep/human/id/rs429358?canonical=1&pick_allele=1&variant_class=1&CADD=1&AlphaMissense=1&REVEL=1" -H "Accept: application/json"
 ```
 
-`curl` sends a request to a web address and prints the answer. `-s` hides the progress bar. The address names the service (`vep`), the species (`human`), the input type (`id`) and the variant. After the `?` come the options, joined with `&`. `canonical=1` marks the canonical transcript of each gene. `pick_allele=1` keeps one consequence for each alternative allele, chosen by the fixed rules of VEP (the canonical transcript comes first). Most variants have one alternative allele. Some rsIDs have two or more: the R helper then keeps the most common one in gnomAD, so that the table has one row per variant, and names the others in the column `other_alleles`. `variant_class=1` adds the type of variant, for example SNV for a single-letter change. `CADD=1` adds the CADD score. `AlphaMissense=1` adds the AlphaMissense prediction. `-H "Accept: application/json"` asks for the answer in JSON, a text format that R can read. The allele frequencies and the ClinVar classes need no option: Ensembl adds them to every answer, under the known variants at the same position (`colocated_variants`). The R helper sends up to 200 variants in one request, the Ensembl limit, and waits between requests, as Ensembl asks.
+`curl` sends a request to a web address and prints the answer. `-s` hides the progress bar. The address names the service (`vep`), the species (`human`), the input type (`id`) and the variant. After the `?` come the options, joined with `&`. `canonical=1` marks the canonical transcript of each gene. `pick_allele=1` keeps one consequence for each alternative allele, chosen by the fixed rules of VEP (the canonical transcript comes first). Most variants have one alternative allele. Some rsIDs have two or more: the R helper then keeps the most common one in gnomAD, so that the table has one row per variant, and names the others in the column `other_alleles`. `variant_class=1` adds the type of variant, for example SNV for a single-letter change. `CADD=1` adds the CADD score. `AlphaMissense=1` adds the AlphaMissense prediction. `REVEL=1` adds the REVEL score. `-H "Accept: application/json"` asks for the answer in JSON, a text format that R can read. The allele frequencies and the ClinVar classes need no option: Ensembl adds them to every answer, under the known variants at the same position (`colocated_variants`). The R helper sends up to 200 variants in one request, the Ensembl limit, and waits between requests, as Ensembl asks.
 
 The R helper also does one thing that this `curl` command does not. Before it sends a variant written as a position, it reads the GRCh38 base at that position from Ensembl and compares it with the reference allele of your list. VEP does not make this check: a position on the wrong build is annotated without any warning. When the bases differ, the helper skips the variant and tells you why.
 
@@ -515,7 +516,7 @@ The helper prints "Read 4 variant(s)", checks the reference alleles, sends the l
 | `12:120965921:G:A` | rs7953249 | A | HNF1A-AS1 | intron_variant, non_coding_transcript_variant | MODIFIER | 0.787 | 0.5815 | none |
 | `12:120987058:A:G` | rs7310409 | G | HNF1A | intron_variant | MODIFIER | 0.239 | 0.6139 | none |
 
-The AlphaMissense columns are empty: none of the four variants is missense. R prints an empty value as NA.
+The AlphaMissense and REVEL columns are empty: none of the four variants is missense. R prints an empty value as NA.
 
 How to read one row. `12:120987058:A:G` (rs7310409) lies in an intron of the gene HNF1A, on its canonical transcript. It does not change the protein, so its impact is MODIFIER. Its CADD score is 0.239, far below 10: nothing in the sequence marks it as harmful. The G allele has a frequency of 0.61 in gnomAD genomes, so it is common. ClinVar does not list it.
 
@@ -523,18 +524,18 @@ What the table shows. All four variants are common and lie outside coding sequen
 
 **The example file of the box.** If you annotate the three lines of `my_variants.txt` shown under "What we do", you get rows that show the other columns at work:
 
-| Input | Allele | Gene | Consequence | Impact | CADD | AlphaMissense | gnomAD genomes | ClinVar |
-| --- | --- | --- | --- | --- | ---: | --- | ---: | --- |
-| `rs429358` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
-| `rs7903146` | T | TCF7L2 | intron_variant | MODIFIER | 4.102 | none | 0.2740 | risk_factor |
-| `19:44908684:T:C` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+| Input | Allele | Gene | Consequence | Impact | CADD | AlphaMissense | REVEL | gnomAD genomes | ClinVar |
+| --- | --- | --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| `rs429358` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.229 | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+| `rs7903146` | T | TCF7L2 | intron_variant | MODIFIER | 4.102 | none | none | 0.2740 | risk_factor |
+| `19:44908684:T:C` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.229 | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
 
-The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score and an AlphaMissense prediction. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
+The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score, an AlphaMissense prediction and a REVEL score. Both missense scores are low: AlphaMissense calls the change likely benign, and REVEL gives 0.229. The link between APOE and disease comes from population studies, not from these predictions. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
 
 Annotations change between Ensembl releases: new transcripts, new scores and new ClinVar entries. If you run this step months later, some values can differ. The release you used is in `sP-4_vep_release.txt`. Always report it.
 
 <!-- verification_note:start -->
-Validation: executable chunk passed on Windows with R 4.5.2, httr2 1.3.0 and Ensembl release 116 (GRCh38) on 10 December 2026, on the variant list of step P.3 and on the example file of the box. The annotations can change in later Ensembl releases.
+Validation: executable chunk passed on Windows with R 4.5.2, httr2 1.3.0 and Ensembl release 116 (GRCh38) on 10 December 2026, on the variant list of step P.3 and on the example file of the box. Run again on the example file on 11 December 2026, after the REVEL column was added. The annotations can change in later Ensembl releases.
 <!-- verification_note:end -->
 
 </details>
@@ -551,7 +552,7 @@ A variant has the consequence `intron_variant`, impact MODIFIER and no AlphaMiss
 
 <details><summary>Show the answer</summary>
 
-No. AlphaMissense scores only missense variants, so an empty value is expected here. Most GWAS signals sit outside coding sequence and act by changing how much of a gene is made. To study them, we need evidence on gene regulation, not a prediction about the protein.
+No. AlphaMissense and REVEL score only missense variants, so an empty value is expected here. Most GWAS signals sit outside coding sequence and act by changing how much of a gene is made. To study them, we need evidence on gene regulation, not a prediction about the protein.
 
 </details>
 
@@ -568,6 +569,8 @@ These screenshots show Ensembl VEP, gnomAD and ClinVar as you see them in a web 
 The examples are two public variants: rs429358 in *APOE* and rs7903146 in *TCF7L2*. Public records describe real human biology. The course data are simulated, so your values differ.
 
 The [Atlas of annotation tools](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools) has the full tour of each tool, with its genome build, access, licence and citation.
+
+The two scores of this step without screenshots, [CADD](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#cadd) and [REVEL](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#revel), have a card in the atlas: what the score means, where to get it and its terms of use. The CADD website states no terms for reuse of its pages, and REVEL has no page to query.
 
 <!-- tour: vep short -->
 <!-- tour: gnomad short -->
@@ -864,6 +867,7 @@ Both platforms accept a VCF file. [VCF](../docs/glossary.md#vcf-bcf) is the stan
 | [LDlink](https://ldlink.nih.gov/) | Computes LD between variants in the populations of the 1000 Genomes Project. | GRCh37 and GRCh38 | Web, and an API with a free personal token | [Machiela and Chanock 2015](https://pubmed.ncbi.nlm.nih.gov/26139635/) |
 | [eQTL Catalogue](https://www.ebi.ac.uk/eqtl/) | eQTL results from many studies and tissues, processed in one uniform way. | GRCh38 | Web, API and download | [Kerimov et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34493866/) |
 | [SpliceAI](https://github.com/Illumina/SpliceAI) | Predicts whether a variant changes how a gene's RNA is spliced. | GRCh37 and GRCh38 | Software to install. Code: [PolyForm Strict License 1.0.0](https://github.com/Illumina/SpliceAI/blob/master/LICENSE), non-commercial use only. Trained models: CC BY-NC 4.0. Precomputed scores: free for academic and not-for-profit use; other use needs a licence from Illumina ([README](https://github.com/Illumina/SpliceAI)). The repository is archived (read-only) since April 2026. | [Jaganathan et al. 2019](https://pubmed.ncbi.nlm.nih.gov/30661751/) |
+| [REVEL](https://sites.google.com/site/revelgenomics/) | A score from 0 to 1 of how likely a missense variant is to cause disease, built from 13 older predictors. Step P.4 adds it to the VEP table (column `revel`). | GRCh37 and GRCh38 | Through Ensembl VEP, or as a score file to download. Free for non-commercial use only ([terms](https://sites.google.com/site/revelgenomics/downloads)). | [Ioannidis et al. 2016](https://pubmed.ncbi.nlm.nih.gov/27666373/) |
 | [ANNOVAR](https://annovar.openbioinformatics.org/) | Annotates large variant files from the command line, with gene and region databases. | GRCh37 (hg19) and GRCh38 (hg38) | Download after registration. Software: free for personal, academic and non-profit use; commercial users buy a licence from QIAGEN ([licence](https://www.openbioinformatics.org/annovar/annovar_download_form.php)). Annotation databases keep their own terms: for example dbNSFP has separate academic and commercial versions. | [Wang et al. 2010](https://pubmed.ncbi.nlm.nih.gov/20601685/) |
 | [ENCODE SCREEN](https://screen.wenglab.org/) | Shows candidate regulatory elements, such as promoters and enhancers, and the cell types where they are active. | GRCh38 | Web and download | [ENCODE Project Consortium 2020](https://pubmed.ncbi.nlm.nih.gov/32728249/) |
 | [SNPnexus](https://www.snpnexus.org/) | Annotates a variant list with many sources in one query. | GRCh38 and GRCh37 | Web, no account | [Oscanoa et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32496546/); [Oscanoa et al. 2026](https://pubmed.ncbi.nlm.nih.gov/42109176/) |

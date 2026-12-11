@@ -391,15 +391,29 @@ def what_you_do(text: str) -> list[str]:
     return ['::: {.callout-note title="What you do"}', "", text, "", ":::", ""]
 
 
+def join_names(names: list[str]) -> str:
+    """Join names as in a sentence: A; A and B; A, B and C."""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
 def tour_callout(tools: list[str], root: Path = ROOT) -> list[str]:
     """Notebooks link to the guided screenshots on the website; they never embed the images."""
     if not tools:
         return []
-    names = {tool: json.loads((root / "tours" / f"{tool}.json").read_text(encoding="utf-8"))["name"] for tool in tools}
+    tours = {tool: json.loads((root / "tours" / f"{tool}.json").read_text(encoding="utf-8")) for tool in tools}
+    names = {tool: tour["name"] for tool, tour in tours.items()}
+    # Some tours show a local installation of the software, not its public web page (capture.source).
+    local = [names[tool] for tool, tour in tours.items() if (tour.get("capture") or {}).get("source")]
+    if not local:
+        where = "Guided screenshots of the official web pages are on the course website. "
+    elif len(local) == len(tools):
+        where = f"Guided screenshots of a local installation of {join_names(local)} are on the course website. "
+    else:
+        where = ("Guided screenshots are on the course website: of the official web pages, and of a local "
+                 f"installation of {join_names(local)}. ")
     atlas = f"{SITE}/module-p/annotation-tools"
     lines = ['::: {.callout-tip title="See it in the browser (optional)" collapse="true"}', "",
-             "Guided screenshots of the official web pages are on the course website. "
-             "Each part names the column of the R table that holds the same value.", ""]
+             where + "Each part names the column of the R table that holds the same value.", ""]
     lines.extend(f"- [{names[tool]}]({atlas}#{tool.replace('_', '-')})" for tool in tools)
     return lines + ["", ":::", ""]
 

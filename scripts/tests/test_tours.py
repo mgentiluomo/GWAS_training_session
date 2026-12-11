@@ -22,7 +22,7 @@ TOP_KEYS = {
     "terms_url", "citation", "example", "r_table", "status", "capture", "parts",
 }
 PART_KEYS = {"id", "title", "text", "r_columns", "image", "alt_text", "frame", "short"}
-STATUSES = {"ready", "awaiting_capture"}
+STATUSES = {"ready", "awaiting_capture", "card_only"}
 STEPS = {"P.4", "P.5", "P.6", "P.7"}
 # The only variants a tour may show: public, well-known examples, never the course variants.
 ALLOWED_RSIDS = {"rs429358", "rs7903146"}
@@ -81,6 +81,10 @@ class TourSchemaTests(unittest.TestCase):
                     if tour["r_table"] is None:
                         self.assertEqual(part["r_columns"], [], "no R table, so no R columns")
                     self.assertTrue(part["alt_text"].strip())
+                    if tour["status"] == "card_only":
+                        # A card without screenshots: the parts are text only, and none is short.
+                        self.assertIsNone(part["image"])
+                        self.assertFalse(part["short"])
                     if ready:
                         self.assertIsNotNone(part["image"])
                         self.assertIsNotNone(part["frame"])
@@ -102,7 +106,7 @@ class TourSchemaTests(unittest.TestCase):
     def test_tours_used_in_steps_have_short_parts(self):
         for path in TOURS:
             tour = json.loads(path.read_text(encoding="utf-8"))
-            if tour["steps"]:
+            if tour["steps"] and tour["status"] != "card_only":
                 with self.subTest(tour=path.name):
                     short = [part for part in tour["parts"] if part["short"]]
                     self.assertTrue(1 <= len(short) <= 4, len(short))
@@ -111,7 +115,7 @@ class TourSchemaTests(unittest.TestCase):
         for path in TOURS:
             tour = json.loads(path.read_text(encoding="utf-8"))
             with self.subTest(tour=path.name):
-                if tour["status"] == "awaiting_capture":
+                if tour["status"] in ("awaiting_capture", "card_only"):
                     self.assertIsNone(tour["capture"])
                     continue
                 capture = tour["capture"]
@@ -168,6 +172,10 @@ class TourMarkerTests(unittest.TestCase):
                 exported.setdefault(tour["tool"], []).append(record["id"])
         for tool, tour in tours.items():
             with self.subTest(tool=tool):
+                if tour["status"] == "card_only":
+                    # A card lists the steps that explain the tool; no step shows it as a tour.
+                    self.assertEqual(exported.get(tool, []), [])
+                    continue
                 self.assertEqual(sorted(exported.get(tool, [])), sorted(tour["steps"]))
 
     def test_bad_markers_stop_the_export(self):

@@ -159,7 +159,7 @@ postgwas_ensembl_release <- function() {
 # Options sent to VEP. Each one is explained in step P.4. Allele frequencies (gnomAD, 1000 Genomes) and ClinVar
 # come with every answer, in the known variants at the same position: they need no option.
 postgwas_vep_options <- function() {
-  list(canonical = 1, pick_allele = 1, variant_class = 1, CADD = 1, AlphaMissense = 1)
+  list(canonical = 1, pick_allele = 1, variant_class = 1, CADD = 1, AlphaMissense = 1, REVEL = 1)
 }
 
 # Send the variants to Ensembl VEP in blocks of at most 200 (the Ensembl limit). Returns the answers as JSON
@@ -251,6 +251,7 @@ postgwas_vep_row <- function(v) {
     cadd_phred = tc$cadd_phred %||% if (is.list(intergenic)) intergenic$cadd_phred else NA,
     alphamissense_score = postgwas_first(tc$alphamissense$am_pathogenicity),
     alphamissense_class = postgwas_first(tc$alphamissense$am_class),
+    revel = postgwas_first(tc$revel),
     af_gnomad_genomes = freq$gnomadg %||% NA, af_gnomad_exomes = freq$gnomade %||% NA,
     af_1000g_eur = freq$eur %||% NA, af_1000g_all = freq$af %||% NA,
     clinvar = if (length(clinvar)) paste(unique(clinvar), collapse = ",") else NA,
@@ -326,7 +327,9 @@ read_vep_table <- function(path) {
 # ClinVar classes per variant and the number of the others. The saved table keeps every class.
 vep_view <- function(table, clinvar_classes = 3L) {
   columns <- c("input", "allele", "gene", "consequence", "impact", "cadd_phred", "alphamissense_class",
-    "af_gnomad_genomes", "clinvar")
+    "revel", "af_gnomad_genomes", "clinvar")
+  # A table saved before REVEL was added has no revel column: show it as empty.
+  if (!"revel" %in% names(table)) table$revel <- rep(NA_real_, nrow(table))
   view <- table[, columns]
   classes <- strsplit(ifelse(is.na(view$clinvar), "", view$clinvar), ",", fixed = TRUE)
   view$clinvar <- vapply(classes, function(x) {

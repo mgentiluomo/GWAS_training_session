@@ -1,6 +1,6 @@
 # Guided browser tours of the annotation tools: report
 
-Date: 10 December 2026; OpenCRAVAT added on 11 December 2026. Operating system for every check: Windows 11 Pro.
+Date: 10 December 2026; OpenCRAVAT, CADD and REVEL added on 11 December 2026. Operating system for every check: Windows 11 Pro.
 
 ## What was built
 
@@ -19,7 +19,7 @@ Pull request: https://github.com/mgentiluomo/GWAS_training_session/pull/5 (not m
 
 | File | Change |
 | --- | --- |
-| `tours/<tool>.json` | 12 tours: tool card and numbered parts. |
+| `tours/<tool>.json` | 14 tools: 12 tours with a card and numbered parts, and 2 cards without screenshots (CADD, REVEL). |
 | `Figures/tours/<tool>/*.png` | 18 screenshots, 1280 x 800, lossless PNG. |
 | `scripts/author/capture_tours.py` | Takes the screenshots and writes `capture`, `status`, `image` and `frame`. Since 11 December it also captures a local installation (`--local-url`, `--job-id`). |
 | `scripts/tests/test_tours.py` | Schema, images, frames, capture record, text rules and marker resolution (9 tests). |
@@ -102,6 +102,8 @@ website over the unchanged image.
 | UCSC Genome Browser | Reuse of all graphics permitted; cite a publication. | https://genome.ucsc.edu/license/ |
 | LDlink | NCI material, free of copyright; cite LDlink. | https://ldlink.nih.gov/citations |
 | SNPnexus | Free for academic use; some datasets need a commercial licence. | https://www.snpnexus.org/ |
+| CADD | Scores free for all non-commercial applications; commercial use needs a licence from the University of Washington. The website states "All rights reserved" and no terms for reuse of its pages, so CADD has a card only, without screenshots. | https://cadd.gs.washington.edu/ |
+| REVEL | Scores free for non-commercial use; other uses need the authors' consent. No page to query: card only. | https://sites.google.com/site/revelgenomics/downloads |
 | OpenCRAVAT | Software under the MIT licence. The website states "All rights reserved", so the screenshots come from a local installation, not from run.opencravat.org. Included since 11 December 2026. | https://github.com/KarchinLab/open-cravat/blob/master/LICENSE |
 
 ## Screenshots and dates
@@ -181,6 +183,25 @@ Checks for this change (11 December 2026, Windows 11 Pro), each exit code read d
 (11 files up to date); `test_tours.py` 9 tests OK; `test_course_exports.py` 22 OK; `test_student_notebooks.py`
 37 OK; `test_project_package.py` 17 OK; `test_package_release.py` 12 OK, 1 skipped; `check_text.py` 0 errors,
 0 warnings. Website: `npx tsc --noEmit` passed; eslint on the three changed files passed.
+
+## Tools not installed in OpenCRAVAT (11 December 2026)
+
+gnomAD, CADD and REVEL are OpenCRAVAT modules that were not installed because of their size. The course covers
+them elsewhere:
+
+- **gnomAD.** Its own tour in the atlas and step P.4, and the gnomAD frequencies in the VEP table of P.4.
+- **CADD.** Explained in P.4 (column `cadd_phred`) and in the glossary. New atlas card, without screenshots:
+  the website states "All rights reserved" and no terms for reuse of its pages, so the case is unclear and
+  no screenshot was taken. The card explains the phred scale, the lookup of one variant and the terms.
+- **REVEL.** New in P.4. The Ensembl VEP REST API offers `REVEL=1` (non-commercial use only), so the R helper
+  now asks for it and the table has a column `revel`. rs429358 scores 0.229; rs7903146, an intron variant, has
+  none. New glossary entry, new row in the resource table of P.7 and an atlas card without screenshots (REVEL
+  is a score file, with no page to query). Citation checked on PubMed: Ioannidis et al. 2016, PMID 27666373.
+- **OpenCRAVAT tour.** The part on annotators names the three modules, their sizes and where the course covers
+  them.
+
+Cards without screenshots have the status `card_only` (see `docs/site_content_schema.md`). The notebook callout
+now says when screenshots come from a local installation (OpenCRAVAT), from `scripts/student_notebooks.py`.
 
 ## Open questions for the author
 

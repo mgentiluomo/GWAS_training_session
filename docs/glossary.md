@@ -832,6 +832,10 @@ Combined Annotation Dependent Depletion: a score of how harmful a variant may be
 
 A prediction, from 0 to 1, of whether a missense variant damages its protein, with a class: likely benign, ambiguous or likely pathogenic. It exists only for variants that change one amino acid.
 
+### REVEL {#revel}
+
+Rare Exome Variant Ensemble Learner: a score, from 0 to 1, of how likely a missense variant is to cause disease. It combines the scores of 13 older prediction tools into one number. Like AlphaMissense, it exists only for variants that change one amino acid. The scores are free for non-commercial use only.
+
 ### ClinVar {#clinvar}
 
 A public archive of human variants seen in patients, with their clinical classification, for example pathogenic, benign or risk factor, and the evidence behind it. Most common GWAS variants have no ClinVar entry.
