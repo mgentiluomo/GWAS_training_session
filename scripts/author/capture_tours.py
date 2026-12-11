@@ -87,6 +87,15 @@ def scroll_to(text: str):
     return action
 
 
+def scroll_text_top(text: str, offset: int = 60):
+    """Scroll until the element with this exact text is near the top of the window."""
+    def action(page) -> None:
+        page.get_by_text(text, exact=True).first.evaluate("e => e.scrollIntoView(true)")
+        page.evaluate(f"window.scrollBy(0, -{offset})")
+        page.wait_for_timeout(1500)
+    return action
+
+
 def scroll_css(selector: str, offset: int = 20):
     def action(page) -> None:
         page.locator(selector).first.scroll_into_view_if_needed()
@@ -236,6 +245,22 @@ PLANS: dict[str, dict] = {
         {"image": "ldlink_ldproxy.png", "url": "https://ldlink.nih.gov/ldproxy", "action": ldproxy, "parts": {
             "build": ["label:text-is('Genome Build (1000G)') >> xpath=.."],
             "inputs": ["div.col-xl-2:has(label:text-is('Variant'))", "label:text-is('Base pair window')", "button:has-text('Calculate')"]}},
+    ]},
+    "screen": {"pages": [
+        {"image": "screen_variant.png", "url": "https://screen.wenglab.org/GRCh38/variant/rs7903146", "wait": 10000,
+         "parts": {"variant": ["text=Variant Details", "text=Reference Allele:"]}},
+        {"image": "screen_ccres.png", "url": "https://screen.wenglab.org/GRCh38/variant/rs7903146/ccres", "wait": 10000,
+         "parts": {"element": ["text=Nearby cCREs", ".MuiDataGrid-row:has-text('EH38E2925613')"]}},
+        {"image": "screen_genes.png", "url": "https://screen.wenglab.org/GRCh38/ccre/EH38E2925613/genes", "wait": 10000,
+         "parts": {
+             "closest": ["text=Closest Genes", ".MuiDataGrid-row:has-text('TCF7L2') >> nth=0"],
+             "hic": ["text=Intact Hi-C Loops", ".MuiDataGrid-row:has-text('ENCSR173QPK') >> nth=-1"]}},
+        {"image": "screen_predictions.png", "url": "https://screen.wenglab.org/GRCh38/ccre/EH38E2925613/genes",
+         "wait": 10000, "action": scroll_text_top("No ChIA-PET interactions overlap this cCRE and the promoter of a gene", 32),
+         "parts": {
+             "other_evidence": ["text=This cCRE was not targeted in a CRISPRi-FlowFISH experiment",
+                                ".MuiDataGrid-row:has-text('Artery Aorta')"],
+             "re2g": ["text=Computational Predictions by rE2G (DNase only)", ".MuiDataGrid-row:has-text('HABP2')"]}},
     ]},
     "snpnexus": {"pages": [
         {"image": "snpnexus_query.png", "url": "https://www.snpnexus.org/", "action": scroll_to("Input Query"),

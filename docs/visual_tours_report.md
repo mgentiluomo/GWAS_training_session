@@ -1,6 +1,6 @@
 # Guided browser tours of the annotation tools: report
 
-Date: 10 December 2026; OpenCRAVAT, CADD and REVEL added on 11 December 2026. Operating system for every check: Windows 11 Pro.
+Date: 10 December 2026; OpenCRAVAT, CADD, REVEL and the 3D genome tools added on 11 December 2026. Operating system for every check: Windows 11 Pro.
 
 ## What was built
 
@@ -19,8 +19,8 @@ Pull request: https://github.com/mgentiluomo/GWAS_training_session/pull/5 (not m
 
 | File | Change |
 | --- | --- |
-| `tours/<tool>.json` | 14 tools: 12 tours with a card and numbered parts, and 2 cards without screenshots (CADD, REVEL). |
-| `Figures/tours/<tool>/*.png` | 18 screenshots, 1280 x 800, lossless PNG. |
+| `tours/<tool>.json` | 18 tools: 13 tours with a card and numbered parts, and 5 cards without screenshots (CADD, REVEL, ENCODE-rE2G, 3D Genome Browser, 4DN Data Portal). |
+| `Figures/tours/<tool>/*.png` | 22 screenshots, 1280 x 800, lossless PNG. |
 | `scripts/author/capture_tours.py` | Takes the screenshots and writes `capture`, `status`, `image` and `frame`. Since 11 December it also captures a local installation (`--local-url`, `--job-id`). |
 | `scripts/tests/test_tours.py` | Schema, images, frames, capture record, text rules and marker resolution (9 tests). |
 | `scripts/check_text.py` | Now also reads the text fields of the tours. |
@@ -104,6 +104,10 @@ website over the unchanged image.
 | SNPnexus | Free for academic use; some datasets need a commercial licence. | https://www.snpnexus.org/ |
 | CADD | Scores free for all non-commercial applications; commercial use needs a licence from the University of Washington. The website states "All rights reserved" and no terms for reuse of its pages, so CADD has a card only, without screenshots. | https://cadd.gs.washington.edu/ |
 | REVEL | Scores free for non-commercial use; other uses need the authors' consent. No page to query: card only. | https://sites.google.com/site/revelgenomics/downloads |
+| ENCODE SCREEN | No terms for its pages; the footer reads "Copyright © Weng Lab, Moore Lab 2026". It shows ENCODE data, which "may be freely" downloaded, analysed and published "without restrictions" (ENCODE data use policy). Screenshots taken, like RegulomeDB; to be confirmed by the author. | https://www.encodeproject.org/help/citing-encode/ |
+| ENCODE-rE2G | ENCODE data use policy, as above. Files only: card without screenshots. | https://www.encodeproject.org/help/citing-encode/ |
+| 3D Genome Browser | The website states "All rights reserved" and no terms for reuse: card without screenshots. | https://3dgenome.fsm.northwestern.edu/ |
+| 4DN Data Portal | Data "made freely available"; for a publication, contact the lab that produced the data and cite the 4DN papers. A data repository: card only. | https://data.4dnucleome.org/ |
 | OpenCRAVAT | Software under the MIT licence. The website states "All rights reserved", so the screenshots come from a local installation, not from run.opencravat.org. Included since 11 December 2026. | https://github.com/KarchinLab/open-cravat/blob/master/LICENSE |
 
 ## Screenshots and dates
@@ -202,6 +206,41 @@ them elsewhere:
 
 Cards without screenshots have the status `card_only` (see `docs/site_content_schema.md`). The notebook callout
 now says when screenshots come from a local installation (OpenCRAVAT), from `scripts/student_notebooks.py`.
+
+## 3D contacts and enhancer-gene links in P.5 (11 December 2026)
+
+Sources checked on 11 December 2026:
+
+- **ENCODE-rE2G** (Gschwind et al. 2026, Nature, PMID 42457959; the 2023 preprint, PMID 38014075, is updated by it). The
+  ENCODE portal lists 1,460 released annotations made with the ENCODE-rE2G software (1,458 biosamples plus 2 of the
+  "extended" model), all GRCh38. Each has a "thresholded element gene links" BED file of 3 to 6 MB (gzip). The
+  JSON API (`/annotations/<ENCSR>/?format=json`) gives the file, its size and its md5 checksum.
+- **Access route chosen.** `annotate_encode_e2g()` in `R/postgwas.R` asks the API for five fixed annotations,
+  downloads each thresholded file once (about 18 MB in all) into `sP-5_encode_e2g_files/` in the output folder,
+  checks the md5 sum and keeps the links whose element contains a variant. Nothing is committed. Biosamples: right lobe
+  of liver (ENCSR845CMR), hepatocyte (ENCSR540LPL), HepG2 (ENCSR932TWZ), type B pancreatic cell (ENCSR960KWV),
+  adipocyte (ENCSR031GVW).
+- **Results.** Public example: rs429358 is in an element linked to APOE (beta cell 0.84, liver 0.71) and APOC1 (liver
+  0.75); rs7903146 has no link in these five biosamples. Course variants (the P.4 table of the staging run): one link,
+  rs7953249 to HNF1A-AS1 in hepatocytes (0.64). The helper was run on these two P.4 tables; the whole lesson was not
+  knitted again.
+- **Open Targets.** ENCODE-rE2G enters the locus-to-gene model as the features `e2gMean` and `e2gMeanNeighbourhood`
+  (https://platform-docs.opentargets.org/gentropy/locus-to-gene-l2g). It is not a separate evidence source. P.6 says so.
+- **ENCODE SCREEN.** For the cCRE of rs7903146 (EH38E2925613, distal enhancer) the Genes tab lists Intact Hi-C loops
+  to the TCF7L2 promoter in sigmoid colon and psoas muscle, ChIA-PET, CRISPRi-FlowFISH, eQTLs and rE2G (HABP2 in A549).
+  So its gene links do include 3D data. Tour of 6 parts, 3 short, in P.5. Citation Moore et al. 2026, PMID 41501460.
+- **3D Genome Browser 2.0** reachable, hg38 data sets listed, "All rights reserved": card only (Wang et al. 2018, PMID
+  30286773).
+- **4DN Data Portal** reachable, human data on GRCh38: card only (Reiff et al. 2022, PMID 35501320; Dekker et al. 2017,
+  PMID 28905911).
+- **3DIV** not reachable (certificate error on 3div.kr): no card, a row in P.7 that says so (Kim et al. 2021, PMID
+  33245777).
+- **FUMA** closed for maintenance on 11 December 2026: a row in P.7 only (Watanabe et al. 2017, PMID 29184056).
+- **WashU Epigenome Browser**: website free; local installation free for non-commercial use. A row in P.7 (Li et al.
+  2022, PMID 35412637).
+- Glossary: enhancer, Hi-C, TAD, chromatin loop, enhancer-gene link (Lieberman-Aiden et al. 2009, PMID 19815776;
+  Dixon et al. 2012, PMID 22495300; Rao et al. 2014, PMID 25497547 in the lesson).
+- The UCSC tour mentions its Hi-C and interaction tracks.
 
 ## Open questions for the author
 

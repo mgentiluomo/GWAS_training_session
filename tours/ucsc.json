@@ -33,7 +33,7 @@
     {
       "id": "tracks",
       "title": "Read the tracks",
-      "text": "Each line is a track: genes, regulation, conservation, known variants. The highlighted column marks rs429358 inside APOE.",
+      "text": "Each line is a track: genes, regulation, conservation, known variants. The highlighted column marks rs429358 inside APOE. Other tracks show 3D contacts: Hi-C maps and chromatin interactions.",
       "r_columns": [],
       "image": null,
       "alt_text": "UCSC Genome Browser tracks around APOE with rs429358 highlighted.",

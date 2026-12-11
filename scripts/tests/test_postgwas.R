@@ -357,6 +357,27 @@ local({
     rbind(moved_nearest, nearest[nearest$input == "19:44908684:T:C", ]))
   stopifnot(identical(near_report$nearest_protein_coding_gene,
     c("TCF7L2 (50,015 bp)", "none within 500,000 bp", "APOE (inside the gene)")))
+  # Step P.5: ENCODE-rE2G links, from three real rows of the liver file (ENCFF441ZFG) saved on 11 December 2026.
+  e2g_bed <- read_e2g_bed(file.path("scripts", "tests", "fixtures", "encode_e2g_public_example.bed"))
+  stopifnot(identical(names(e2g_bed)[1:3], c("chr", "start", "end")), nrow(e2g_bed) == 3L)
+  # BED counts from 0: the element 44908605-44909356 covers positions 44908606 to 44909356.
+  e2g_variants <- data.frame(input = c("rs429358", "start", "end", "rs7903146"),
+    rsid = c("rs429358", NA, NA, "rs7903146"), chromosome = c("19", "19", "19", "10"),
+    position = c(44908684, 44908605, 44909356, 112998590), stringsAsFactors = FALSE)
+  e2g <- e2g_links(e2g_bed, e2g_variants, "liver", "ENCSR845CMR", "ENCFF441ZFG")
+  stopifnot(
+    identical(sort(unique(e2g$input)), c("end", "rs429358")),
+    identical(sort(e2g$target_gene[e2g$input == "rs429358"]), c("APOC1", "APOE")),
+    identical(e2g$distance_to_tss[e2g$target_gene == "APOE" & e2g$input == "rs429358"], 3232.5),
+    all(e2g$biosample == "liver"), all(e2g$file == "ENCFF441ZFG"),
+    nrow(e2g_links(e2g_bed, e2g_variants[4L, ], "liver", "A", "F")) == 0L
+  )
+  e2g_vep <- data.frame(input = c("rs429358", "rs7903146"), rsid = c("rs429358", "rs7903146"),
+    gene = c("APOE", "TCF7L2"), stringsAsFactors = FALSE)
+  e2g_sum <- e2g_summary(e2g_vep, e2g)
+  stopifnot(identical(e2g_sum$e2g_links, c(2L, 0L)), identical(e2g_sum$e2g_genes, c("APOC1,APOE", NA)),
+    identical(e2g_sum$strongest_link, c("APOC1 in liver (score 0.75)", NA)))
+  stopifnot(identical(nrow(postgwas_e2g_biosamples()), 5L), all(grepl("^ENCSR", postgwas_e2g_biosamples()$annotation)))
   options(OutDec = ".")
   cat("Post-GWAS helper tests passed offline.\n")
 })

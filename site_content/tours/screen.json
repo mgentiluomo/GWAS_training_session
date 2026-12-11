@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "tool": "screen",
+  "name": "ENCODE SCREEN",
+  "url": "https://screen.wenglab.org/",
+  "steps": [
+    "P.5"
+  ],
+  "question": "Does the variant fall in a regulatory element, and which genes is that element linked to?",
+  "genome_build": "GRCh38 (Registry of cCREs V4); GRCh37 only in the legacy release V1",
+  "access": "Web, downloads, and an API with a free key",
+  "licence": "ENCODE data may be freely downloaded, analysed and published without restrictions; cite the ENCODE publications. The SCREEN website states no separate terms for its pages.",
+  "terms_url": "https://www.encodeproject.org/help/citing-encode/",
+  "citation": {
+    "text": "Moore et al. 2026",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/41501460/"
+  },
+  "example": "rs7903146 and the enhancer-like element EH38E2925613",
+  "r_table": "sP-5_encode_e2g.tsv",
+  "status": "ready",
+  "capture": {
+    "date": "2026-12-11",
+    "browser": "Chromium (Playwright), 1280 x 800, light theme",
+    "pages": [
+      {
+        "image": "Figures/tours/screen/screen_variant.png",
+        "url": "https://screen.wenglab.org/GRCh38/variant/rs7903146"
+      },
+      {
+        "image": "Figures/tours/screen/screen_ccres.png",
+        "url": "https://screen.wenglab.org/GRCh38/variant/rs7903146/ccres"
+      },
+      {
+        "image": "Figures/tours/screen/screen_genes.png",
+        "url": "https://screen.wenglab.org/GRCh38/ccre/EH38E2925613/genes"
+      },
+      {
+        "image": "Figures/tours/screen/screen_predictions.png",
+        "url": "https://screen.wenglab.org/GRCh38/ccre/EH38E2925613/genes"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "variant",
+      "title": "Find the variant",
+      "text": "Type an rsID, a gene or a position in the search box at the top. The variant page gives the alleles and the GRCh38 position: rs7903146 is at chr10:112,998,590, reference allele C.",
+      "r_columns": [
+        "chromosome",
+        "position"
+      ],
+      "image": "Figures/tours/screen/screen_variant.png",
+      "alt_text": "SCREEN variant page of rs7903146, with the variant details highlighted.",
+      "frame": {
+        "x": 9.1,
+        "y": 16.1,
+        "w": 67.5,
+        "h": 13.2
+      },
+      "short": false
+    },
+    {
+      "id": "element",
+      "title": "The element at the variant",
+      "text": "The cCREs tab lists the candidate regulatory elements (cCREs) within 500 bp. rs7903146 lies inside EH38E2925613, an enhancer-like element far from any gene start (distal enhancer): its distance is 0.",
+      "r_columns": [],
+      "image": "Figures/tours/screen/screen_ccres.png",
+      "alt_text": "Nearby cCREs of rs7903146, with the row of EH38E2925613 highlighted.",
+      "frame": {
+        "x": 8.5,
+        "y": 33.8,
+        "w": 90.8,
+        "h": 17.2
+      },
+      "short": true
+    },
+    {
+      "id": "closest",
+      "title": "Closest genes",
+      "text": "The Genes tab of the element starts with the closest genes. rs7903146 lies inside TCF7L2, in an intron, yet the start of TCF7L2 is 47,907 bp away. Distance alone does not say which gene the element controls.",
+      "r_columns": [],
+      "image": "Figures/tours/screen/screen_genes.png",
+      "alt_text": "Genes tab of EH38E2925613, with the table of closest genes highlighted.",
+      "frame": {
+        "x": 8.5,
+        "y": 32.9,
+        "w": 90.8,
+        "h": 25.2
+      },
+      "short": false
+    },
+    {
+      "id": "hic",
+      "title": "Measured 3D contacts",
+      "text": "Intact Hi-C Loops lists the genes whose promoter touches this element in a [chromatin loop](docs/glossary.md#chromatin-loop), measured by [Hi-C](docs/glossary.md#hi-c). In sigmoid colon and in psoas muscle, a loop joins the element to the promoter of TCF7L2. A loop seen in one tissue may be absent in another.",
+      "r_columns": [],
+      "image": "Figures/tours/screen/screen_genes.png",
+      "alt_text": "Intact Hi-C Loops of EH38E2925613, with TCF7L2 in sigmoid colon and psoas muscle highlighted.",
+      "frame": {
+        "x": 8.5,
+        "y": 60.1,
+        "w": 90.8,
+        "h": 29.8
+      },
+      "short": true
+    },
+    {
+      "id": "other_evidence",
+      "title": "Other kinds of link",
+      "text": "Below the Hi-C loops come other kinds of evidence. ChIA-PET finds no contact between this element and a promoter, and no CRISPR experiment tested it. GTEx reports an eQTL for TCF7L2 in the aorta.",
+      "r_columns": [],
+      "image": "Figures/tours/screen/screen_predictions.png",
+      "alt_text": "CRISPRi-FlowFISH and eQTL sections of EH38E2925613, highlighted.",
+      "frame": {
+        "x": 8.5,
+        "y": 21.2,
+        "w": 90.8,
+        "h": 25.2
+      },
+      "short": false
+    },
+    {
+      "id": "re2g",
+      "title": "Predicted links",
+      "text": "rE2G predicts [enhancer-gene links](docs/glossary.md#enhancer-gene-link) from open chromatin, one biosample at a time. For this element it predicts HABP2 in A549, a lung cancer cell line. Step P.5 reads the same predictions for five other biosamples into the columns `target_gene`, `biosample` and `e2g_score`.",
+      "r_columns": [
+        "target_gene",
+        "biosample",
+        "e2g_score"
+      ],
+      "image": "Figures/tours/screen/screen_predictions.png",
+      "alt_text": "rE2G predictions for EH38E2925613, with HABP2 in A549 highlighted.",
+      "frame": {
+        "x": 8.5,
+        "y": 82.2,
+        "w": 90.8,
+        "h": 16.2
+      },
+      "short": true
+    }
+  ],
+  "module": "P"
+}

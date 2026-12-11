@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "tool": "encode_re2g",
+  "name": "ENCODE-rE2G",
+  "url": "https://www.encodeproject.org/search/?type=Annotation&annotation_type=element+gene+regulatory+interaction+predictions",
+  "steps": [
+    "P.5",
+    "P.6"
+  ],
+  "question": "Which gene does a regulatory element control, in a given cell type or tissue?",
+  "genome_build": "GRCh38",
+  "access": "Files on the ENCODE portal, one set for each of 1,458 biosamples, and a JSON API. Step P.5 reads them from R.",
+  "licence": "ENCODE data may be freely downloaded, analysed and published without restrictions; cite ENCODE and the publication. The predictions are files, so this card has no screenshots.",
+  "terms_url": "https://www.encodeproject.org/help/citing-encode/",
+  "citation": {
+    "text": "Gschwind et al. 2026",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/42457959/"
+  },
+  "example": "rs429358: element linked to APOE and APOC1 in liver",
+  "r_table": "sP-5_encode_e2g.tsv",
+  "status": "card_only",
+  "capture": null,
+  "parts": [
+    {
+      "id": "link",
+      "title": "One row, one link",
+      "text": "Each row of `sP-5_encode_e2g.tsv` is one predicted [enhancer-gene link](docs/glossary.md#enhancer-gene-link): the element that contains the variant, the gene it is predicted to control and a score from 0 to 1. The file keeps only links above the threshold of the model.",
+      "r_columns": [
+        "element",
+        "target_gene",
+        "e2g_score"
+      ],
+      "image": null,
+      "alt_text": "No screenshot: the predictions are files on the ENCODE portal, read by R in step P.5.",
+      "frame": null,
+      "short": false
+    },
+    {
+      "id": "contact",
+      "title": "Distance and 3D contact",
+      "text": "The model uses the distance from the element to the start of the gene. It also uses an estimate of how often the two touch in 3D, computed from the distance with a rule fitted to [Hi-C](docs/glossary.md#hi-c) data. rs429358 sits in an element linked to APOE, 3.2 kb away, and to APOC1, 5.3 kb away.",
+      "r_columns": [
+        "distance_to_tss",
+        "contact_3d"
+      ],
+      "image": null,
+      "alt_text": "No screenshot: the predictions are files on the ENCODE portal, read by R in step P.5.",
+      "frame": null,
+      "short": false
+    },
+    {
+      "id": "biosample",
+      "title": "One set per biosample",
+      "text": "Links depend on the cell type, because enhancers are active in some cells only. The course reads five biosamples: liver, hepatocyte, HepG2, beta cell and adipocyte. The column `file` names the ENCODE file, so every row can be checked on the portal.",
+      "r_columns": [
+        "biosample",
+        "annotation",
+        "file"
+      ],
+      "image": null,
+      "alt_text": "No screenshot: the predictions are files on the ENCODE portal, read by R in step P.5.",
+      "frame": null,
+      "short": false
+    },
+    {
+      "id": "open_targets",
+      "title": "In Open Targets",
+      "text": "The locus-to-gene model of Open Targets (step P.6) uses rE2G links as one of its features, weighted by the posterior probability of each variant in the credible set.",
+      "r_columns": [],
+      "image": null,
+      "alt_text": "No screenshot: the predictions are files on the ENCODE portal, read by R in step P.5.",
+      "frame": null,
+      "short": false
+    }
+  ],
+  "module": "P"
+}

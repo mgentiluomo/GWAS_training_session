@@ -63,7 +63,7 @@ class TourSchemaTests(unittest.TestCase):
                     self.assertTrue(tour[key].startswith("https://"), tour[key])
                 self.assertEqual(set(tour["citation"]), {"text", "url"})
                 self.assertTrue(tour["citation"]["url"].startswith("https://"))
-                self.assertTrue(tour["r_table"] is None or re.fullmatch(r"sP-\d_[a-z_]+\.tsv", tour["r_table"]))
+                self.assertTrue(tour["r_table"] is None or re.fullmatch(r"sP-\d_[a-z0-9_]+\.tsv", tour["r_table"]))
                 self.assertGreaterEqual(len(tour["parts"]), 1)
                 ids = [part["id"] for part in tour["parts"]]
                 self.assertEqual(len(ids), len(set(ids)), "part ids must be unique")
