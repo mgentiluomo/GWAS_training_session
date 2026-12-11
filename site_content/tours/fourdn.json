@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "tool": "fourdn",
+  "name": "4DN Data Portal",
+  "url": "https://data.4dnucleome.org/",
+  "steps": [
+    "P.7"
+  ],
+  "question": "Where can I find Hi-C and other 3D genome data sets of the 4D Nucleome project?",
+  "genome_build": "GRCh38 for human data",
+  "access": "Web and downloads, free; data can be viewed on the portal",
+  "licence": "Data freely available to the scientific community. For a publication, contact the lab that produced the data, cite the 4DN papers and acknowledge the lab. A data repository: card only.",
+  "terms_url": "https://data.4dnucleome.org/",
+  "citation": {
+    "text": "Reiff et al. 2022",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/35501320/"
+  },
+  "example": "Hi-C data sets of human cell lines, processed on GRCh38",
+  "r_table": null,
+  "status": "card_only",
+  "capture": null,
+  "parts": [
+    {
+      "id": "data",
+      "title": "What it holds",
+      "text": "The portal holds [Hi-C](docs/glossary.md#hi-c), Micro-C, ChIA-PET and imaging data of the 4D Nucleome project ([Dekker et al. 2017](https://pubmed.ncbi.nlm.nih.gov/28905911/)), processed in one uniform way.",
+      "r_columns": [],
+      "image": null,
+      "alt_text": "No screenshot: the portal is a data repository; its data are shown by other tools.",
+      "frame": null,
+      "short": false
+    },
+    {
+      "id": "use",
+      "title": "How to use it",
+      "text": "Filter by experiment type and cell type, then open a data set to view its contact map or download the files. Use it when you need a cell type that the browsers do not show.",
+      "r_columns": [],
+      "image": null,
+      "alt_text": "No screenshot: the portal is a data repository; its data are shown by other tools.",
+      "frame": null,
+      "short": false
+    }
+  ],
+  "module": "P"
+}

@@ -464,8 +464,9 @@ VEP, the Variant Effect Predictor, answers this question for every variant in on
 
 - **The gene and the consequence.** For example, a missense variant changes one amino acid in a protein. An intron variant sits inside a gene but outside the part that codes for the protein. Most GWAS variants are not in coding sequence ([Maurano et al. 2012](https://pubmed.ncbi.nlm.nih.gov/22955828/)). VEP gives the consequence on the [canonical transcript](../docs/glossary.md#canonical-transcript) of the gene.
 - **The impact.** VEP sorts consequences into HIGH, MODERATE, LOW and MODIFIER. HIGH means, for example, a variant that stops the protein early. MODIFIER means a variant outside coding sequence, whose effect cannot be predicted from the sequence alone.
-- **[CADD](../docs/glossary.md#cadd).** A score of how harmful a variant may be, built from many annotations ([Schubach et al. 2024](https://pubmed.ncbi.nlm.nih.gov/38183205/)). It is given on the phred scale: 10 means the variant is in the top 10% of all possible variants, 20 in the top 1%, 30 in the top 0.1%.
+- **[CADD](../docs/glossary.md#cadd).** A score of how harmful a variant may be, built from many annotations ([Schubach et al. 2024](https://pubmed.ncbi.nlm.nih.gov/38183205/)). It is given on the phred scale: 10 means the variant is in the top 10% of all possible variants, 20 in the top 1%, 30 in the top 0.1%. CADD scores are free for non-commercial use ([CADD terms](https://cadd.gs.washington.edu/)).
 - **[AlphaMissense](../docs/glossary.md#alphamissense).** A prediction of whether a missense variant damages the protein, from 0 to 1, with a class: likely benign, ambiguous or likely pathogenic ([Cheng et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37733863/)). It exists only for missense variants.
+- **[REVEL](../docs/glossary.md#revel).** A second score for missense variants, from 0 to 1: the higher the score, the more likely the change causes disease ([Ioannidis et al. 2016](https://pubmed.ncbi.nlm.nih.gov/27666373/)). It combines the answers of 13 older prediction tools into one number. Like AlphaMissense, it exists only for missense variants. REVEL scores are free for non-commercial use only ([REVEL terms](https://sites.google.com/site/revelgenomics/downloads)).
 - **Allele frequencies.** How common the alternative allele is in [gnomAD](../docs/glossary.md#gnomad) ([Chen et al. 2024](https://pubmed.ncbi.nlm.nih.gov/38057664/)) and in the [1000 Genomes Project](../docs/glossary.md#1000-genomes) ([1000 Genomes Project Consortium 2015](https://pubmed.ncbi.nlm.nih.gov/26432245/)).
 - **[ClinVar](../docs/glossary.md#clinvar).** Whether the variant has a clinical classification in ClinVar, the public archive of variants seen in patients ([Landrum et al. 2018](https://pubmed.ncbi.nlm.nih.gov/29165669/)).
 
@@ -497,10 +498,10 @@ No internet connection? Instead of step 3, read the supplied copy of the course 
 Terminal equivalent for one rsID, with the same options (works in the Terminal of macOS and Linux, and in the Windows Terminal with `curl.exe`):
 
 ```sh
-curl -s "https://rest.ensembl.org/vep/human/id/rs429358?canonical=1&pick_allele=1&variant_class=1&CADD=1&AlphaMissense=1" -H "Accept: application/json"
+curl -s "https://rest.ensembl.org/vep/human/id/rs429358?canonical=1&pick_allele=1&variant_class=1&CADD=1&AlphaMissense=1&REVEL=1" -H "Accept: application/json"
 ```
 
-`curl` sends a request to a web address and prints the answer. `-s` hides the progress bar. The address names the service (`vep`), the species (`human`), the input type (`id`) and the variant. After the `?` come the options, joined with `&`. `canonical=1` marks the canonical transcript of each gene. `pick_allele=1` keeps one consequence for each alternative allele, chosen by the fixed rules of VEP (the canonical transcript comes first). Most variants have one alternative allele. Some rsIDs have two or more: the R helper then keeps the most common one in gnomAD, so that the table has one row per variant, and names the others in the column `other_alleles`. `variant_class=1` adds the type of variant, for example SNV for a single-letter change. `CADD=1` adds the CADD score. `AlphaMissense=1` adds the AlphaMissense prediction. `-H "Accept: application/json"` asks for the answer in JSON, a text format that R can read. The allele frequencies and the ClinVar classes need no option: Ensembl adds them to every answer, under the known variants at the same position (`colocated_variants`). The R helper sends up to 200 variants in one request, the Ensembl limit, and waits between requests, as Ensembl asks.
+`curl` sends a request to a web address and prints the answer. `-s` hides the progress bar. The address names the service (`vep`), the species (`human`), the input type (`id`) and the variant. After the `?` come the options, joined with `&`. `canonical=1` marks the canonical transcript of each gene. `pick_allele=1` keeps one consequence for each alternative allele, chosen by the fixed rules of VEP (the canonical transcript comes first). Most variants have one alternative allele. Some rsIDs have two or more: the R helper then keeps the most common one in gnomAD, so that the table has one row per variant, and names the others in the column `other_alleles`. `variant_class=1` adds the type of variant, for example SNV for a single-letter change. `CADD=1` adds the CADD score. `AlphaMissense=1` adds the AlphaMissense prediction. `REVEL=1` adds the REVEL score. `-H "Accept: application/json"` asks for the answer in JSON, a text format that R can read. The allele frequencies and the ClinVar classes need no option: Ensembl adds them to every answer, under the known variants at the same position (`colocated_variants`). The R helper sends up to 200 variants in one request, the Ensembl limit, and waits between requests, as Ensembl asks.
 
 The R helper also does one thing that this `curl` command does not. Before it sends a variant written as a position, it reads the GRCh38 base at that position from Ensembl and compares it with the reference allele of your list. VEP does not make this check: a position on the wrong build is annotated without any warning. When the bases differ, the helper skips the variant and tells you why.
 
@@ -515,7 +516,7 @@ The helper prints "Read 4 variant(s)", checks the reference alleles, sends the l
 | `12:120965921:G:A` | rs7953249 | A | HNF1A-AS1 | intron_variant, non_coding_transcript_variant | MODIFIER | 0.787 | 0.5815 | none |
 | `12:120987058:A:G` | rs7310409 | G | HNF1A | intron_variant | MODIFIER | 0.239 | 0.6139 | none |
 
-The AlphaMissense columns are empty: none of the four variants is missense. R prints an empty value as NA.
+The AlphaMissense and REVEL columns are empty: none of the four variants is missense. R prints an empty value as NA.
 
 How to read one row. `12:120987058:A:G` (rs7310409) lies in an intron of the gene HNF1A, on its canonical transcript. It does not change the protein, so its impact is MODIFIER. Its CADD score is 0.239, far below 10: nothing in the sequence marks it as harmful. The G allele has a frequency of 0.61 in gnomAD genomes, so it is common. ClinVar does not list it.
 
@@ -523,18 +524,18 @@ What the table shows. All four variants are common and lie outside coding sequen
 
 **The example file of the box.** If you annotate the three lines of `my_variants.txt` shown under "What we do", you get rows that show the other columns at work:
 
-| Input | Allele | Gene | Consequence | Impact | CADD | AlphaMissense | gnomAD genomes | ClinVar |
-| --- | --- | --- | --- | --- | ---: | --- | ---: | --- |
-| `rs429358` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
-| `rs7903146` | T | TCF7L2 | intron_variant | MODIFIER | 4.102 | none | 0.2740 | risk_factor |
-| `19:44908684:T:C` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+| Input | Allele | Gene | Consequence | Impact | CADD | AlphaMissense | REVEL | gnomAD genomes | ClinVar |
+| --- | --- | --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| `rs429358` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.229 | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+| `rs7903146` | T | TCF7L2 | intron_variant | MODIFIER | 4.102 | none | none | 0.2740 | risk_factor |
+| `19:44908684:T:C` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.229 | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
 
-The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score and an AlphaMissense prediction. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
+The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score, an AlphaMissense prediction and a REVEL score. Both missense scores are low: AlphaMissense calls the change likely benign, and REVEL gives 0.229. The link between APOE and disease comes from population studies, not from these predictions. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
 
 Annotations change between Ensembl releases: new transcripts, new scores and new ClinVar entries. If you run this step months later, some values can differ. The release you used is in `sP-4_vep_release.txt`. Always report it.
 
 <!-- verification_note:start -->
-Validation: executable chunk passed on Windows with R 4.5.2, httr2 1.3.0 and Ensembl release 116 (GRCh38) on 10 December 2026, on the variant list of step P.3 and on the example file of the box. The annotations can change in later Ensembl releases.
+Validation: executable chunk passed on Windows with R 4.5.2, httr2 1.3.0 and Ensembl release 116 (GRCh38) on 10 December 2026, on the variant list of step P.3 and on the example file of the box. Run again on the example file on 11 December 2026, after the REVEL column was added. The annotations can change in later Ensembl releases.
 <!-- verification_note:end -->
 
 </details>
@@ -551,7 +552,7 @@ A variant has the consequence `intron_variant`, impact MODIFIER and no AlphaMiss
 
 <details><summary>Show the answer</summary>
 
-No. AlphaMissense scores only missense variants, so an empty value is expected here. Most GWAS signals sit outside coding sequence and act by changing how much of a gene is made. To study them, we need evidence on gene regulation, not a prediction about the protein.
+No. AlphaMissense and REVEL score only missense variants, so an empty value is expected here. Most GWAS signals sit outside coding sequence and act by changing how much of a gene is made. To study them, we need evidence on gene regulation, not a prediction about the protein.
 
 </details>
 
@@ -561,13 +562,29 @@ No. AlphaMissense scores only missense variants, so an empty value is expected h
 - `sP-4_vep.json`: the full answer from Ensembl, for reference.
 - `sP-4_vep_release.txt`: the Ensembl release used, the date and the genome build.
 
+<details><summary>See it in the browser (optional)</summary>
+
+These screenshots show Ensembl VEP, gnomAD and ClinVar as you see them in a web browser. In this step, R asks the same questions through their programming interfaces. Move through the numbered parts with the buttons, the pins or the arrow keys. Each part names the column of the R table that holds the same value. When the R table does not have it, the part says where to look on the page.
+
+The examples are two public variants: rs429358 in *APOE* and rs7903146 in *TCF7L2*. Public records describe real human biology. The course data are simulated, so your values differ.
+
+The [Atlas of annotation tools](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools) has the full tour of each tool, with its genome build, access, licence and citation.
+
+The two scores of this step without screenshots, [CADD](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#cadd) and [REVEL](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#revel), have a card in the atlas: what the score means, where to get it and its terms of use. The CADD website states no terms for reuse of its pages, and REVEL has no page to query.
+
+<!-- tour: vep short -->
+<!-- tour: gnomad short -->
+<!-- tour: clinvar short -->
+
+</details>
+
 ## P.5 Regulatory annotation {#step-p-5}
 
-<!-- step_meta: {"success_line": "RegulomeDB ranked 4 of 4 variant(s).", "student_summary": "We ask two public services whether each variant sits in a region that controls genes. RegulomeDB gives a rank and a score of regulatory evidence. GTEx lists the genes whose expression changes with the variant, and in which tissues. We save both answers as tables.", "student_plink_options": []} -->
+<!-- step_meta: {"success_line": "RegulomeDB ranked 4 of 4 variant(s).", "student_summary": "We ask two public services whether each variant sits in a region that controls genes. RegulomeDB gives a rank and a score of regulatory evidence. GTEx lists the genes whose expression changes with the variant, and in which tissues. We save both answers as tables. Then we look up the enhancer-gene links that ENCODE predicts for the element of each variant, in five cell types and tissues.", "student_plink_options": []} -->
 
 ### What we do
 
-Ask RegulomeDB and GTEx whether each variant may control a gene. We save one table from each service and print one line per variant.
+Ask RegulomeDB and GTEx whether each variant may control a gene. Then look up which genes ENCODE links to the regulatory element that contains each variant, using 3D contacts and other data. We save one table from each source and print one line per variant.
 
 **This step needs the internet.** It reads only the table of step P.4 (`sP-4_vep.tsv`). It works for the course variants and for your own list, for example the public example of step P.4 (rs429358 and rs7903146). Without a connection, read the saved copy as shown under the command.
 
@@ -594,13 +611,23 @@ The official site is [gtexportal.org](https://gtexportal.org/), with its [API do
 
 **An eQTL is not proof.** A GWAS signal and an eQTL can share a variant by chance. In a region with strong LD, two different causal variants, one for the disease and one for expression, can give signals at the same variants. A shared variant is a reason to look closer. A method called [colocalisation](../docs/glossary.md#colocalisation) tests whether the two signals come from the same causal variant. Step P.8 explains it.
 
-**Another resource.** [ENCODE SCREEN](https://screen.wenglab.org/) ([ENCODE Project Consortium 2020](https://pubmed.ncbi.nlm.nih.gov/32728249/)) shows whether a variant falls in a candidate regulatory element, such as a promoter-like or an enhancer-like region, and in which cell types. It adds the type of element and the cell types to the rank of RegulomeDB. We use it as a reference only.
+**3D contacts and enhancer-gene links.** The DNA in the nucleus is folded. Two points that are far apart along the DNA can touch in 3D. An [enhancer](../docs/glossary.md#enhancer) uses such a contact to raise the expression of a gene that may lie tens or hundreds of thousands of bases away. It can skip the nearest gene and act on a farther one. So a variant in an enhancer may change the expression of a distant gene.
+
+- [Hi-C](../docs/glossary.md#hi-c) measures these contacts across the whole genome ([Lieberman-Aiden et al. 2009](https://pubmed.ncbi.nlm.nih.gov/19815776/)). Its result is a contact map: how often each pair of regions touches.
+- On the map, the genome falls into [TADs](../docs/glossary.md#tad), stretches whose parts touch mostly each other ([Dixon et al. 2012](https://pubmed.ncbi.nlm.nih.gov/22495300/)). An enhancer usually acts on genes in its own TAD.
+- Inside TADs, [chromatin loops](../docs/glossary.md#chromatin-loop) hold two distant points together, often an enhancer and a promoter ([Rao et al. 2014](https://pubmed.ncbi.nlm.nih.gov/25497547/)).
+
+A loop shows contact, not control. To say which gene an element controls, ENCODE combines contacts with other data into [enhancer-gene links](../docs/glossary.md#enhancer-gene-link). **ENCODE-rE2G** ([Gschwind et al. 2026](https://pubmed.ncbi.nlm.nih.gov/42457959/)) predicts these links in 1,458 cell types and tissues (biosamples). It learnt from CRISPR experiments, which switch off one element and measure which genes change. For each element and gene it uses the open chromatin of the element, the distance to the gene and an estimate of their 3D contact, and gives a score from 0 to 1. Links are specific to a cell type, because an enhancer is active only in some cells. We read the links of five biosamples that suit the traits of the course and the public example: liver, hepatocytes (liver cells), HepG2 (a liver cancer cell line), pancreatic beta cells and adipocytes (fat cells). The predictions are free to use, like all ENCODE data ([ENCODE data use policy](https://www.encodeproject.org/help/citing-encode/)).
+
+**ENCODE SCREEN** ([screen.wenglab.org](https://screen.wenglab.org/); [Moore et al. 2026](https://pubmed.ncbi.nlm.nih.gov/41501460/)) shows the same evidence for one variant at a time. It finds the candidate regulatory element (cCRE) at the variant, for example an enhancer-like region. Then it lists the genes linked to that element: by Hi-C loops measured in ENCODE tissues, by ChIA-PET (contacts held by one protein), by CRISPR experiments, by eQTLs and by rE2G predictions. The guided screenshots below show it for rs7903146.
+
+A predicted link, a loop or an eQTL is evidence, not proof. Each points to a candidate gene. When several kinds of evidence point to the same gene, the case is stronger.
 
 **About the course data.** The course genotypes are simulated, but the positions are real. RegulomeDB and GTEx describe real experiments at those positions. They cannot confirm or explain a simulated signal.
 
 ### You need
 
-An internet connection and the table `sP-4_vep.tsv` from step P.4.
+An internet connection and the table `sP-4_vep.tsv` from step P.4. The first run downloads about 18 MB from the ENCODE portal; later runs use the saved files.
 
 ### Command
 
@@ -615,18 +642,24 @@ regulome <- annotate_regulomedb(vep_file, out_prefix = postgwas_output_path("sP-
 gtex <- annotate_gtex(vep_file, out_prefix = postgwas_output_path("sP-5_gtex"))
 # 5. Show one line per variant.
 print(regulatory_summary(regulome, gtex))
+# 6. Find the ENCODE-rE2G links of the element that contains each variant, in five biosamples.
+#    The first run downloads one file per biosample (about 18 MB in all) and keeps it for later runs.
+e2g <- annotate_encode_e2g(vep_file, out_prefix = postgwas_output_path("sP-5_encode_e2g"))
+# 7. Show one line per variant: the gene of step P.4 beside the genes linked to the variant's element.
+print(e2g_summary(read_vep_table(vep_file), e2g))
 ```
 
-No internet connection? Instead of steps 3 and 4, read the saved tables, if your course data include them: `regulome <- read_postgwas_table("data/course/module_p/sP-5_regulomedb.tsv")` and `gtex <- read_postgwas_table("data/course/module_p/sP-5_gtex.tsv")`.
+No internet connection? Instead of steps 3 and 4, read the saved tables, if your course data include them: `regulome <- read_postgwas_table("data/course/module_p/sP-5_regulomedb.tsv")` and `gtex <- read_postgwas_table("data/course/module_p/sP-5_gtex.tsv")`. Step 6 needs the internet on its first run only: after that it reads the files saved in `sP-5_encode_e2g_files`.
 
 Terminal equivalent for one variant (works in the Terminal of macOS and Linux, and in the Windows Terminal with `curl.exe`):
 
 ```sh
 curl -s "https://api.regulomedb.org/summary/?regions=chr12:120987057-120987058&genome=GRCh38&format=json"
 curl -s "https://gtexportal.org/api/v2/association/singleTissueEqtl?variantId=chr12_120987058_A_G_b38&datasetId=gtex_v10"
+curl -s "https://www.encodeproject.org/annotations/ENCSR540LPL/?format=json"
 ```
 
-The first command asks RegulomeDB about one position. RegulomeDB counts positions from 0, so the variant at 120,987,058 is the region from 120,987,057 to 120,987,058. `genome=GRCh38` sets the genome build. `format=json` asks for JSON. This is the address that the "Download TSV" button of the RegulomeDB site uses, with JSON instead of TSV. RegulomeDB does not document it as an API, so it may change without notice, and the saved copy shown under the command is then the fallback. The second command asks GTEx for the eQTLs of one variant. GTEx writes a variant as chromosome, position, reference allele and alternative allele, with `b38` for GRCh38. `datasetId=gtex_v10` chooses the GTEx release. The R helper sends up to 20 variants to RegulomeDB and up to 50 to GTEx in one request, and waits between requests.
+The first command asks RegulomeDB about one position. RegulomeDB counts positions from 0, so the variant at 120,987,058 is the region from 120,987,057 to 120,987,058. `genome=GRCh38` sets the genome build. `format=json` asks for JSON. This is the address that the "Download TSV" button of the RegulomeDB site uses, with JSON instead of TSV. RegulomeDB does not document it as an API, so it may change without notice, and the saved copy shown under the command is then the fallback. The second command asks GTEx for the eQTLs of one variant. GTEx writes a variant as chromosome, position, reference allele and alternative allele, with `b38` for GRCh38. `datasetId=gtex_v10` chooses the GTEx release. The R helper sends up to 20 variants to RegulomeDB and up to 50 to GTEx in one request, and waits between requests. The third command asks the ENCODE portal for one set of ENCODE-rE2G predictions, here for hepatocytes (`ENCSR540LPL`). The answer lists its files. The R helper picks the GRCh38 file of "thresholded element gene links", downloads it, checks its checksum (`md5sum`) and keeps the rows whose element contains a variant. The file is a BED table: it counts positions from 0, so an element from `start` to `end` covers positions `start + 1` to `end`.
 
 <details><summary>Show the expected result</summary>
 
@@ -648,17 +681,33 @@ How to read it:
 
 **The example of step P.4.** rs429358 has rank 1f, score 0.55436 and 4 eQTLs (APOC1, ZNF227 and APOE). rs7903146 has rank 1f, score 0.55436 and 2 eQTLs, both for TCF7L2.
 
+**ENCODE-rE2G links.** The helper prints "ENCODE-rE2G links: 1 for 1 of 4 variant(s)." For the course variants:
+
+| Input | rsID | Gene of P.4 | Links | Linked genes | Biosamples | Strongest link |
+| --- | --- | --- | ---: | --- | --- | --- |
+| `3:163224115:T:C` | rs1994750 | none | 0 | none | none | none |
+| `9:96426973:A:G` | rs10820598 | none | 0 | none | none | none |
+| `12:120965921:G:A` | rs7953249 | HNF1A-AS1 | 1 | HNF1A-AS1 | hepatocyte | HNF1A-AS1 in hepatocyte (score 0.64) |
+| `12:120987058:A:G` | rs7310409 | HNF1A | 0 | none | none | none |
+
+- rs7953249 lies in an element that ENCODE-rE2G links to HNF1A-AS1 in hepatocytes, 6.2 kb from its start, with score 0.64. HNF1A-AS1 is a non-coding RNA gene next to HNF1A.
+- The other three variants lie in no linked element of these five biosamples. That does not mean that they regulate nothing: the link may exist in another cell type, or below the threshold of the model.
+
+For the public example, rs429358 lies in an element linked to APOE in pancreatic beta cells (score 0.84) and in liver (0.71), and to APOC1 in liver (0.75): one element, two possible target genes. rs7903146 lies in no linked element of the five biosamples, although Hi-C loops join its element to the promoter of TCF7L2 in other tissues (see the screenshots of ENCODE SCREEN). A missing prediction is not evidence against a link.
+
+`sP-5_encode_e2g_sources.tsv` records the ENCODE annotation and file of each biosample, and `sP-5_encode_e2g_release.txt` the date.
+
 The data change between releases. The file `sP-5_regulomedb_release.txt` records the RegulomeDB service (version 3.0 beta) and the date. `sP-5_gtex_release.txt` records the GTEx release (GTEx Analysis v10, GENCODE v39).
 
 <!-- verification_note:start -->
-Validation: executable chunk passed on Windows with R 4.5.2 and httr2 1.3.0 on 10 December 2026, on the table of step P.4 and on the public example. RegulomeDB summary service version 3.0 beta; GTEx Analysis v10. The answers can change in later releases.
+Validation: executable chunk passed on Windows with R 4.5.2 and httr2 1.3.0 on 10 December 2026, on the table of step P.4 and on the public example. RegulomeDB summary service version 3.0 beta; GTEx Analysis v10. The ENCODE-rE2G lookup (steps 6 and 7) passed on 11 December 2026 on the same two inputs, with the files listed in `sP-5_encode_e2g_sources.tsv`. The answers can change in later releases.
 <!-- verification_note:end -->
 
 </details>
 
 <details><summary>If something goes wrong</summary>
 
-"RegulomeDB did not answer as expected" or "GTEx did not answer as expected": the service is busy or down. Wait a few minutes and run the chunk again, or read the saved tables. "The annotation table was not found": run step P.4 first. "RegulomeDB has no record for": the position has no known variant in RegulomeDB; check the position and the genome build. "GTEx is queried for single-letter variants (SNVs) only": insertions and deletions are skipped; look them up on the GTEx site.
+"RegulomeDB did not answer as expected" or "GTEx did not answer as expected": the service is busy or down. Wait a few minutes and run the chunk again, or read the saved tables. "The annotation table was not found": run step P.4 first. "RegulomeDB has no record for": the position has no known variant in RegulomeDB; check the position and the genome build. "GTEx is queried for single-letter variants (SNVs) only": insertions and deletions are skipped; look them up on the GTEx site. "The ENCODE portal did not answer as expected" or "did not send": the portal is busy or the connection dropped. Run the chunk again; files already saved in `sP-5_encode_e2g_files` are not downloaded again. "The download of ... is incomplete": the file did not match its checksum and was deleted. Run the chunk again. "has no released GRCh38 file": ENCODE changed that annotation. Look it up on the [ENCODE portal](https://www.encodeproject.org/) and choose another annotation of the same biosample.
 
 </details>
 
@@ -672,11 +721,38 @@ Not necessarily. The two signals can come from different causal variants in LD. 
 
 </details>
 
+A variant lies in an enhancer inside gene A. ENCODE-rE2G links the enhancer to gene B, 40 kb away, in liver. Which gene does the variant act on?
+
+<details><summary>Show the answer</summary>
+
+We cannot tell yet. Gene B is a candidate in liver, gene A is the nearest gene, and both may be right in different cell types. Look for agreement between kinds of evidence: an eQTL for gene B in liver, a Hi-C loop to the promoter of gene B, or the locus-to-gene gene of step P.6.
+
+</details>
+
 ### Files created
 
 - `sP-5_regulomedb.tsv` and `sP-5_regulomedb.json`: the rank and the score of each variant, and the raw answer.
 - `sP-5_gtex.tsv` and `sP-5_gtex.json`: one row per eQTL, and the raw answer.
 - `sP-5_regulomedb_release.txt` and `sP-5_gtex_release.txt`: the versions and the date.
+- `sP-5_encode_e2g.tsv`: one row per enhancer-gene link whose element contains a variant, with the biosample, the gene, the distance, the 3D contact and the score.
+- `sP-5_encode_e2g_sources.tsv` and `sP-5_encode_e2g_release.txt`: the ENCODE annotation and file of each biosample, and the date.
+- `sP-5_encode_e2g_files/`: the downloaded ENCODE files (about 18 MB), used again by later runs.
+
+<details><summary>See it in the browser (optional)</summary>
+
+These screenshots show RegulomeDB, the GTEx portal and ENCODE SCREEN as you see them in a web browser. In this step, R asks the same questions through their programming interfaces. Move through the numbered parts with the buttons, the pins or the arrow keys. Each part names the column of the R table that holds the same value. When the R table does not have it, the part says where to look on the page.
+
+The examples are two public variants: rs429358 in *APOE* and rs7903146 in *TCF7L2*. Public records describe real human biology. The course data are simulated, so your values differ.
+
+The [Atlas of annotation tools](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools) has the full tour of each tool, with its genome build, access, licence and citation.
+
+The atlas also has cards, without screenshots, for [ENCODE-rE2G](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#encode-re2g), the [3D Genome Browser](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#genome-browser-3d) and the [4DN Data Portal](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#fourdn).
+
+<!-- tour: regulomedb short -->
+<!-- tour: gtex short -->
+<!-- tour: screen short -->
+
+</details>
 
 ## P.6 Known associations and target genes {#step-p-6}
 
@@ -702,7 +778,7 @@ The official site is [ebi.ac.uk/gwas](https://www.ebi.ac.uk/gwas/), with its [AP
 **The Open Targets Platform** ([Buniello et al. 2025](https://pubmed.ncbi.nlm.nih.gov/39657122/); [Suveges et al. 2026](https://pubmed.ncbi.nlm.nih.gov/43122383/)) fine-maps thousands of published GWAS with the methods of step P.3. For each variant we get:
 
 - the credible sets that contain it, with the posterior probability of the variant in each set;
-- the gene with the highest [locus-to-gene (L2G)](../docs/glossary.md#locus-to-gene) score in each set. L2G is a machine learning model that combines distance, consequence, eQTLs and other evidence into a score from 0 to 1 for each nearby gene ([Mountjoy et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34711957/)). A high score marks a likely target gene. It is a prediction, not a proof.
+- the gene with the highest [locus-to-gene (L2G)](../docs/glossary.md#locus-to-gene) score in each set. L2G is a machine learning model that combines distance, consequence, eQTLs and other evidence into a score from 0 to 1 for each nearby gene ([Mountjoy et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34711957/)). A high score marks a likely target gene. It is a prediction, not a proof. One of its features is the ENCODE-rE2G link of step P.5: how strongly the variants of the credible set sit in elements linked to each gene, weighted by their posterior probability ([L2G features](https://platform-docs.opentargets.org/gentropy/locus-to-gene-l2g)).
 
 The official site is [platform.opentargets.org](https://platform.opentargets.org/), with its [API documentation](https://platform-docs.opentargets.org/data-access/graphql-api).
 
@@ -792,6 +868,19 @@ No. The score is a prediction from public data for another study's signal. It su
 - `sP-6_open_targets.tsv` and `sP-6_open_targets.json`: the credible sets and L2G genes, and the raw answer.
 - `sP-6_gwas_catalog_release.txt` and `sP-6_open_targets_release.txt`: the releases and the date.
 
+<details><summary>See it in the browser (optional)</summary>
+
+These screenshots show the GWAS Catalog and the Open Targets Platform as you see them in a web browser. In this step, R asks the same questions through their programming interfaces. Move through the numbered parts with the buttons, the pins or the arrow keys. Each part names the column of the R table that holds the same value. When the R table does not have it, the part says where to look on the page.
+
+The examples are two public variants: rs429358 in *APOE* and rs7903146 in *TCF7L2*. Public records describe real human biology. The course data are simulated, so your values differ.
+
+The [Atlas of annotation tools](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools) has the full tour of each tool, with its genome build, access, licence and citation.
+
+<!-- tour: gwas_catalog short -->
+<!-- tour: open_targets short -->
+
+</details>
+
 ## P.7 Integrated web platforms {#step-p-7}
 
 <!-- step_meta: {"success_line": "Wrote 4 variant(s) to sP-7_variants_for_upload.vcf.", "student_summary": "We write our variants as a small VCF file and upload it by hand to SNPnexus, a web platform that gathers many annotations in one query. We compare its answer with steps P.4 to P.6. A table lists other classical resources, with what each one does and its genome build.", "student_plink_options": []} -->
@@ -810,7 +899,7 @@ So we use them as a cross-check. If a platform and our own steps agree, we can t
 
 **SNPnexus** ([Oscanoa et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32496546/); [Oscanoa et al. 2026](https://pubmed.ncbi.nlm.nih.gov/42109176/)) annotates a list of variants on GRCh38 or GRCh37. It covers the gene and its consequence, prediction scores such as CADD, population frequencies such as gnomAD, regulatory elements, GTEx and the GWAS Catalog. It needs no account. The official site is [snpnexus.org](https://www.snpnexus.org/), with its [guide](https://www.snpnexus.org/guide).
 
-**OpenCRAVAT** ([Pagel et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32228266/)) is free software, under the MIT licence, that annotates variants with modules chosen from a store. It runs on your own computer, and its documentation also describes a web version. The official site is [opencravat.org](https://opencravat.org/), with its [documentation](https://docs.opencravat.org/en/latest/). On 10 December 2026 its web version did not answer, so this step uses SNPnexus, and OpenCRAVAT is an option.
+**OpenCRAVAT** ([Pagel et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32228266/)) is free software, under the MIT licence, that annotates variants with modules chosen from a store. It runs on your own computer, and its documentation also describes a web version. The official site is [opencravat.org](https://opencravat.org/), with its [documentation](https://docs.opencravat.org/en/latest/). Its web server, run.opencravat.org, did not answer on 10 December 2026. On 11 December it offered guest access, with a new backend in beta. This step uses SNPnexus, and OpenCRAVAT is an option.
 
 Both platforms accept a VCF file. [VCF](../docs/glossary.md#vcf-bcf) is the standard text format for variants: one line per variant, with the chromosome, the position, the ID, the reference allele and the alternative allele.
 
@@ -824,8 +913,14 @@ Both platforms accept a VCF file. [VCF](../docs/glossary.md#vcf-bcf) is the stan
 | [LDlink](https://ldlink.nih.gov/) | Computes LD between variants in the populations of the 1000 Genomes Project. | GRCh37 and GRCh38 | Web, and an API with a free personal token | [Machiela and Chanock 2015](https://pubmed.ncbi.nlm.nih.gov/26139635/) |
 | [eQTL Catalogue](https://www.ebi.ac.uk/eqtl/) | eQTL results from many studies and tissues, processed in one uniform way. | GRCh38 | Web, API and download | [Kerimov et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34493866/) |
 | [SpliceAI](https://github.com/Illumina/SpliceAI) | Predicts whether a variant changes how a gene's RNA is spliced. | GRCh37 and GRCh38 | Software to install. Code: [PolyForm Strict License 1.0.0](https://github.com/Illumina/SpliceAI/blob/master/LICENSE), non-commercial use only. Trained models: CC BY-NC 4.0. Precomputed scores: free for academic and not-for-profit use; other use needs a licence from Illumina ([README](https://github.com/Illumina/SpliceAI)). The repository is archived (read-only) since April 2026. | [Jaganathan et al. 2019](https://pubmed.ncbi.nlm.nih.gov/30661751/) |
+| [REVEL](https://sites.google.com/site/revelgenomics/) | A score from 0 to 1 of how likely a missense variant is to cause disease, built from 13 older predictors. Step P.4 adds it to the VEP table (column `revel`). | GRCh37 and GRCh38 | Through Ensembl VEP, or as a score file to download. Free for non-commercial use only ([terms](https://sites.google.com/site/revelgenomics/downloads)). | [Ioannidis et al. 2016](https://pubmed.ncbi.nlm.nih.gov/27666373/) |
 | [ANNOVAR](https://annovar.openbioinformatics.org/) | Annotates large variant files from the command line, with gene and region databases. | GRCh37 (hg19) and GRCh38 (hg38) | Download after registration. Software: free for personal, academic and non-profit use; commercial users buy a licence from QIAGEN ([licence](https://www.openbioinformatics.org/annovar/annovar_download_form.php)). Annotation databases keep their own terms: for example dbNSFP has separate academic and commercial versions. | [Wang et al. 2010](https://pubmed.ncbi.nlm.nih.gov/20601685/) |
-| [ENCODE SCREEN](https://screen.wenglab.org/) | Shows candidate regulatory elements, such as promoters and enhancers, and the cell types where they are active. | GRCh38 | Web and download | [ENCODE Project Consortium 2020](https://pubmed.ncbi.nlm.nih.gov/32728249/) |
+| [ENCODE SCREEN](https://screen.wenglab.org/) | Shows the candidate regulatory element at a variant and the genes linked to it by Hi-C loops, ChIA-PET, CRISPR, eQTLs and rE2G (step P.5). | GRCh38 | Web, download, and an API with a free key | [Moore et al. 2026](https://pubmed.ncbi.nlm.nih.gov/41501460/) |
+| [3D Genome Browser](https://3dgenome.fsm.northwestern.edu/) | Shows Hi-C contact maps, TADs and loops around a region, for many cell types. | GRCh38 and GRCh37, by data set | Web, free, no account | [Wang et al. 2018](https://pubmed.ncbi.nlm.nih.gov/30286773/) |
+| [4DN Data Portal](https://data.4dnucleome.org/) | Hi-C, Micro-C and other 3D genome data of the 4D Nucleome project, to view or download. | GRCh38 | Web and download; for a publication, contact the lab that produced the data | [Reiff et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35501320/) |
+| [WashU Epigenome Browser](https://epigenomegateway.wustl.edu/) | Shows chromatin interactions as arcs over ENCODE, Roadmap and 4DN tracks. | GRCh38 and GRCh37 | Web, free; local installation free for non-commercial use | [Li et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35412637/) |
+| [FUMA](https://fuma.ctglab.nl/) | Maps GWAS variants to genes by position, eQTLs and chromatin interactions (SNP2GENE). | GRCh37 | Web, free account; closed for maintenance on 11 December 2026 | [Watanabe et al. 2017](https://pubmed.ncbi.nlm.nih.gov/29184056/) |
+| 3DIV (3div.kr) | A database of Hi-C interactions, searched by gene or region. Last updated in 2021. | GRCh38 and GRCh37 | Web; not reachable on 11 December 2026 (certificate error) | [Kim et al. 2021](https://pubmed.ncbi.nlm.nih.gov/33245777/) |
 | [SNPnexus](https://www.snpnexus.org/) | Annotates a variant list with many sources in one query. | GRCh38 and GRCh37 | Web, no account | [Oscanoa et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32496546/); [Oscanoa et al. 2026](https://pubmed.ncbi.nlm.nih.gov/42109176/) |
 | [OpenCRAVAT](https://opencravat.org/) | Annotates variants with modules chosen from a store. | GRCh38 | Software to install (MIT licence); a web version | [Pagel et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32228266/) |
 
@@ -907,6 +1002,20 @@ Probably neither. The two values may come from different gnomAD releases, or fro
 
 - `sP-7_variants_for_upload.vcf`: the variants to upload, on GRCh38.
 - The tables that you download from SNPnexus or OpenCRAVAT, if you save them in the results folder.
+<details><summary>See it in the browser (optional)</summary>
+
+These screenshots show SNPnexus, OpenCRAVAT and the UCSC Genome Browser as you see them in a web browser. In this step you use them by hand. The OpenCRAVAT screenshots come from a copy installed on a computer, because its website does not allow the reuse of its pages. Move through the numbered parts with the buttons, the pins or the arrow keys. Each part names the column of the R table that holds the same value. When the R table does not have it, the part says where to look on the page.
+
+The examples are two public variants: rs429358 in *APOE* and rs7903146 in *TCF7L2*. Public records describe real human biology. The course data are simulated, so your values differ.
+
+The [Atlas of annotation tools](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools) has the full tour of each tool, with its genome build, access, licence and citation.
+
+<!-- tour: snpnexus short -->
+<!-- tour: opencravat short -->
+<!-- tour: ucsc short -->
+
+</details>
+
 ## P.8 What comes next {#step-p-8}
 
 Reading, about 4 minutes. You can come back to it later.

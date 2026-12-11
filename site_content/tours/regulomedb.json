@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "tool": "regulomedb",
+  "name": "RegulomeDB",
+  "url": "https://regulomedb.org/",
+  "steps": [
+    "P.5"
+  ],
+  "question": "Does the variant lie in DNA that controls genes?",
+  "genome_build": "GRCh38 and hg19 (GRCh37)",
+  "access": "Web; free. The download address used in step P.5 is not a documented API.",
+  "licence": "No licence or terms page. RegulomeDB asks to be cited.",
+  "terms_url": "https://regulomedb.org/help",
+  "citation": {
+    "text": "Dong et al. 2023",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/37173523/"
+  },
+  "example": "rs429358",
+  "r_table": "sP-5_regulomedb.tsv",
+  "status": "ready",
+  "capture": {
+    "date": "2026-12-10",
+    "browser": "Chromium (Playwright), 1280 x 800, light theme",
+    "pages": [
+      {
+        "image": "Figures/tours/regulomedb/regulomedb_query.png",
+        "url": "https://regulomedb.org/query"
+      },
+      {
+        "image": "Figures/tours/regulomedb/regulomedb_result.png",
+        "url": "https://regulomedb.org/search?regions=rs429358&genome=GRCh38"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "query",
+      "title": "Ask about a variant",
+      "text": "Type an rsID or a position, check that GRCh38 is selected, and submit. Step P.5 asks the same service from R.",
+      "r_columns": [],
+      "image": "Figures/tours/regulomedb/regulomedb_query.png",
+      "alt_text": "RegulomeDB query page with the GRCh38 switch, the input box holding rs429358 and the Submit button highlighted.",
+      "frame": {
+        "x": 2.5,
+        "y": 32.8,
+        "w": 94.3,
+        "h": 53.1
+      },
+      "short": true
+    },
+    {
+      "id": "score",
+      "title": "Rank and score",
+      "text": "The rank goes from 1, most evidence, to 7, none. The score goes from 0 to 1. rs429358 has rank 1f and score 0.55436.",
+      "r_columns": [
+        "regulome_rank",
+        "regulome_probability"
+      ],
+      "image": "Figures/tours/regulomedb/regulomedb_result.png",
+      "alt_text": "RegulomeDB result for rs429358 with Global Rank 1f and Global Score 0.55436 highlighted.",
+      "frame": {
+        "x": 36.1,
+        "y": 56.0,
+        "w": 60.7,
+        "h": 10.0
+      },
+      "short": true
+    },
+    {
+      "id": "evidence",
+      "title": "The evidence behind the rank",
+      "text": "Each tab counts one kind of evidence: [transcription factor](docs/glossary.md#transcription-factor) binding (ChIP), open DNA, [eQTLs](docs/glossary.md#eqtl) and motifs. The R table keeps a yes or no for each.",
+      "r_columns": [
+        "tf_binding",
+        "chromatin_accessibility",
+        "qtl",
+        "motif",
+        "footprint"
+      ],
+      "image": "Figures/tours/regulomedb/regulomedb_result.png",
+      "alt_text": "RegulomeDB result tabs ChIP Data, Accessibility Data, QTL Data, Motifs, Chromatin State and Genome Browser, highlighted.",
+      "frame": {
+        "x": 27.1,
+        "y": 31.7,
+        "w": 53.0,
+        "h": 4.0
+      },
+      "short": true
+    },
+    {
+      "id": "tissues",
+      "title": "Scores by tissue",
+      "text": "The body diagram and the bars give a score for each tissue. The R table keeps only the overall score.",
+      "r_columns": [],
+      "image": "Figures/tours/regulomedb/regulomedb_result.png",
+      "alt_text": "RegulomeDB body diagram and tissue-specific score bars, highlighted.",
+      "frame": {
+        "x": 9.3,
+        "y": 57.6,
+        "w": 40.5,
+        "h": 34.1
+      },
+      "short": false
+    }
+  ],
+  "module": "P"
+}

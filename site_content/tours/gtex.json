@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0",
+  "tool": "gtex",
+  "name": "GTEx Portal",
+  "url": "https://gtexportal.org/",
+  "steps": [
+    "P.5"
+  ],
+  "question": "Does the variant change how much of a gene is made, and in which tissue?",
+  "genome_build": "GRCh38 (variant IDs end in b38)",
+  "access": "Web, API (used in step P.5) and downloads; free, with acknowledgement",
+  "licence": "GTEx data, visualisations and tools can be used with acknowledgement of the GTEx Portal.",
+  "terms_url": "https://gtexportal.org/home/license",
+  "citation": {
+    "text": "GTEx Consortium 2020",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32913098/"
+  },
+  "example": "rs7903146",
+  "r_table": "sP-5_gtex.tsv",
+  "status": "ready",
+  "capture": {
+    "date": "2026-12-10",
+    "browser": "Chromium (Playwright), 1280 x 800, light theme",
+    "pages": [
+      {
+        "image": "Figures/tours/gtex/gtex_variant.png",
+        "url": "https://gtexportal.org/home/snp/rs7903146"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "variant",
+      "title": "The variant ID of GTEx",
+      "text": "GTEx writes a variant as chromosome, position, reference and alternative allele, with b38 for GRCh38. The R table keeps this ID.",
+      "r_columns": [
+        "gtex_variant_id"
+      ],
+      "image": "Figures/tours/gtex/gtex_variant.png",
+      "alt_text": "GTEx variant page of rs7903146 with the variant table and its ID chr10_112998590_C_T_b38 highlighted.",
+      "frame": {
+        "x": 16.7,
+        "y": 26.8,
+        "w": 83.3,
+        "h": 17.1
+      },
+      "short": true
+    },
+    {
+      "id": "release",
+      "title": "The GTEx release",
+      "text": "The page names the release, here V10. Step P.5 uses the same release, so the eQTLs should match.",
+      "r_columns": [
+        "dataset"
+      ],
+      "image": "Figures/tours/gtex/gtex_variant.png",
+      "alt_text": "GTEx variant page with the line Data Source: GTEx Analysis Release V10 highlighted.",
+      "frame": {
+        "x": 15.5,
+        "y": 20.9,
+        "w": 83.9,
+        "h": 34.2
+      },
+      "short": false
+    },
+    {
+      "id": "eqtls",
+      "title": "Significant eQTLs",
+      "text": "Each row is an [eQTL](docs/glossary.md#eqtl): the gene, the tissue, the effect size (NES) and the p-value. rs7903146 changes the expression of TCF7L2 in two tissues. Public records describe real biology at real positions.",
+      "r_columns": [
+        "gene",
+        "gencode_id",
+        "tissue",
+        "nes",
+        "p_value"
+      ],
+      "image": "Figures/tours/gtex/gtex_variant.png",
+      "alt_text": "GTEx table of single-tissue eQTLs of rs7903146: TCF7L2 in two artery tissues, with NES and p-value, highlighted.",
+      "frame": {
+        "x": 15.5,
+        "y": 67.3,
+        "w": 82.9,
+        "h": 26.4
+      },
+      "short": true
+    }
+  ],
+  "module": "P"
+}

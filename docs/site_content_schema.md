@@ -209,6 +209,92 @@ two to four primary references, each with a PMID or DOI checked against PubMed o
 resolver. It stays between 150 and 350 words and adds no command. It is currently written for
 steps 3.4, 3.5, 3.6, 5.4 and 6.6 only.
 
+## Optional block: See it in the browser
+
+`blocks.browser_tour` is present only for steps P.4 to P.7. It comes after `files_created`
+(and after `try_other_thresholds` or `another_approach` when present) and before
+`under_the_hood`. In the lesson it is a collapsed `<details>` block with the summary
+`See it in the browser (optional)`. It holds a short text, a link to the atlas page and one
+marker per tool:
+
+```html
+<!-- tour: vep short -->
+```
+
+The exporter resolves every marker and adds `tours` to the step record, in marker order:
+
+```json
+"tours": [{"tool": "vep", "mode": "short"}, {"tool": "gnomad", "mode": "short"}]
+```
+
+The export stops when a marker sits outside the block, when the block has no marker, when
+`tours/<tool>.json` does not exist, when the tour does not list the step in `steps`, or when it
+has no short part. The markers are removed from `blocks.browser_tour`, like every comment. The
+website shows the short parts of each tour in the block. Notebooks show a collapsed callout with
+one link per tool to the atlas page (`.../module-p/annotation-tools#<tool>`, with `_` written
+as `-`), never the images. The schema version stays `1.1` because the key is optional.
+
+## Guided browser tours
+
+`tours/<tool>.json` describes real screenshots of the official web page of one tool, for the
+two public example variants rs429358 and rs7903146 only. `scripts/author/capture_tours.py`
+takes the screenshots and writes `capture`, `status` and each part's `image` and `frame`.
+The other fields are written by the author. The exporter copies every tour to
+`site_content/tours/<tool>.json`, adds `"module": "P"` and rewrites relative links as
+repository paths (`../docs/glossary.md#eqtl` becomes `docs/glossary.md#eqtl`). Images stay
+under `Figures/tours/<tool>/`. The website copies them as it copies result figures.
+`scripts/tests/test_tours.py` checks every rule below.
+
+| Field | Meaning |
+| --- | --- |
+| `schema_version` | `1.0`. |
+| `tool` | Lower-case identifier, equal to the file name (`vep`, `gwas_catalog`). |
+| `name` | Name shown on the tab and the card. |
+| `url` | Official start page (https). |
+| `steps` | Steps that show the short tour, a subset of P.4 to P.7. Empty for atlas-only tools. For a card (`card_only`), the steps that explain the tool, with no tour marker. |
+| `question` | The question the tool answers, one sentence. |
+| `genome_build` | Build or builds the tool uses. |
+| `access` | Web, API, download, and whether it is free. |
+| `licence` | Terms for data and screenshots, as stated on `terms_url`. |
+| `terms_url` | Official page with the terms of use (https). |
+| `citation` | `{"text", "url"}`: the publication to cite, with its PubMed or DOI link. |
+| `example` | The example variant or variants on the screenshots. |
+| `r_table` | The course table that holds the same values (`sP-4_vep.tsv`), or `null`. |
+| `status` | `ready` (every part has an image), `awaiting_capture` (no images yet) or `card_only` (a card without screenshots, see below). |
+| `capture` | `null` while awaiting capture; otherwise `date` (YYYY-MM-DD), `browser` and `pages`, one `{image, url}` per screenshot. Optional `source` for screenshots of a local installation (see below). |
+| `parts` | The numbered parts, in order. |
+
+Each part:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Lower-case identifier, unique in the tour. |
+| `title` | Short title. |
+| `text` | Two or three short sentences. Markdown links only to the glossary or to https pages. |
+| `r_columns` | Columns of `r_table` that hold the same value. Empty means "Not in the R table: look here". Always empty when `r_table` is `null`. |
+| `image` | `Figures/tours/<tool>/<name>.png`, 1280 x 800 pixels, or `null` while awaiting capture. Several parts may share one image. |
+| `alt_text` | Description of the screenshot and of the highlighted area. |
+| `frame` | The highlighted area as percentages of the image: `{x, y, w, h}`, inside 0 to 100. `null` when `image` is `null`. |
+| `short` | `true` when the part belongs to the short tour of a step. A tour used in a step has one to four short parts. |
+
+Captions are built by the website from these fields: "Screenshot from [name], [capture page
+url], accessed [capture date]; [citation text]." Screenshots are never edited except for the
+highlight drawn by the website, so no image is labelled as modified.
+
+**Screenshots of a local installation.** When a tool's public website does not allow reuse of
+its pages, the screenshots may come from a local installation of free software, run on the
+author's computer at a local address only. `capture.source` is then
+`{"kind": "local_installation", "software_version", "software_licence"}`, and each page `url`
+is the path of the local page only, starting with `/`: never a host, a query string, a user
+name or a folder of the computer. The caption reads "Screenshot of the [name] graphical
+interface, version [software_version], local installation, [software_licence] licence,
+[capture date]; [citation text]." OpenCRAVAT uses this form.
+
+**Cards without screenshots.** A tool whose pages may not be reused, or that has no page to show,
+has a card only: `status` is `card_only`, `capture` is `null`, and every part has `image` and
+`frame` `null` and `short` `false`. The parts are text that the website shows under the card. No
+step has a tour marker for it. CADD and REVEL use this form.
+
 ## Links in exported text
 
 Notebooks sit in `lessons/` and write relative links from that folder, for example

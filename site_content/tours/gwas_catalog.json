@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.0",
+  "tool": "gwas_catalog",
+  "name": "GWAS Catalog",
+  "url": "https://www.ebi.ac.uk/gwas/",
+  "steps": [
+    "P.6"
+  ],
+  "question": "Which published GWAS found an association at this variant?",
+  "genome_build": "GRCh38",
+  "access": "Web, REST API (used in step P.6) and downloads; free",
+  "licence": "Available under the EMBL-EBI terms of use; visualisations are available under CC BY 4.0. Attribution expected.",
+  "terms_url": "https://www.ebi.ac.uk/gwas/docs/about",
+  "citation": {
+    "text": "Cerezo et al. 2025",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/39530240/"
+  },
+  "example": "rs7903146",
+  "r_table": "sP-6_gwas_catalog.tsv",
+  "status": "ready",
+  "capture": {
+    "date": "2026-12-10",
+    "browser": "Chromium (Playwright), 1280 x 800, light theme",
+    "pages": [
+      {
+        "image": "Figures/tours/gwas_catalog/gwas_catalog_variant.png",
+        "url": "https://www.ebi.ac.uk/gwas/variants/rs7903146"
+      },
+      {
+        "image": "Figures/tours/gwas_catalog/gwas_catalog_associations.png",
+        "url": "https://www.ebi.ac.uk/gwas/variants/rs7903146"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "information",
+      "title": "Variant information",
+      "text": "The box gives the GRCh38 location, the most severe consequence and the mapped gene. Compare them with the table of step P.4.",
+      "r_columns": [],
+      "image": "Figures/tours/gwas_catalog/gwas_catalog_variant.png",
+      "alt_text": "GWAS Catalog page of rs7903146 with the Variant information box highlighted.",
+      "frame": {
+        "x": 2.6,
+        "y": 32.5,
+        "w": 94.8,
+        "h": 24.9
+      },
+      "short": false
+    },
+    {
+      "id": "counts",
+      "title": "How much is known",
+      "text": "The buttons count the associations, studies and traits for this variant. The R table keeps the number of associations.",
+      "r_columns": [
+        "associations_total"
+      ],
+      "image": "Figures/tours/gwas_catalog/gwas_catalog_variant.png",
+      "alt_text": "GWAS Catalog buttons with 353 associations, studies and traits, highlighted.",
+      "frame": {
+        "x": 1.4,
+        "y": 69.1,
+        "w": 58.8,
+        "h": 4.2
+      },
+      "short": true
+    },
+    {
+      "id": "associations",
+      "title": "The associations",
+      "text": "Each row is one published association: the trait, the p-value, the effect allele and the study with its PubMed ID. Public records describe real biology at real positions.",
+      "r_columns": [
+        "trait",
+        "reported_trait",
+        "p_value",
+        "effect_allele",
+        "study",
+        "pubmed_id",
+        "first_author"
+      ],
+      "image": "Figures/tours/gwas_catalog/gwas_catalog_associations.png",
+      "alt_text": "GWAS Catalog table of associations of rs7903146, highlighted.",
+      "frame": {
+        "x": 3.0,
+        "y": 8.4,
+        "w": 94.1,
+        "h": 91.6
+      },
+      "short": true
+    }
+  ],
+  "module": "P"
+}

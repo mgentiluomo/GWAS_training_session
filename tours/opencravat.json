@@ -1,0 +1,175 @@
+{
+  "schema_version": "1.0",
+  "tool": "opencravat",
+  "name": "OpenCRAVAT",
+  "url": "https://opencravat.org/",
+  "steps": [
+    "P.7"
+  ],
+  "question": "What do many annotators say about a list of variants, in one interface you can also run on your own computer?",
+  "genome_build": "GRCh38 (hg38). Input on GRCh37 (hg19) or GRCh36 (hg18) is lifted over to GRCh38.",
+  "access": "Web server run.opencravat.org (guest access; a new backend in beta at the time of writing), or a local installation with Python; free",
+  "licence": "Software under the MIT licence. Each annotation module keeps the terms of its own source, and some are for non-commercial use only. The website states \"All rights reserved\", so these screenshots come from a local installation.",
+  "terms_url": "https://github.com/KarchinLab/open-cravat/blob/master/LICENSE",
+  "citation": {
+    "text": "Pagel et al. 2020",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32228266/"
+  },
+  "example": "rs429358 and rs7903146",
+  "r_table": "sP-4_vep.tsv",
+  "status": "ready",
+  "capture": {
+    "date": "2026-12-11",
+    "browser": "Chromium (Playwright), 1280 x 800, light theme",
+    "pages": [
+      {
+        "image": "Figures/tours/opencravat/opencravat_submit.png",
+        "url": "/submit/nocache/index.html"
+      },
+      {
+        "image": "Figures/tours/opencravat/opencravat_annotators.png",
+        "url": "/submit/nocache/index.html"
+      },
+      {
+        "image": "Figures/tours/opencravat/opencravat_summary.png",
+        "url": "/result/index.html"
+      },
+      {
+        "image": "Figures/tours/opencravat/opencravat_variant.png",
+        "url": "/result/index.html"
+      },
+      {
+        "image": "Figures/tours/opencravat/opencravat_detail.png",
+        "url": "/result/index.html"
+      }
+    ],
+    "source": {
+      "kind": "local_installation",
+      "software_version": "3.2.4",
+      "software_licence": "MIT"
+    }
+  },
+  "parts": [
+    {
+      "id": "input",
+      "title": "Choose the genome and paste the variants",
+      "text": "Choose hg38/GRCh38, the build of the course. Paste the VCF lines, or add the file `sP-7_variants_for_upload.vcf` with Add input files. Each line gives the chromosome, the position, the ID, the reference allele and the alternative allele.",
+      "r_columns": [
+        "chromosome",
+        "position",
+        "rsid",
+        "reference",
+        "allele"
+      ],
+      "image": "Figures/tours/opencravat/opencravat_submit.png",
+      "alt_text": "OpenCRAVAT job page: the Variants panel with the genome set to hg38/GRCh38 and two VCF lines for rs429358 and rs7903146, highlighted.",
+      "frame": {
+        "x": 3.0,
+        "y": 16.1,
+        "w": 30.0,
+        "h": 23.4
+      },
+      "short": true
+    },
+    {
+      "id": "annotators",
+      "title": "Choose the annotators",
+      "text": "Each annotator is a module installed from the OpenCRAVAT store. Here: AlphaMissense, ClinVar, dbSNP Common, GTEx eQTLs, GWAS Catalog and RegulomeDB. Tick only the ones you want to compare, then press ANNOTATE. The store also has gnomAD, [CADD](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#cadd) and [REVEL](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#revel). They were not installed here because their data are large: from 7 GB for REVEL to 87 GB for CADD. Step P.4 gives the gnomAD frequency, the CADD score and the REVEL score through Ensembl VEP.",
+      "r_columns": [],
+      "image": "Figures/tours/opencravat/opencravat_annotators.png",
+      "alt_text": "OpenCRAVAT Annotations panel with six ticked annotators: AlphaMissense, ClinVar, dbSNP Common, GTEx eQTLs, GWAS Catalog and RegulomeDB, highlighted.",
+      "frame": {
+        "x": 3.0,
+        "y": 53.1,
+        "w": 30.0,
+        "h": 17.7
+      },
+      "short": false
+    },
+    {
+      "id": "jobs",
+      "title": "Find the job in the list",
+      "text": "Each run is a job with an ID, the number of variants and the genome. When the job ends, open it with Open Result Viewer. DB downloads the results as one SQLite file; Log shows what ran.",
+      "r_columns": [],
+      "image": "Figures/tours/opencravat/opencravat_submit.png",
+      "alt_text": "OpenCRAVAT job list with one finished job: 2 variants, genome hg38, and the Open Result Viewer button, highlighted.",
+      "frame": {
+        "x": 35.2,
+        "y": 8.8,
+        "w": 64.4,
+        "h": 15.8
+      },
+      "short": false
+    },
+    {
+      "id": "summary",
+      "title": "Look at the summary",
+      "text": "The Summary tab draws charts for the whole list. The Sequence Ontology chart counts the consequence types: one missense variant and one intron variant.",
+      "r_columns": [
+        "consequence"
+      ],
+      "image": "Figures/tours/opencravat/opencravat_summary.png",
+      "alt_text": "OpenCRAVAT Summary tab with the Sequence Ontology Summary chart, split between missense_variant and intron_variant, highlighted.",
+      "frame": {
+        "x": 0.2,
+        "y": 15.6,
+        "w": 48.3,
+        "h": 77.2
+      },
+      "short": false
+    },
+    {
+      "id": "variant_table",
+      "title": "Read the gene and the consequence",
+      "text": "The Variant tab has one row per variant. Compare the gene, the transcript and the consequence with step P.4. OpenCRAVAT uses the MANE transcript, so a different transcript can give a different consequence.",
+      "r_columns": [
+        "gene",
+        "transcript",
+        "consequence"
+      ],
+      "image": "Figures/tours/opencravat/opencravat_variant.png",
+      "alt_text": "OpenCRAVAT Variant tab: rows for APOE (missense_variant) and TCF7L2 (intron_variant) with the Gene, Transcript and Sequence Ontology columns, highlighted.",
+      "frame": {
+        "x": 0.9,
+        "y": 22.5,
+        "w": 36.2,
+        "h": 22.8
+      },
+      "short": true
+    },
+    {
+      "id": "scores",
+      "title": "Compare the scores and ClinVar",
+      "text": "Next to the gene columns, each annotator has its own group of columns. AlphaMissense gives a score and a class for missense variants only. ClinVar gives the clinical significance. Compare them with step P.4.",
+      "r_columns": [
+        "alphamissense_score",
+        "alphamissense_class",
+        "clinvar"
+      ],
+      "image": "Figures/tours/opencravat/opencravat_variant.png",
+      "alt_text": "OpenCRAVAT Variant tab: the AlphaMissense Score and Class columns and the ClinVar Clinical Significance column for both variants, highlighted.",
+      "frame": {
+        "x": 68.1,
+        "y": 21.1,
+        "w": 29.1,
+        "h": 24.2
+      },
+      "short": true
+    },
+    {
+      "id": "detail",
+      "title": "Open the detail of one variant",
+      "text": "Click a row to fill the panel below the table. Choose a category on the left, such as GWAS. The GWAS Catalog box lists the traits of rs7903146 with their p-values; compare them with step P.6.",
+      "r_columns": [],
+      "image": "Figures/tours/opencravat/opencravat_detail.png",
+      "alt_text": "OpenCRAVAT detail panel for the TCF7L2 variant with the GWAS category selected and the GWAS Catalog box listing traits and p-values, highlighted.",
+      "frame": {
+        "x": 0.2,
+        "y": 32.5,
+        "w": 90.4,
+        "h": 33.8
+      },
+      "short": false
+    }
+  ]
+}

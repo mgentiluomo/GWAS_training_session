@@ -832,6 +832,10 @@ Combined Annotation Dependent Depletion: a score of how harmful a variant may be
 
 A prediction, from 0 to 1, of whether a missense variant damages its protein, with a class: likely benign, ambiguous or likely pathogenic. It exists only for variants that change one amino acid.
 
+### REVEL {#revel}
+
+Rare Exome Variant Ensemble Learner: a score, from 0 to 1, of how likely a missense variant is to cause disease. It combines the scores of 13 older prediction tools into one number. Like AlphaMissense, it exists only for variants that change one amino acid. The scores are free for non-commercial use only.
+
 ### ClinVar {#clinvar}
 
 A public archive of human variants seen in patients, with their clinical classification, for example pathogenic, benign or risk factor, and the evidence behind it. Most common GWAS variants have no ClinVar entry.
@@ -843,6 +847,26 @@ A protein that binds a short DNA sequence and switches nearby genes on or off. A
 ### Chromatin accessibility {#chromatin-accessibility}
 
 How open the DNA is in a cell type. DNA wrapped tightly around proteins is closed. Open regions are where transcription factors can bind, so they often hold regulatory elements.
+
+### Enhancer {#enhancer}
+
+A stretch of DNA that raises the expression of a gene from a distance, sometimes hundreds of thousands of bases away. An enhancer is active only in some cell types. Many GWAS signals outside coding sequence are thought to act through enhancers.
+
+### Hi-C {#hi-c}
+
+An experiment that measures which parts of the genome touch each other inside the nucleus. It cuts the folded DNA, joins the pieces that lie close together in 3D and reads the joined pieces by sequencing. The result is a contact map: how often each pair of regions touches.
+
+### TAD: topologically associating domain {#tad}
+
+A stretch of DNA, usually a few hundred thousand bases long, whose parts touch each other much more than they touch the DNA outside it. On a Hi-C map a TAD looks like a dark triangle along the diagonal. An enhancer usually acts on genes in its own TAD.
+
+### Chromatin loop {#chromatin-loop}
+
+Two distant points of the genome held together in 3D, for example an enhancer and the promoter of a gene. On a Hi-C map a loop is a dark dot away from the diagonal.
+
+### Enhancer-gene link {#enhancer-gene-link}
+
+A link between a regulatory element and the gene it controls in a given cell type. It may be measured (by CRISPR experiments, or as a loop in Hi-C) or predicted by a model such as ENCODE-rE2G. The linked gene is often not the nearest one.
 
 ### eQTL: expression quantitative trait locus {#eqtl}
 

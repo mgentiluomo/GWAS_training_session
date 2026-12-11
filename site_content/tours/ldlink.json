@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "tool": "ldlink",
+  "name": "LDlink",
+  "url": "https://ldlink.nih.gov/",
+  "steps": [],
+  "question": "Which variants are in LD with this one, in a chosen population?",
+  "genome_build": "GRCh37 and GRCh38 (choose in the form)",
+  "access": "Web, and an API with a free personal token",
+  "licence": "NCI text is free of copyright; credit the National Cancer Institute and cite the LDlink paper.",
+  "terms_url": "https://ldlink.nih.gov/citations",
+  "citation": {
+    "text": "Machiela and Chanock 2015",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/26139635/"
+  },
+  "example": "rs7903146",
+  "r_table": null,
+  "status": "ready",
+  "capture": {
+    "date": "2026-12-10",
+    "browser": "Chromium (Playwright), 1280 x 800, light theme",
+    "pages": [
+      {
+        "image": "Figures/tours/ldlink/ldlink_ldproxy.png",
+        "url": "https://ldlink.nih.gov/ldproxy"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "build",
+      "title": "Choose the genome build",
+      "text": "LDlink opens on GRCh37. Change it to GRCh38 before you type a position, or use an rsID.",
+      "r_columns": [],
+      "image": "Figures/tours/ldlink/ldlink_ldproxy.png",
+      "alt_text": "LDlink LDproxy form with the Genome Build menu highlighted.",
+      "frame": {
+        "x": 7.1,
+        "y": 34.6,
+        "w": 16.7,
+        "h": 9.8
+      },
+      "short": true
+    },
+    {
+      "id": "inputs",
+      "title": "Variant, population and window",
+      "text": "LDproxy finds the variants in [LD](docs/glossary.md#ld) with one variant, in one population of the 1000 Genomes Project. The course modules compute LD from your own data instead.",
+      "r_columns": [],
+      "image": "Figures/tours/ldlink/ldlink_ldproxy.png",
+      "alt_text": "LDlink LDproxy form with the Variant, Population and Base pair window fields highlighted.",
+      "frame": {
+        "x": 6.2,
+        "y": 52.7,
+        "w": 86.7,
+        "h": 31.4
+      },
+      "short": true
+    }
+  ],
+  "module": "P"
+}

@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "tool": "vep",
+  "name": "Ensembl VEP",
+  "url": "https://www.ensembl.org/tools/vep",
+  "steps": [
+    "P.4"
+  ],
+  "question": "What does each variant change: which gene and transcript, which consequence, how severe?",
+  "genome_build": "GRCh38 (GRCh37 in the Ensembl archives)",
+  "access": "Web, REST API (used in step P.4) and command line tool; free",
+  "licence": "Ensembl places no restrictions on the use of its data. Images and screenshots may be reused with a citation of Ensembl; modified images must be labelled as modified.",
+  "terms_url": "https://www.ensembl.org/info/about/legal/image_reuse.html",
+  "citation": {
+    "text": "McLaren et al. 2016",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/27268795/"
+  },
+  "example": "rs429358 and rs7903146",
+  "r_table": "sP-4_vep.tsv",
+  "status": "ready",
+  "capture": {
+    "date": "2026-12-10",
+    "browser": "Chromium (Playwright), 1280 x 800, light theme",
+    "pages": [
+      {
+        "image": "Figures/tours/vep/vep_form.png",
+        "url": "https://www.ensembl.org/tools/vep"
+      },
+      {
+        "image": "Figures/tours/vep/vep_variant.png",
+        "url": "https://www.ensembl.org/Homo_sapiens/Variation/Explore?v=rs429358"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "genome",
+      "title": "Choose the genome",
+      "text": "VEP first asks for the genome. Choose Human GRCh38, the build of the course. A position on the wrong build points to another place in the genome.",
+      "r_columns": [],
+      "image": "Figures/tours/vep/vep_form.png",
+      "alt_text": "Ensembl VEP form, with the genome row set to Human GRCh38.p14 highlighted.",
+      "frame": {
+        "x": 4.1,
+        "y": 40.5,
+        "w": 88.6,
+        "h": 4.4
+      },
+      "short": true
+    },
+    {
+      "id": "variants",
+      "title": "Paste the variants",
+      "text": "The new VEP web form reads variants in [VCF](docs/glossary.md#vcf-bcf) format: chromosome, position, ID, reference and alternative allele. These are the same lines as the upload file of step P.7.",
+      "r_columns": [
+        "chromosome",
+        "position",
+        "reference",
+        "allele"
+      ],
+      "image": "Figures/tours/vep/vep_form.png",
+      "alt_text": "Ensembl VEP form with two VCF lines for rs429358 and rs7903146 pasted in the variants box, highlighted.",
+      "frame": {
+        "x": 14.5,
+        "y": 56.5,
+        "w": 36.4,
+        "h": 19.8
+      },
+      "short": true
+    },
+    {
+      "id": "transcripts",
+      "title": "Choose the transcript set",
+      "text": "VEP describes each variant on the transcripts of a gene set, here GENCODE. The R helper keeps the [canonical transcript](docs/glossary.md#canonical-transcript) of each gene.",
+      "r_columns": [
+        "transcript",
+        "canonical"
+      ],
+      "image": "Figures/tours/vep/vep_form.png",
+      "alt_text": "Ensembl VEP form with the transcript set GENCODE 50 highlighted.",
+      "frame": {
+        "x": 1.7,
+        "y": 26.8,
+        "w": 7.1,
+        "h": 4.4
+      },
+      "short": false
+    },
+    {
+      "id": "run",
+      "title": "Run the job",
+      "text": "Run sends the job to Ensembl. The results stay on the site for 7 days. In R, step P.4 sends the same request and saves the answer, so you can read it again later.",
+      "r_columns": [],
+      "image": "Figures/tours/vep/vep_form.png",
+      "alt_text": "Ensembl VEP form with the Run button and the jobs list highlighted.",
+      "frame": {
+        "x": 61.6,
+        "y": 26.1,
+        "w": 6.0,
+        "h": 5.8
+      },
+      "short": false
+    },
+    {
+      "id": "consequence",
+      "title": "Read the consequence",
+      "text": "The Ensembl page of a known variant shows the VEP consequences. rs429358 is a [missense](docs/glossary.md#vep) variant of APOE: it changes one amino acid. Public records describe real biology at real positions.",
+      "r_columns": [
+        "gene",
+        "consequence",
+        "impact"
+      ],
+      "image": "Figures/tours/vep/vep_variant.png",
+      "alt_text": "Ensembl variant page of rs429358 with the most severe consequence, missense_variant, highlighted.",
+      "frame": {
+        "x": 17.6,
+        "y": 21.8,
+        "w": 20.6,
+        "h": 4.1
+      },
+      "short": true
+    },
+    {
+      "id": "cadd",
+      "title": "Scores and frequency",
+      "text": "The side panel gives the [CADD](docs/glossary.md#cadd) score, 16.6, and the allele frequency. Step P.4 saves the same CADD score and the gnomAD frequencies.",
+      "r_columns": [
+        "cadd_phred",
+        "af_gnomad_genomes"
+      ],
+      "image": "Figures/tours/vep/vep_variant.png",
+      "alt_text": "Ensembl variant page of rs429358 with the change tolerance panel, CADD 16.6, highlighted.",
+      "frame": {
+        "x": 73.8,
+        "y": 64.2,
+        "w": 25.0,
+        "h": 8.5
+      },
+      "short": false
+    }
+  ],
+  "module": "P"
+}

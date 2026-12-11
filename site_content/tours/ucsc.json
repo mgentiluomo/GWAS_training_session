@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "tool": "ucsc",
+  "name": "UCSC Genome Browser",
+  "url": "https://genome.ucsc.edu/",
+  "steps": [
+    "P.7"
+  ],
+  "question": "What lies around the variant: genes, regulation, conservation and known associations?",
+  "genome_build": "GRCh38 (hg38) and GRCh37 (hg19)",
+  "access": "Web, REST API and downloads",
+  "licence": "Permission is granted for reuse of all graphics produced by the Genome Browser; cite a UCSC publication.",
+  "terms_url": "https://genome.ucsc.edu/license/",
+  "citation": {
+    "text": "Kent et al. 2002",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/12045153/"
+  },
+  "example": "rs429358",
+  "r_table": null,
+  "status": "awaiting_capture",
+  "capture": null,
+  "parts": [
+    {
+      "id": "position",
+      "title": "Go to a region",
+      "text": "Type a position or an rsID. Check that the assembly is hg38, which is GRCh38.",
+      "r_columns": [],
+      "image": null,
+      "alt_text": "UCSC Genome Browser with the position box highlighted.",
+      "frame": null,
+      "short": true
+    },
+    {
+      "id": "tracks",
+      "title": "Read the tracks",
+      "text": "Each line is a track: genes, regulation, conservation, known variants. The highlighted column marks rs429358 inside APOE. Other tracks show 3D contacts: Hi-C maps and chromatin interactions.",
+      "r_columns": [],
+      "image": null,
+      "alt_text": "UCSC Genome Browser tracks around APOE with rs429358 highlighted.",
+      "frame": null,
+      "short": true
+    }
+  ],
+  "module": "P"
+}

@@ -399,6 +399,17 @@ class StudentNotebookTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 exports.module_prerequisites({"prerequisites": {**spec, **change}})
 
+    def test_tour_callout_names_local_installations(self):
+        web = "\n".join(students.tour_callout(["vep"]))
+        self.assertIn("screenshots of the official web pages", web)
+        self.assertNotIn("local installation", web)
+        mixed = "\n".join(students.tour_callout(["snpnexus", "opencravat"]))
+        self.assertIn("of the official web pages, and of a local installation of OpenCRAVAT.", mixed)
+        local = "\n".join(students.tour_callout(["opencravat"]))
+        self.assertIn("screenshots of a local installation of OpenCRAVAT are", local)
+        self.assertNotIn("official web pages", local)
+        self.assertEqual(students.join_names(["A", "B", "C"]), "A, B and C")
+
 
 class QuartoRendererTests(unittest.TestCase):
     """Students receive Quarto notebooks. The Rmd renderer stays available for later use."""

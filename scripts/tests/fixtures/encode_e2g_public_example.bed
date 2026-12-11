@@ -1,0 +1,4 @@
+#chr	start	end	name	class	TargetGene	TargetGeneEnsemblID	TargetGeneTSS	isSelfPromoter	CellType	distanceToTSS.Feature	normalizedDNase_prom.Feature	3DContact.Feature	ABC.Score.Feature	numCandidateEnhGene.Feature	numTSSEnhGene.Feature	sumNearbyEnhancers.Feature	ubiquitousExpressedGene.Feature	Score
+chr19	44908605	44909356	chr19:44908605-44909356	genic	APOC1	ENSG00000130208	44914246	FALSE	right lobe of liver	5265.5	0.416481	0.194765	0.036569	3	1	9145.99978	FALSE	0.7516229304698374
+chr19	44908605	44909356	chr19:44908605-44909356	genic	APOE	ENSG00000130203	44905748	FALSE	right lobe of liver	3232.5	0.495113	0.196944	0.037028	2	1	9145.99978	FALSE	0.7133215544736602
+chr1	778471	778971	chr1:778471-778971	intergenic	LINC00115	ENSG00000225880	827522	FALSE	right lobe of liver	48801	0.565494	0.099047	0.163859	2	4	102.723618	FALSE	0.676084157922673

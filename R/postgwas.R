@@ -159,7 +159,7 @@ postgwas_ensembl_release <- function() {
 # Options sent to VEP. Each one is explained in step P.4. Allele frequencies (gnomAD, 1000 Genomes) and ClinVar
 # come with every answer, in the known variants at the same position: they need no option.
 postgwas_vep_options <- function() {
-  list(canonical = 1, pick_allele = 1, variant_class = 1, CADD = 1, AlphaMissense = 1)
+  list(canonical = 1, pick_allele = 1, variant_class = 1, CADD = 1, AlphaMissense = 1, REVEL = 1)
 }
 
 # Send the variants to Ensembl VEP in blocks of at most 200 (the Ensembl limit). Returns the answers as JSON
@@ -251,6 +251,7 @@ postgwas_vep_row <- function(v) {
     cadd_phred = tc$cadd_phred %||% if (is.list(intergenic)) intergenic$cadd_phred else NA,
     alphamissense_score = postgwas_first(tc$alphamissense$am_pathogenicity),
     alphamissense_class = postgwas_first(tc$alphamissense$am_class),
+    revel = postgwas_first(tc$revel),
     af_gnomad_genomes = freq$gnomadg %||% NA, af_gnomad_exomes = freq$gnomade %||% NA,
     af_1000g_eur = freq$eur %||% NA, af_1000g_all = freq$af %||% NA,
     clinvar = if (length(clinvar)) paste(unique(clinvar), collapse = ",") else NA,
@@ -326,7 +327,9 @@ read_vep_table <- function(path) {
 # ClinVar classes per variant and the number of the others. The saved table keeps every class.
 vep_view <- function(table, clinvar_classes = 3L) {
   columns <- c("input", "allele", "gene", "consequence", "impact", "cadd_phred", "alphamissense_class",
-    "af_gnomad_genomes", "clinvar")
+    "revel", "af_gnomad_genomes", "clinvar")
+  # A table saved before REVEL was added has no revel column: show it as empty.
+  if (!"revel" %in% names(table)) table$revel <- rep(NA_real_, nrow(table))
   view <- table[, columns]
   classes <- strsplit(ifelse(is.na(view$clinvar), "", view$clinvar), ",", fixed = TRUE)
   view$clinvar <- vapply(classes, function(x) {
@@ -351,7 +354,8 @@ postgwas_services <- list(
   gwas_catalog = list(name = "the GWAS Catalog", base = "https://www.ebi.ac.uk/gwas/rest/api/v2",
     capacity = 90, fill_time_s = 60),
   open_targets = list(name = "the Open Targets Platform", base = "https://api.platform.opentargets.org",
-    capacity = 2, fill_time_s = 1))
+    capacity = 2, fill_time_s = 1),
+  encode = list(name = "The ENCODE portal", base = "https://www.encodeproject.org", capacity = 2, fill_time_s = 1))
 
 postgwas_service_request <- function(service, path) {
   s <- postgwas_services[[service]]
@@ -571,6 +575,124 @@ regulatory_summary <- function(regulome, gtex) {
       eqtl_genes = if (nrow(e)) paste(unique(e$gene), collapse = ",") else NA,
       eqtl_tissues = length(unique(e$tissue)),
       strongest_eqtl = if (nrow(e)) paste0(best$gene, " in ", best$tissue, " (p ", postgwas_number_text(best$p_value, 2), ")") else NA,
+      stringsAsFactors = FALSE)
+  })
+  do.call(rbind, rows)
+}
+
+# ---- ENCODE-rE2G -----------------------------------------------------------------------------------------------
+# Enhancer-gene links predicted by ENCODE-rE2G (Gschwind et al. 2026), one set per biosample, on the ENCODE portal.
+# Each set (an "annotation", ENCSR...) has a GRCh38 BED file of the links that pass the model's threshold, about
+# 3 to 6 MB compressed. One row is one link: a regulatory element (chr, start, end), the gene it is predicted to
+# regulate, the distance to that gene's TSS, an estimate of 3D contact between them and a score from 0 to 1.
+# The course uses five biosamples that suit the course traits and the public example: liver, liver cells (two
+# kinds), pancreatic beta cells and fat cells. Another list can be passed as `biosamples`.
+postgwas_e2g_biosamples <- function() {
+  data.frame(
+    annotation = c("ENCSR845CMR", "ENCSR540LPL", "ENCSR932TWZ", "ENCSR960KWV", "ENCSR031GVW"),
+    biosample = c("liver", "hepatocyte", "HepG2", "beta cell", "adipocyte"),
+    stringsAsFactors = FALSE)
+}
+
+# The thresholded link file of one ENCODE-rE2G annotation: its accession, download path, size and checksum.
+postgwas_e2g_file <- function(annotation) {
+  req <- httr2::req_url_query(postgwas_service_request("encode", paste0("/annotations/", annotation, "/")),
+    format = "json")
+  a <- jsonlite::fromJSON(postgwas_service_json(req, "encode"), simplifyVector = FALSE)
+  files <- Filter(function(f) is.list(f) && identical(f$output_type, "thresholded element gene links") &&
+    identical(f$assembly, "GRCh38") && identical(f$status, "released") && isTRUE(f$preferred_default), a$files)
+  if (!length(files)) stop("The ENCODE annotation ", annotation, " has no released GRCh38 file of thresholded ",
+    "element gene links.", call. = FALSE)
+  f <- files[[1]]
+  list(annotation = annotation, file = f$accession, href = f$href, size = f$file_size, md5 = f$md5sum,
+    term_name = a$biosample_ontology$term_name %||% NA_character_)
+}
+
+# Download a file once into `folder`; a copy with the right checksum is used again.
+postgwas_e2g_download <- function(f, folder) {
+  dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+  path <- file.path(folder, basename(f$href))
+  if (file.exists(path) && identical(unname(tools::md5sum(path)), f$md5)) return(path)
+  message("Downloading ", f$file, " (", f$term_name, ", ", round(f$size / 1e6, 1), " MB) from the ENCODE portal.")
+  req <- httr2::req_timeout(postgwas_service_request("encode", f$href), 600)
+  tryCatch(httr2::req_perform(req, path = path), error = function(e) {
+    unlink(path)
+    stop("The ENCODE portal did not send ", f$file, " (", conditionMessage(e), "). Check the internet connection ",
+      "and run the chunk again.", call. = FALSE)
+  })
+  if (!identical(unname(tools::md5sum(path)), f$md5)) {
+    unlink(path)
+    stop("The download of ", f$file, " is incomplete. Run the chunk again.", call. = FALSE)
+  }
+  path
+}
+
+# Read one link file (BED, gzip-compressed, with a header line that starts with #chr).
+read_e2g_bed <- function(path) {
+  bed <- utils::read.delim(path, sep = "\t", quote = "", check.names = FALSE, stringsAsFactors = FALSE,
+    na.strings = c("", "NA"), comment.char = "")
+  names(bed)[1] <- sub("^#", "", names(bed)[1])
+  bed
+}
+
+# The links whose element contains a variant. BED counts from 0: the element covers start + 1 to end.
+e2g_links <- function(bed, variants, biosample, annotation, file) {
+  columns <- c("input", "rsid", "chromosome", "position", "biosample", "element", "element_class", "target_gene",
+    "target_gene_id", "distance_to_tss", "contact_3d", "e2g_score", "annotation", "file")
+  rows <- lapply(seq_len(nrow(variants)), function(i) {
+    v <- variants[i, ]
+    hit <- bed[bed$chr == paste0("chr", v$chromosome) & bed$start < v$position & bed$end >= v$position, ,
+      drop = FALSE]
+    if (!nrow(hit)) return(NULL)
+    data.frame(input = v$input, rsid = v$rsid, chromosome = v$chromosome, position = v$position,
+      biosample = biosample, element = hit$name, element_class = hit$class, target_gene = hit$TargetGene,
+      target_gene_id = hit$TargetGeneEnsemblID, distance_to_tss = as.numeric(hit$distanceToTSS.Feature),
+      contact_3d = as.numeric(hit$`3DContact.Feature`), e2g_score = as.numeric(hit$Score),
+      annotation = annotation, file = file, stringsAsFactors = FALSE)
+  })
+  rows <- Filter(Negate(is.null), rows)
+  if (!length(rows)) return(stats::setNames(data.frame(matrix(nrow = 0, ncol = length(columns))), columns))
+  do.call(rbind, rows)[, columns]
+}
+
+annotate_encode_e2g <- function(vep_file, out_prefix, biosamples = postgwas_e2g_biosamples()) {
+  postgwas_require()
+  variants <- postgwas_annotated_variants(read_vep_table(vep_file))
+  message("Looking up ", nrow(variants), " variant(s) in the ENCODE-rE2G links of ", nrow(biosamples),
+    " biosample(s). The first run downloads about 18 MB from the ENCODE portal.")
+  folder <- paste0(out_prefix, "_files")
+  sources <- list()
+  tables <- list()
+  for (i in seq_len(nrow(biosamples))) {
+    f <- postgwas_e2g_file(biosamples$annotation[i])
+    path <- postgwas_e2g_download(f, folder)
+    tables[[i]] <- e2g_links(read_e2g_bed(path), variants, biosamples$biosample[i], f$annotation, f$file)
+    sources[[i]] <- data.frame(biosample = biosamples$biosample[i], encode_biosample = f$term_name,
+      annotation = f$annotation, file = f$file, md5 = f$md5, stringsAsFactors = FALSE)
+  }
+  table <- do.call(rbind, tables)
+  if (nrow(table)) table <- table[order(match(table$input, variants$input), -table$e2g_score), ]
+  rownames(table) <- NULL
+  postgwas_write_table(table, paste0(out_prefix, ".tsv"))
+  postgwas_write_table(do.call(rbind, sources), paste0(out_prefix, "_sources.tsv"))
+  postgwas_write_release(paste("ENCODE-rE2G thresholded element gene links, ENCODE portal (encodeproject.org),",
+    "annotations", paste(biosamples$annotation, collapse = ", ")), out_prefix)
+  message("ENCODE-rE2G links: ", nrow(table), " for ", length(unique(table$input)), " of ", nrow(variants),
+    " variant(s).")
+  invisible(table)
+}
+
+# One line per variant: the gene of step P.4 and the genes that ENCODE-rE2G links to the variant's element.
+e2g_summary <- function(vep, e2g) {
+  rows <- lapply(seq_len(nrow(vep)), function(i) {
+    e <- e2g[e2g$input == vep$input[i], , drop = FALSE]
+    e <- e[order(-e$e2g_score), , drop = FALSE]
+    best <- if (nrow(e)) e[1, ] else NULL
+    data.frame(input = vep$input[i], rsid = vep$rsid[i], vep_gene = vep$gene[i], e2g_links = nrow(e),
+      e2g_genes = if (nrow(e)) paste(unique(e$target_gene), collapse = ",") else NA,
+      e2g_biosamples = if (nrow(e)) paste(unique(e$biosample), collapse = ",") else NA,
+      strongest_link = if (nrow(e)) paste0(best$target_gene, " in ", best$biosample, " (score ",
+        postgwas_number_text(best$e2g_score, 2), ")") else NA,
       stringsAsFactors = FALSE)
   })
   do.call(rbind, rows)

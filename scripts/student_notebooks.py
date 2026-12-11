@@ -63,6 +63,7 @@ def build_models(root: Path = ROOT, additional: bool = False) -> list[dict]:
                 "terminal_commands": record["plink"]["commands"],
                 "thresholds": (record.get("blocks") or {}).get("try_other_thresholds", ""),
                 "approach": (record.get("blocks") or {}).get("another_approach", ""),
+                "tours": [tour["tool"] for tour in record.get("tours", [])],
             })
         models.append({"module": number, "title": module["title"], "prerequisites": spec,
                        "time": re.match(r"[^.]*\.", time_line[1])[0] if time_line else "",
@@ -390,6 +391,33 @@ def what_you_do(text: str) -> list[str]:
     return ['::: {.callout-note title="What you do"}', "", text, "", ":::", ""]
 
 
+def join_names(names: list[str]) -> str:
+    """Join names as in a sentence: A; A and B; A, B and C."""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def tour_callout(tools: list[str], root: Path = ROOT) -> list[str]:
+    """Notebooks link to the guided screenshots on the website; they never embed the images."""
+    if not tools:
+        return []
+    tours = {tool: json.loads((root / "tours" / f"{tool}.json").read_text(encoding="utf-8")) for tool in tools}
+    names = {tool: tour["name"] for tool, tour in tours.items()}
+    # Some tours show a local installation of the software, not its public web page (capture.source).
+    local = [names[tool] for tool, tour in tours.items() if (tour.get("capture") or {}).get("source")]
+    if not local:
+        where = "Guided screenshots of the official web pages are on the course website. "
+    elif len(local) == len(tools):
+        where = f"Guided screenshots of a local installation of {join_names(local)} are on the course website. "
+    else:
+        where = ("Guided screenshots are on the course website: of the official web pages, and of a local "
+                 f"installation of {join_names(local)}. ")
+    atlas = f"{SITE}/module-p/annotation-tools"
+    lines = ['::: {.callout-tip title="See it in the browser (optional)" collapse="true"}', "",
+             where + "Each part names the column of the R table that holds the same value.", ""]
+    lines.extend(f"- [{names[tool]}]({atlas}#{tool.replace('_', '-')})" for tool in tools)
+    return lines + ["", ":::", ""]
+
+
 def render_steps_qmd(model: dict, used: set[str] | None = None) -> list[str]:
     used = set() if used is None else used
     lines = []
@@ -404,6 +432,7 @@ def render_steps_qmd(model: dict, used: set[str] | None = None) -> list[str]:
                 lines.extend(what_you_do(f"Read this step on the [course website]({url}). There is no code to run."))
             else:
                 lines.extend(what_you_do("No R code runs in this step. " + qmd_links(record["action"], used)))
+            lines.extend(tour_callout(record.get("tours", [])))
             continue
         for chunk in record["chunks"]:
             lines.extend(qmd_chunk(chunk))
@@ -423,6 +452,7 @@ def render_steps_qmd(model: dict, used: set[str] | None = None) -> list[str]:
         if record.get("approach"):
             lines.extend(['::: {.callout-tip title="Another approach (optional)" collapse="true"}', "",
                           qmd_thresholds(record["approach"], used), "", ":::", ""])
+        lines.extend(tour_callout(record.get("tours", [])))
     return lines
 
 

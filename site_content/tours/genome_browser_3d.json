@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "tool": "genome_browser_3d",
+  "name": "3D Genome Browser",
+  "url": "https://3dgenome.fsm.northwestern.edu/",
+  "steps": [
+    "P.7"
+  ],
+  "question": "How is the region around a variant folded: which domains and loops surround it?",
+  "genome_build": "GRCh38 (hg38) or GRCh37 (hg19), depending on the data set",
+  "access": "Web, free, no account; data sets to download",
+  "licence": "The website states \"All rights reserved\" and no terms for reuse of its pages, so this card has no screenshots. Cite the publication.",
+  "terms_url": "https://3dgenome.fsm.northwestern.edu/",
+  "citation": {
+    "text": "Wang et al. 2018",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/30286773/"
+  },
+  "example": "rs7903146 in TCF7L2 (chr10:112,998,590 on GRCh38)",
+  "r_table": null,
+  "status": "card_only",
+  "capture": null,
+  "parts": [
+    {
+      "id": "map",
+      "title": "Read a Hi-C map",
+      "text": "The browser draws a [Hi-C](docs/glossary.md#hi-c) map as a triangle of coloured squares. Each square shows how often two pieces of the region touch: the darker the square, the more contacts.",
+      "r_columns": [],
+      "image": null,
+      "alt_text": "No screenshot: the website states \"All rights reserved\" and no terms for reuse of its pages.",
+      "frame": null,
+      "short": false
+    },
+    {
+      "id": "domains",
+      "title": "Domains and loops",
+      "text": "Dark triangles along the diagonal are [TADs](docs/glossary.md#tad): stretches of DNA that touch mostly each other. A dark dot away from the diagonal is a [chromatin loop](docs/glossary.md#chromatin-loop) between two distant points.",
+      "r_columns": [],
+      "image": null,
+      "alt_text": "No screenshot: the website states \"All rights reserved\" and no terms for reuse of its pages.",
+      "frame": null,
+      "short": false
+    },
+    {
+      "id": "variant",
+      "title": "Place the variant",
+      "text": "Choose a GRCh38 (hg38) data set and type the region around the variant, for example 1 Mb centred on rs7903146. Genes that share a TAD with the variant are more likely to be its targets than genes outside it.",
+      "r_columns": [],
+      "image": null,
+      "alt_text": "No screenshot: the website states \"All rights reserved\" and no terms for reuse of its pages.",
+      "frame": null,
+      "short": false
+    }
+  ],
+  "module": "P"
+}

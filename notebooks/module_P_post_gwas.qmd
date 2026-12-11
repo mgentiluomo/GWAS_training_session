@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "f4f8e717d722d1a21dd39ebd7027f7b497623d33238d9eda7db108edfa6e83e3"
+course_source_sha256: "bdc7299652ff4eaf0a929e0bee6d44f369d06eb95b18b2210e4fdc15083274c2"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -388,7 +388,7 @@ The helper prints "Read 4 variant(s)", checks the reference alleles, sends the l
 | `12:120965921:G:A` | rs7953249 | A | HNF1A-AS1 | intron_variant, non_coding_transcript_variant | MODIFIER | 0.787 | 0.5815 | none |
 | `12:120987058:A:G` | rs7310409 | G | HNF1A | intron_variant | MODIFIER | 0.239 | 0.6139 | none |
 
-The AlphaMissense columns are empty: none of the four variants is missense. R prints an empty value as NA.
+The AlphaMissense and REVEL columns are empty: none of the four variants is missense. R prints an empty value as NA.
 
 How to read one row. `12:120987058:A:G` (rs7310409) lies in an intron of the gene HNF1A, on its canonical transcript. It does not change the protein, so its impact is MODIFIER. Its CADD score is 0.239, far below 10: nothing in the sequence marks it as harmful. The G allele has a frequency of 0.61 in gnomAD genomes, so it is common. ClinVar does not list it.
 
@@ -396,13 +396,13 @@ What the table shows. All four variants are common and lie outside coding sequen
 
 **The example file of the box.** If you annotate the three lines of `my_variants.txt` shown under "What we do", you get rows that show the other columns at work:
 
-| Input | Allele | Gene | Consequence | Impact | CADD | AlphaMissense | gnomAD genomes | ClinVar |
-| --- | --- | --- | --- | --- | ---: | --- | ---: | --- |
-| `rs429358` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
-| `rs7903146` | T | TCF7L2 | intron_variant | MODIFIER | 4.102 | none | 0.2740 | risk_factor |
-| `19:44908684:T:C` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+| Input | Allele | Gene | Consequence | Impact | CADD | AlphaMissense | REVEL | gnomAD genomes | ClinVar |
+| --- | --- | --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| `rs429358` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.229 | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
+| `rs7903146` | T | TCF7L2 | intron_variant | MODIFIER | 4.102 | none | none | 0.2740 | risk_factor |
+| `19:44908684:T:C` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.229 | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
 
-The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score and an AlphaMissense prediction. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
+The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score, an AlphaMissense prediction and a REVEL score. Both missense scores are low: AlphaMissense calls the change likely benign, and REVEL gives 0.229. The link between APOE and disease comes from population studies, not from these predictions. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
 
 Annotations change between Ensembl releases: new transcripts, new scores and new ClinVar entries. If you run this step months later, some values can differ. The release you used is in `sP-4_vep_release.txt`. Always report it.
 
@@ -414,9 +414,19 @@ No PLINK equivalent
 
 :::
 
+::: {.callout-tip title="See it in the browser (optional)" collapse="true"}
+
+Guided screenshots of the official web pages are on the course website. Each part names the column of the R table that holds the same value.
+
+- [Ensembl VEP](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#vep)
+- [gnomAD browser](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#gnomad)
+- [ClinVar](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#clinvar)
+
+:::
+
 ## Step P.5 · Regulatory annotation {#step-p-5}
 
-We ask two public services whether each variant sits in a region that controls genes. RegulomeDB gives a rank and a score of regulatory evidence. GTEx lists the genes whose expression changes with the variant, and in which tissues. We save both answers as tables.
+We ask two public services whether each variant sits in a region that controls genes. RegulomeDB gives a rank and a score of regulatory evidence. GTEx lists the genes whose expression changes with the variant, and in which tissues. We save both answers as tables. Then we look up the enhancer-gene links that ENCODE predicts for the element of each variant, in five cell types and tissues.
 
 [Read step P.5 on the course website](https://www.manuelgentiluomo.it/teaching/gwas/module-p/step-p-5).
 
@@ -427,6 +437,9 @@ vep_file <- postgwas_output_path("sP-4_vep.tsv")  # <2>
 regulome <- annotate_regulomedb(vep_file, out_prefix = postgwas_output_path("sP-5_regulomedb"))  # <3>
 gtex <- annotate_gtex(vep_file, out_prefix = postgwas_output_path("sP-5_gtex"))  # <4>
 print(regulatory_summary(regulome, gtex))  # <5>
+#    The first run downloads one file per biosample (about 18 MB in all) and keeps it for later runs.
+e2g <- annotate_encode_e2g(vep_file, out_prefix = postgwas_output_path("sP-5_encode_e2g"))  # <6>
+print(e2g_summary(read_vep_table(vep_file), e2g))  # <7>
 ```
 
 1. Load the module P helpers. They need no course data.
@@ -434,6 +447,8 @@ print(regulatory_summary(regulome, gtex))  # <5>
 3. Ask RegulomeDB for the rank and the score of each variant. This needs the internet.
 4. Ask GTEx for the significant eQTLs of each variant. This needs the internet.
 5. Show one line per variant.
+6. Find the ENCODE-rE2G links of the element that contains each variant, in five biosamples.
+7. Show one line per variant: the gene of step P.4 beside the genes linked to the variant's element.
 
 ### What each option does
 
@@ -459,6 +474,22 @@ How to read it:
 
 **The example of step P.4.** rs429358 has rank 1f, score 0.55436 and 4 eQTLs (APOC1, ZNF227 and APOE). rs7903146 has rank 1f, score 0.55436 and 2 eQTLs, both for TCF7L2.
 
+**ENCODE-rE2G links.** The helper prints "ENCODE-rE2G links: 1 for 1 of 4 variant(s)." For the course variants:
+
+| Input | rsID | Gene of P.4 | Links | Linked genes | Biosamples | Strongest link |
+| --- | --- | --- | ---: | --- | --- | --- |
+| `3:163224115:T:C` | rs1994750 | none | 0 | none | none | none |
+| `9:96426973:A:G` | rs10820598 | none | 0 | none | none | none |
+| `12:120965921:G:A` | rs7953249 | HNF1A-AS1 | 1 | HNF1A-AS1 | hepatocyte | HNF1A-AS1 in hepatocyte (score 0.64) |
+| `12:120987058:A:G` | rs7310409 | HNF1A | 0 | none | none | none |
+
+- rs7953249 lies in an element that ENCODE-rE2G links to HNF1A-AS1 in hepatocytes, 6.2 kb from its start, with score 0.64. HNF1A-AS1 is a non-coding RNA gene next to HNF1A.
+- The other three variants lie in no linked element of these five biosamples. That does not mean that they regulate nothing: the link may exist in another cell type, or below the threshold of the model.
+
+For the public example, rs429358 lies in an element linked to APOE in pancreatic beta cells (score 0.84) and in liver (0.71), and to APOC1 in liver (0.75): one element, two possible target genes. rs7903146 lies in no linked element of the five biosamples, although Hi-C loops join its element to the promoter of TCF7L2 in other tissues (see the screenshots of ENCODE SCREEN). A missing prediction is not evidence against a link.
+
+`sP-5_encode_e2g_sources.tsv` records the ENCODE annotation and file of each biosample, and `sP-5_encode_e2g_release.txt` the date.
+
 The data change between releases. The file `sP-5_regulomedb_release.txt` records the RegulomeDB service (version 3.0 beta) and the date. `sP-5_gtex_release.txt` records the GTEx release (GTEx Analysis v10, GENCODE v39).
 
 :::
@@ -466,6 +497,16 @@ The data change between releases. The file `sP-5_regulomedb_release.txt` records
 ::: {.callout-note title="PLINK terminal equivalent"}
 
 No PLINK equivalent
+
+:::
+
+::: {.callout-tip title="See it in the browser (optional)" collapse="true"}
+
+Guided screenshots of the official web pages are on the course website. Each part names the column of the R table that holds the same value.
+
+- [RegulomeDB](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#regulomedb)
+- [GTEx Portal](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#gtex)
+- [ENCODE SCREEN](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#screen)
 
 :::
 
@@ -525,6 +566,15 @@ No PLINK equivalent
 
 :::
 
+::: {.callout-tip title="See it in the browser (optional)" collapse="true"}
+
+Guided screenshots of the official web pages are on the course website. Each part names the column of the R table that holds the same value.
+
+- [GWAS Catalog](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#gwas-catalog)
+- [Open Targets Platform](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#open-targets)
+
+:::
+
 ## Step P.7 · Integrated web platforms {#step-p-7}
 
 We write our variants as a small VCF file and upload it by hand to SNPnexus, a web platform that gathers many annotations in one query. We compare its answer with steps P.4 to P.6. A table lists other classical resources, with what each one does and its genome build.
@@ -571,6 +621,16 @@ A dot means "no value". The file has no samples and no genotypes: it lists varia
 ::: {.callout-note title="PLINK terminal equivalent"}
 
 No PLINK equivalent
+
+:::
+
+::: {.callout-tip title="See it in the browser (optional)" collapse="true"}
+
+Guided screenshots are on the course website: of the official web pages, and of a local installation of OpenCRAVAT. Each part names the column of the R table that holds the same value.
+
+- [SNPnexus](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#snpnexus)
+- [OpenCRAVAT](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#opencravat)
+- [UCSC Genome Browser](https://www.manuelgentiluomo.it/teaching/gwas/module-p/annotation-tools#ucsc)
 
 :::
 

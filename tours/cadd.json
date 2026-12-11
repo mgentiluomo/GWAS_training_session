@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "tool": "cadd",
+  "name": "CADD",
+  "url": "https://cadd.gs.washington.edu/",
+  "steps": [
+    "P.4"
+  ],
+  "question": "How harmful could a variant be, judged from many annotations at once?",
+  "genome_build": "GRCh38 and GRCh37 (CADD v1.7)",
+  "access": "Web lookup of one variant, scoring of a VCF file, and download of all scores. Also through Ensembl VEP, as in step P.4.",
+  "licence": "Free for all non-commercial applications; commercial use needs a licence from the University of Washington. The website states no terms for reuse of its pages, so this card has no screenshots.",
+  "terms_url": "https://cadd.gs.washington.edu/",
+  "citation": {
+    "text": "Schubach et al. 2024",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/38183205/"
+  },
+  "example": "rs429358: CADD 16.6 in the VEP table of step P.4",
+  "r_table": "sP-4_vep.tsv",
+  "status": "card_only",
+  "capture": null,
+  "parts": [
+    {
+      "id": "score",
+      "title": "Read the score",
+      "text": "The VEP table of step P.4 holds the [CADD](../docs/glossary.md#cadd) score in the column `cadd_phred`. On this phred scale, 10 means the top 10% of all possible single-letter changes in the genome, 20 the top 1% and 30 the top 0.1%. rs429358 scores 16.6: in the top 10%, not in the top 1%.",
+      "r_columns": [
+        "cadd_phred"
+      ],
+      "image": null,
+      "alt_text": "No screenshot: the CADD website states no terms for reuse of its pages.",
+      "frame": null,
+      "short": false
+    },
+    {
+      "id": "lookup",
+      "title": "Look up one variant on the website",
+      "text": "The page for single variants on the CADD website takes a chromosome, a position and, if you wish, the two alleles. Choose the model GRCh38-v1.7 for GRCh38 positions. The website also scores a whole VCF file.",
+      "r_columns": [],
+      "image": null,
+      "alt_text": "No screenshot: the CADD website states no terms for reuse of its pages.",
+      "frame": null,
+      "short": false
+    },
+    {
+      "id": "meaning",
+      "title": "What the score does not say",
+      "text": "A high score is a reason to look closer, not proof of harm. rs7903146 scores 4.1, yet it is one of the strongest known signals for type 2 diabetes: CADD rates the sequence change, not the association.",
+      "r_columns": [
+        "cadd_phred"
+      ],
+      "image": null,
+      "alt_text": "No screenshot: the CADD website states no terms for reuse of its pages.",
+      "frame": null,
+      "short": false
+    }
+  ]
+}

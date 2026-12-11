@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "tool": "revel",
+  "name": "REVEL",
+  "url": "https://sites.google.com/site/revelgenomics/",
+  "steps": [
+    "P.4",
+    "P.7"
+  ],
+  "question": "How likely is a missense variant to cause disease?",
+  "genome_build": "GRCh37 and GRCh38 (the score file gives both positions)",
+  "access": "One score file to download, for all possible missense variants. Also through Ensembl VEP, as in step P.4.",
+  "licence": "Free for non-commercial use only; for other uses, contact the authors.",
+  "terms_url": "https://sites.google.com/site/revelgenomics/downloads",
+  "citation": {
+    "text": "Ioannidis et al. 2016",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/27666373/"
+  },
+  "example": "rs429358: REVEL 0.229 in the VEP table of step P.4",
+  "r_table": "sP-4_vep.tsv",
+  "status": "card_only",
+  "capture": null,
+  "parts": [
+    {
+      "id": "score",
+      "title": "Read the score",
+      "text": "The VEP table of step P.4 holds the [REVEL](docs/glossary.md#revel) score in the column `revel`, from 0 to 1. The higher the score, the more likely the change causes disease. rs429358 scores 0.229, a low score, like its AlphaMissense class, likely benign.",
+      "r_columns": [
+        "revel"
+      ],
+      "image": null,
+      "alt_text": "No screenshot: REVEL is a score file, with no page to query.",
+      "frame": null,
+      "short": false
+    },
+    {
+      "id": "missense_only",
+      "title": "Only for missense variants",
+      "text": "REVEL scores only changes of one amino acid. An intron variant such as rs7903146 has no REVEL score: the column is empty, and R shows NA.",
+      "r_columns": [
+        "revel",
+        "consequence"
+      ],
+      "image": null,
+      "alt_text": "No screenshot: REVEL is a score file, with no page to query.",
+      "frame": null,
+      "short": false
+    },
+    {
+      "id": "file",
+      "title": "Where to get it",
+      "text": "REVEL has no page to query. The scores of all possible missense variants are one file to download from the REVEL website. Ensembl VEP adds them for you, as in step P.4.",
+      "r_columns": [],
+      "image": null,
+      "alt_text": "No screenshot: REVEL is a score file, with no page to query.",
+      "frame": null,
+      "short": false
+    }
+  ],
+  "module": "P"
+}

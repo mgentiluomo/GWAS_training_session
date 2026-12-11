@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0",
+  "tool": "gnomad",
+  "name": "gnomAD browser",
+  "url": "https://gnomad.broadinstitute.org/",
+  "steps": [
+    "P.4"
+  ],
+  "question": "How common is each allele in large populations?",
+  "genome_build": "GRCh38 (gnomAD v4); GRCh37 for gnomAD v2",
+  "access": "Web, API of the browser and downloads; free",
+  "licence": "Screenshots of the website may be used without restriction. gnomAD asks for attribution and a link back to the page.",
+  "terms_url": "https://gnomad.broadinstitute.org/policies",
+  "citation": {
+    "text": "Chen et al. 2024",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/38057664/"
+  },
+  "example": "rs429358",
+  "r_table": "sP-4_vep.tsv",
+  "status": "ready",
+  "capture": {
+    "date": "2026-12-10",
+    "browser": "Chromium (Playwright), 1280 x 800, light theme",
+    "pages": [
+      {
+        "image": "Figures/tours/gnomad/gnomad_variant.png",
+        "url": "https://gnomad.broadinstitute.org/variant/19-44908684-T-C?dataset=gnomad_r4"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "variant",
+      "title": "The variant and the dataset",
+      "text": "The page title gives the variant as chromosome, position, reference and alternative allele on GRCh38. The dataset menu chooses the gnomAD release. Always write the release in your report.",
+      "r_columns": [
+        "chromosome",
+        "position",
+        "reference",
+        "allele"
+      ],
+      "image": "Figures/tours/gnomad/gnomad_variant.png",
+      "alt_text": "gnomAD page of variant 19-44908684-T-C, with the title and the dataset menu highlighted.",
+      "frame": {
+        "x": 3.7,
+        "y": 15.0,
+        "w": 79.8,
+        "h": 6.0
+      },
+      "short": true
+    },
+    {
+      "id": "frequency",
+      "title": "Allele frequency",
+      "text": "The table gives the frequency of the alternative allele in exomes and genomes. Step P.4 saves both values from Ensembl.",
+      "r_columns": [
+        "af_gnomad_genomes",
+        "af_gnomad_exomes"
+      ],
+      "image": "Figures/tours/gnomad/gnomad_variant.png",
+      "alt_text": "gnomAD summary table with allele count, allele number and allele frequency for exomes, genomes and total, highlighted.",
+      "frame": {
+        "x": 3.9,
+        "y": 24.1,
+        "w": 40.4,
+        "h": 24.2
+      },
+      "short": true
+    },
+    {
+      "id": "ancestry",
+      "title": "Frequencies by ancestry group",
+      "text": "An allele can be common in one group and rare in another. The R table keeps only the overall frequency, so look here when ancestry matters.",
+      "r_columns": [],
+      "image": "Figures/tours/gnomad/gnomad_variant.png",
+      "alt_text": "gnomAD table of allele frequencies by genetic ancestry group, highlighted.",
+      "frame": {
+        "x": 3.7,
+        "y": 54.1,
+        "w": 92.7,
+        "h": 38.6
+      },
+      "short": false
+    },
+    {
+      "id": "links",
+      "title": "Links to other resources",
+      "text": "The page links to dbSNP, ClinVar and the UCSC Genome Browser for the same variant. Use them to check that all resources describe the same allele.",
+      "r_columns": [],
+      "image": "Figures/tours/gnomad/gnomad_variant.png",
+      "alt_text": "gnomAD page with the External Resources links highlighted.",
+      "frame": {
+        "x": 50.5,
+        "y": 23.8,
+        "w": 45.8,
+        "h": 20.9
+      },
+      "short": false
+    }
+  ],
+  "module": "P"
+}
