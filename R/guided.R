@@ -1,5 +1,6 @@
 # Shared mechanics for guided notebooks. Analytical commands stay in their chunks.
 source("R/course.R")
+source("R/badge.R")
 
 # BEGIN GENERATED MODULE INPUTS
 # Sources: module_meta in enabled lessons (module 0 needs only the project root).
