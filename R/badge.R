@@ -177,7 +177,7 @@ module_code <- function(module,
   write.table(saved, badge_codes_file(output_dir), sep = "\t", quote = FALSE, row.names = FALSE, fileEncoding = "UTF-8")
   cat("\nModule ", module, " complete. Your completion code:\n\n    ", code, "\n\n",
       "Saved in ", badge_codes_file(output_dir), ".\n",
-      "After module 7, course_codes() prints all eight codes for the badge page.\n", sep = "")
+      "After module 7, course_codes() prints all seven codes for the badge page.\n", sep = "")
   invisible(code)
 }
 
@@ -189,7 +189,7 @@ course_codes <- function(output_dir = Sys.getenv("COURSE_OUTPUT_DIR", unset = "r
   if (length(missing)) {
     cat("\nStill missing: module ", paste(missing, collapse = ", "), ". Run module_code(\"N\") at the end of each.\n", sep = "")
   } else {
-    cat("\nAll eight codes are ready. Paste them on https://www.manuelgentiluomo.it/teaching/gwas/badge\n")
+    cat("\nAll seven codes are ready. Paste them on https://www.manuelgentiluomo.it/teaching/gwas/badge\n")
   }
   invisible(saved)
 }
