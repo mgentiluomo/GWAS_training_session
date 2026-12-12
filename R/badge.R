@@ -14,13 +14,12 @@
 badge_crockford <- "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 # Files read for each module, relative to the output folder (module 0: the data folder), in this order.
-# Step 1 is reading only, so module 1 has no evidence file.
+# Module 1 is reading only: it creates no file, so it has no completion code.
 badge_evidence <- list(
   `0` = list(base = "data", files = c("checkpoints/index.tsv")),
-  `1` = list(base = "output", files = character(0)),
   `2` = list(base = "output", files = c("s2-4_missing.smiss", "s2-4_missing.vmiss",
                                         "s2-6_update_map.tsv", "s2-6_mapped.txt")),
-  `3` = list(base = "output", files = c("s3-1_samples.smiss", "s3-3_sexcheck.sexcheck", "s3-5_het.het",
+  `3` = list(base = "output", files = c("s3-3_sexcheck.sexcheck", "s3-5_het.het",
                                         "s3-6_king.kin0", "s3-7_missing.smiss")),
   `4` = list(base = "output", files = c("s4-2_missing.missing", "s4-4_hardy.hardy", "s4-5_sexchr.raw")),
   `5` = list(base = "output", files = c("s5-7_prune.prune.in", "s5-7_prune.prune.out")),
@@ -117,7 +116,8 @@ module_fingerprint <- function(module,
                                quiet = FALSE) {
   module <- as.character(module)
   spec <- badge_evidence[[module]]
-  if (is.null(spec)) stop("Completion codes exist for modules 0 to 7.", call. = FALSE)
+  if (identical(module, "1")) stop("Module 1 is reading only, so it has no completion code. Codes exist for modules 0 and 2 to 7.", call. = FALSE)
+  if (is.null(spec)) stop("Completion codes exist for modules 0 and 2 to 7.", call. = FALSE)
   base <- if (spec$base == "data") data_dir else output_dir
   paths <- file.path(base, spec$files)
   missing <- spec$files[!file.exists(paths)]
@@ -184,7 +184,7 @@ module_code <- function(module,
 # Prints every saved code in one block, ready to paste on the badge page.
 course_codes <- function(output_dir = Sys.getenv("COURSE_OUTPUT_DIR", unset = "results/guided")) {
   saved <- badge_saved_codes(output_dir)
-  missing <- setdiff(as.character(0:7), saved$module)
+  missing <- setdiff(names(badge_evidence), saved$module)
   if (nrow(saved)) cat(saved$code[order(saved$module)], sep = "\n")
   if (length(missing)) {
     cat("\nStill missing: module ", paste(missing, collapse = ", "), ". Run module_code(\"N\") at the end of each.\n", sep = "")

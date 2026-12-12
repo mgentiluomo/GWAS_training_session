@@ -10,7 +10,7 @@ data_dir <- if (length(args) >= 1L) args[[1]] else "data/course"
 output_dir <- if (length(args) >= 2L) args[[2]] else "results/guided"
 edition <- badge_edition(".")
 started <- Sys.time()
-fingerprints <- vapply(as.character(0:7), function(m) {
+fingerprints <- vapply(names(badge_evidence), function(m) {
   cat("Module ", m, "\n", sep = "")
   module_fingerprint(m, data_dir = data_dir, output_dir = output_dir)
 }, character(1))
