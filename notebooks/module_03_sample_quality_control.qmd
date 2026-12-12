@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "f3a59cdffe0a84259e4b32168975e3c624d279475038b010bb4933b0527819b7"
+course_source_sha256: "a47194feeb72ec8b924fe1b8f005c8638f06dedd24a2a78c4b43eaa9fa500161"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -760,6 +760,26 @@ Module 3 boundary: 1,844 samples and 296,360 variants. The restart operations fo
 ::: {.callout-note title="PLINK terminal equivalent"}
 
 No PLINK equivalent
+
+:::
+
+## Completion code of module 3 {#module-3-code}
+
+Optional, for the [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge). R reads files that this module created, so run it after the last step.
+
+```{r}
+#| label: badge_module_3
+#| eval: false
+source("R/guided.R")  # <1>
+module_code("3")  # <2>
+```
+
+1. Load the course helpers.
+2. Make and save the completion code of module 3.
+
+::: {.callout-tip title="Expected completion code" collapse="true"}
+
+`Module 3 complete. Your completion code:` and a code such as `M3-XXXX-XXXX`. If R reports a missing file, it names the step to run again.
 
 :::
 

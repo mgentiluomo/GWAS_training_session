@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "a1f5838a8c0bc6bca5b88d0b1d9a54a0e56c9952eac4a84de3fa6feefeb026d5"
+course_source_sha256: "74cb00222d7329f8d086418ea010341eba8d8533b95fc965502f8df3d93f3df8"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -449,6 +449,26 @@ R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.e
 bin/plink2 --pfile results/guided/s5-6_state --chr 1-22 --maf 0.05 --exclude bed1 results/guided/s3-4_high_ld.bed1 --indep-pairwise 200kb 0.2 --out results/guided/s5-7_prune --threads 2 --memory 2048
 bin/plink2 --pfile results/guided/s5-6_state --extract results/guided/s5-7_prune.prune.in --pca 10 --out results/guided/s5-7_pca --threads 2 --memory 2048
 ```
+
+:::
+
+## Completion code of module 5 {#module-5-code}
+
+Optional, for the [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge). R reads files that this module created, so run it after the last step.
+
+```{r}
+#| label: badge_module_5
+#| eval: false
+source("R/guided.R")  # <1>
+module_code("5")  # <2>
+```
+
+1. Load the course helpers.
+2. Make and save the completion code of module 5.
+
+::: {.callout-tip title="Expected completion code" collapse="true"}
+
+`Module 5 complete. Your completion code:` and a code such as `M5-XXXX-XXXX`. If R reports a missing file, it names the step to run again.
 
 :::
 

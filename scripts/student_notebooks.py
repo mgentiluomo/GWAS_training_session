@@ -69,6 +69,7 @@ def build_models(root: Path = ROOT, additional: bool = False) -> list[dict]:
                        "time": re.match(r"[^.]*\.", time_line[1])[0] if time_line else "",
                        "source": module["source"], "source_sha256": module["source_sha256"],
                        "setup_code": next((r["setup_code"] for r in steps if r["setup_code"]), ""),
+                       "badge_chunk": chunks.get(f"badge_module_{number}"),
                        "steps": model_steps})
     for index, model in enumerate(models):
         following = models[index + 1] if index + 1 < len(models) else None
@@ -379,6 +380,7 @@ def render_qmd(models: list[dict], complete: bool = False) -> str:
             lines.extend(qmd_chunk("\n".join([f"```{{r module{number}_setup}}", model["setup_code"], "```"])))
             setup_written = True
         lines.extend(render_steps_qmd(model, used))
+        lines.extend(badge_section_qmd(model))
         if complete:
             lines.extend([f"## Previous and next {{#previous-next-{number} .unlisted}}", "", *where_next(model, True), ""])
     lines.extend(glossary_section(used, 1 if complete else 2))
@@ -454,6 +456,32 @@ def render_steps_qmd(model: dict, used: set[str] | None = None) -> list[str]:
                           qmd_thresholds(record["approach"], used), "", ":::", ""])
         lines.extend(tour_callout(record.get("tours", [])))
     return lines
+
+
+BADGE_PAGE = "https://www.manuelgentiluomo.it/teaching/gwas/badge"
+
+
+def badge_section_qmd(model: dict) -> list[str]:
+    """The optional course badge: record the email in module 0, then one completion code per module."""
+    chunk = model.get("badge_chunk")
+    if not chunk:
+        return []
+    number = model["module"]
+    if number == 0:
+        lines = ["## Your email for the course badge {#module-0-badge-email}", "",
+                 f"Optional. Record the address that will receive the [course badge]({BADGE_PAGE}) link, then make the "
+                 "module 0 completion code. Replace the example address with your own. The address stays in your project.", ""]
+        expected = ("`Saved. Your completion codes will be personal to` and your address, then "
+                    "`Module 0 complete. Your completion code:` and a code such as `M0-XXXX-XXXX`. Module 1 has no code.")
+    else:
+        lines = [f"## Completion code of module {number} {{#module-{number}-code}}", "",
+                 f"Optional, for the [course badge]({BADGE_PAGE}). R reads files that this module created, "
+                 "so run it after the last step.", ""]
+        expected = f"`Module {number} complete. Your completion code:` and a code such as `M{number}-XXXX-XXXX`."
+        if number == 7:
+            expected += " Then `course_codes()` prints the seven codes to paste on the badge page."
+        expected += " If R reports a missing file, it names the step to run again."
+    return lines + qmd_chunk(chunk) + ['::: {.callout-tip title="Expected completion code" collapse="true"}', "", expected, "", ":::", ""]
 
 
 # Students receive Quarto notebooks. The R Markdown renderer stays in the registry for later use

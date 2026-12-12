@@ -587,6 +587,27 @@ Why does the setup check write a frequency report rather than only print a versi
 - The starting data have 2,016 sample wells and 299,523 variants, which represent 2,000 simulated people.
 - You learned the routine for every step: read, run, compare.
 
+### Your email for the course badge {#module-0-badge-email}
+
+Students who finish the main path can claim a [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge) to show on LinkedIn or other profiles. At the end of each module with practical work, R makes a short completion code from your results and your email address. Record the address once, now. Use an address that you read, because the badge link is sent there. The address stays in a file of your project and R sends it nowhere. The badge is optional: the analysis works the same without it.
+
+```{r badge_module_0, eval=FALSE}
+# 1. Load the course helpers.
+source("R/guided.R")
+# 2. Record your email address. Replace the example with your own address and keep the quotes.
+course_identity("your.name@studenti.unipi.it")
+# 3. Make and save the completion code of module 0.
+module_code("0")
+```
+
+Terminal equivalent: none. These are course helpers in R, not PLINK commands.
+
+<details><summary>Show the expected result</summary>
+
+`Saved. Your completion codes will be personal to` followed by your address, then `Module 0 complete. Your completion code:` and a code such as `M0-XXXX-XXXX`. Your code differs from the codes of other students, because it depends on your address. Module 1 is reading only and has no code.
+
+</details>
+
 ### How to use this guide {#using-this-guide}
 
 Use the same routine at every step: read, run, compare. Follow these actions:

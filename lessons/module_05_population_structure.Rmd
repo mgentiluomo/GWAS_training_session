@@ -660,4 +660,23 @@ Pruning lists, eigenvectors and eigenvalues, the scree plot (PNG), the working s
 - You applied the six-standard-deviation rule and excluded 33 outlier records.
 - 1,811 samples and 238,513 variants remain, with ten cohort PCs ready for the association model.
 
+### Completion code {#module-5-code}
+
+Make the completion code of module 5. R reads files that this module created, so run it after step 5.7. The code is part of the optional [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge).
+
+```{r badge_module_5, eval=FALSE}
+# 1. Load the course helpers.
+source("R/guided.R")
+# 2. Make and save the completion code of module 5.
+module_code("5")
+```
+
+Terminal equivalent: none. These are course helpers in R, not PLINK commands.
+
+<details><summary>Show the expected result</summary>
+
+`Module 5 complete. Your completion code:` and a code such as `M5-XXXX-XXXX`. If R reports a missing file, it names the step to run again. If it asks for an email address, run `course_identity()` from the end of module 0 first.
+
+</details>
+
 **Next:** module 6, where you run the association test and use these PCs as covariates.

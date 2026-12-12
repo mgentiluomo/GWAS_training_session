@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "7d51ac0c935abf29c2171838e9b18128d4391caa73e75f8f079e6ba2d87cc328"
+course_source_sha256: "83c840c6de19917b95819825dcdc43e6e5893a67d0a15409a7675a850e7cdb0e"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -282,6 +282,28 @@ R creates any lists needed between PLINK commands. On Windows, use `bin\plink2.e
 ```sh
 bin/plink2 --bfile data/course/lab_export/sim2026_lab --autosome --thin-count 20 --seed 20261111 --freq --out results/guided/s0-8_probe --threads 2 --memory 2048
 ```
+
+:::
+
+## Your email for the course badge {#module-0-badge-email}
+
+Optional. Record the address that will receive the [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge) link, then make the module 0 completion code. Replace the example address with your own. The address stays in your project.
+
+```{r}
+#| label: badge_module_0
+#| eval: false
+source("R/guided.R")  # <1>
+course_identity("your.name@studenti.unipi.it")  # <2>
+module_code("0")  # <3>
+```
+
+1. Load the course helpers.
+2. Record your email address. Replace the example with your own address and keep the quotes.
+3. Make and save the completion code of module 0.
+
+::: {.callout-tip title="Expected completion code" collapse="true"}
+
+`Saved. Your completion codes will be personal to` and your address, then `Module 0 complete. Your completion code:` and a code such as `M0-XXXX-XXXX`. Module 1 has no code.
 
 :::
 
