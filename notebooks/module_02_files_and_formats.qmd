@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "de606f5ba9e6e4e393faa4ded7f7cfc494d077cd55f6b126a4871acb2cf82dba"
+course_source_sha256: "22e61b2de30b562dfdc664dc3052ce53497d1c2876c1be2e00c6418136c94992"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -443,6 +443,26 @@ You get a full 2.8 checkpoint with 2,016 samples and 296,510 variants. The worki
 ::: {.callout-note title="PLINK terminal equivalent"}
 
 No PLINK equivalent
+
+:::
+
+## Completion code of module 2 {#module-2-code}
+
+Optional, for the [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge). R reads files that this module created, so run it after the last step.
+
+```{r}
+#| label: badge_module_2
+#| eval: false
+source("R/guided.R")  # <1>
+module_code("2")  # <2>
+```
+
+1. Load the course helpers.
+2. Make and save the completion code of module 2.
+
+::: {.callout-tip title="Expected completion code" collapse="true"}
+
+`Module 2 complete. Your completion code:` and a code such as `M2-XXXX-XXXX`. If R reports a missing file, it names the step to run again.
 
 :::
 

@@ -6,7 +6,7 @@
   "anchor": "step-7-6",
   "title": "Regional plot",
   "source": "lessons/module_07_plots_and_reporting.Rmd",
-  "source_sha256": "85361cea5bcc0fdaab7b0363d8301e3cf503c9156774ba9ed660a2d5b016a0db",
+  "source_sha256": "72a64d2b11efb850f78a99b2258fa662a9219bcaf4af267594903ea1f0c0230a",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Look closely at the three regions with genome-wide significant variants: L1 on chromosome 3, L2 on chromosome 9 and L3 on chromosome 12. We draw one plot for each region. Each variant is coloured by its LD with the lead variant of its region.",

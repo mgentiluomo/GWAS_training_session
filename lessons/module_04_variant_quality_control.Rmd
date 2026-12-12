@@ -752,4 +752,23 @@ Population structure, which means differences in ancestry between cases and cont
 - Step 4.5 removed 33 variants with impossible calls on X, Y or MT, and 306 duplicate entries.
 - You saved the module 4 checkpoint: 1,844 samples and 238,513 variants.
 
+### Completion code {#module-4-code}
+
+Make the completion code of module 4. R reads files that this module created, so run it after step 4.6. The code is part of the optional [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge).
+
+```{r badge_module_4, eval=FALSE}
+# 1. Load the course helpers.
+source("R/guided.R")
+# 2. Make and save the completion code of module 4.
+module_code("4")
+```
+
+Terminal equivalent: none. These are course helpers in R, not PLINK commands.
+
+<details><summary>Show the expected result</summary>
+
+`Module 4 complete. Your completion code:` and a code such as `M4-XXXX-XXXX`. If R reports a missing file, it names the step to run again. If it asks for an email address, run `course_identity()` from the end of module 0 first.
+
+</details>
+
 **Next:** Module 5 studies population structure, to check that cases and controls have similar ancestry.

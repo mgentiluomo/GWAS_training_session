@@ -678,4 +678,23 @@ In the folder `results/guided/`: `s6-8_gwas_summary_statistics.tsv` (the summary
 - The autosomal lambda is about 1.016.
 - You saved the results in a summary statistics file with eleven columns and a file that explains each column.
 
+### Completion code {#module-6-code}
+
+Make the completion code of module 6. R reads files that this module created, so run it after step 6.8. The code is part of the optional [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge).
+
+```{r badge_module_6, eval=FALSE}
+# 1. Load the course helpers.
+source("R/guided.R")
+# 2. Make and save the completion code of module 6.
+module_code("6")
+```
+
+Terminal equivalent: none. These are course helpers in R, not PLINK commands.
+
+<details><summary>Show the expected result</summary>
+
+`Module 6 complete. Your completion code:` and a code such as `M6-XXXX-XXXX`. If R reports a missing file, it names the step to run again. If it asks for an email address, run `course_identity()` from the end of module 0 first.
+
+</details>
+
 **Next:** Module 7 draws the QQ plot and the Manhattan plot, sets the thresholds, groups the correlated signals and reports the results.

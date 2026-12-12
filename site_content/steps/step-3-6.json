@@ -6,7 +6,7 @@
   "anchor": "step-3-6",
   "title": "Relatedness and duplicates",
   "source": "lessons/module_03_sample_quality_control.Rmd",
-  "source_sha256": "f3a59cdffe0a84259e4b32168975e3c624d279475038b010bb4933b0527819b7",
+  "source_sha256": "a47194feeb72ec8b924fe1b8f005c8638f06dedd24a2a78c4b43eaa9fa500161",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "We estimate the kinship of every pair of samples. We review the duplicates. We keep a set of unrelated samples for the main analysis.",

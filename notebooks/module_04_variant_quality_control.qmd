@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "590070cd5b754eb36f8d6fc9676a68e9bde1ea6bbab901085bdfa496a35008cd"
+course_source_sha256: "61cf212284c6dc64b4cb8d0652656cf0ee47971b139d3bd3d41e9dff1a478be6"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -542,6 +542,26 @@ The full module 4 checkpoint has 1,844 samples and 238,513 variants. The counts 
 ::: {.callout-note title="PLINK terminal equivalent"}
 
 No PLINK equivalent
+
+:::
+
+## Completion code of module 4 {#module-4-code}
+
+Optional, for the [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge). R reads files that this module created, so run it after the last step.
+
+```{r}
+#| label: badge_module_4
+#| eval: false
+source("R/guided.R")  # <1>
+module_code("4")  # <2>
+```
+
+1. Load the course helpers.
+2. Make and save the completion code of module 4.
+
+::: {.callout-tip title="Expected completion code" collapse="true"}
+
+`Module 4 complete. Your completion code:` and a code such as `M4-XXXX-XXXX`. If R reports a missing file, it names the step to run again.
 
 :::
 

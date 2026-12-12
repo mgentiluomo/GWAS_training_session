@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "105baffbef1a47293aacf3402fae6fa75924b3c3ae633e4ed322128cc2e5d54b"
+course_source_sha256: "86bdb612c2915895bfc4226bd1893ca3bda3dccd704a3b520e895a64f9bea2a8"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -446,6 +446,26 @@ If PLINK could not calculate a p-value, the file would show `NA`. It would never
 ::: {.callout-note title="PLINK terminal equivalent"}
 
 No PLINK equivalent
+
+:::
+
+## Completion code of module 6 {#module-6-code}
+
+Optional, for the [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge). R reads files that this module created, so run it after the last step.
+
+```{r}
+#| label: badge_module_6
+#| eval: false
+source("R/guided.R")  # <1>
+module_code("6")  # <2>
+```
+
+1. Load the course helpers.
+2. Make and save the completion code of module 6.
+
+::: {.callout-tip title="Expected completion code" collapse="true"}
+
+`Module 6 complete. Your completion code:` and a code such as `M6-XXXX-XXXX`. If R reports a missing file, it names the step to run again.
 
 :::
 

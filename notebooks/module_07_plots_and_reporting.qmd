@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "85361cea5bcc0fdaab7b0363d8301e3cf503c9156774ba9ed660a2d5b016a0db"
+course_source_sha256: "72a64d2b11efb850f78a99b2258fa662a9219bcaf4af267594903ea1f0c0230a"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -575,6 +575,28 @@ A final summary, three rows for the lead variants with alleles, odds ratios and 
 ::: {.callout-note title="PLINK terminal equivalent"}
 
 No PLINK equivalent
+
+:::
+
+## Completion code of module 7 {#module-7-code}
+
+Optional, for the [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge). R reads files that this module created, so run it after the last step.
+
+```{r}
+#| label: badge_module_7
+#| eval: false
+source("R/guided.R")  # <1>
+module_code("7")  # <2>
+course_codes()  # <3>
+```
+
+1. Load the course helpers.
+2. Make and save the completion code of module 7.
+3. Print all seven codes, ready to paste on the badge page.
+
+::: {.callout-tip title="Expected completion code" collapse="true"}
+
+`Module 7 complete. Your completion code:` and a code such as `M7-XXXX-XXXX`. Then `course_codes()` prints the seven codes to paste on the badge page. If R reports a missing file, it names the step to run again.
 
 :::
 

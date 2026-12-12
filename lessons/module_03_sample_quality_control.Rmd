@@ -1044,4 +1044,23 @@ The full checkpoint `checkpoints/3.8/state.*`, the working files `s3-8_state.*` 
 - Plate P14 had a lower call rate than the other plates. We removed its 76 remaining wells.
 - The module ends with 1,844 samples and 296,360 variants, saved as the checkpoint at step 3.8.
 
+### Completion code {#module-3-code}
+
+Make the completion code of module 3. R reads files that this module created, so run it after step 3.8. The code is part of the optional [course badge](https://www.manuelgentiluomo.it/teaching/gwas/badge).
+
+```{r badge_module_3, eval=FALSE}
+# 1. Load the course helpers.
+source("R/guided.R")
+# 2. Make and save the completion code of module 3.
+module_code("3")
+```
+
+Terminal equivalent: none. These are course helpers in R, not PLINK commands.
+
+<details><summary>Show the expected result</summary>
+
+`Module 3 complete. Your completion code:` and a code such as `M3-XXXX-XXXX`. If R reports a missing file, it names the step to run again. If it asks for an email address, run `course_identity()` from the end of module 0 first.
+
+</details>
+
 **Next:** Module 4 checks the quality of the variants (variant QC).
