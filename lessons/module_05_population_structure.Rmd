@@ -436,11 +436,25 @@ Stop at the first error message. Check the input file named in the message and t
 
 </details>
 
-### Optional: a 3D plot with ellipses
+### Quick check
 
-<details><summary>Show the optional 3D plot</summary>
+Does overlap with a reference group prove a person's nationality?
 
-This box is not part of the main path. No later step uses it. The code is not run by default. It draws the three first components in one rotating 3D picture. A 95% ellipse is drawn around each reference group. An ellipse shows where about 95% of the points of a group are expected to lie. The code needs the package `rgl`, which step 0.5 does not install. To install it once, type `install.packages("rgl")` in the R console. On macOS, `rgl` may also need the free program XQuartz. If the package does not install, or no window opens, skip this box. The code does nothing when `rgl` is missing.
+<details><summary>Show the answer</summary>
+
+No. The plot summarises genetic variation compared with a chosen reference. It does not show nationality or ethnicity.
+
+</details>
+
+### Files created
+
+`s5-5_reference_projection.png` (PC1 and PC2), `s5-5_reference_projection_pc1_pc3.png` (PC1 and PC3) and `s5-5_reference_projection_pc2_pc3.png` (PC2 and PC3).
+
+<!-- Figure placeholder. Gemini prompt: Create a schematic reference PCA beside a projection PCA, with a clear legend explaining fixed reference axes, arbitrary PC signs and study projection. Label all axes; use both shapes and a colour-blind-safe palette. Do not reproduce individual data points or infer ethnic identity. -->
+
+<details><summary>Another approach (optional)</summary>
+
+**A 3D plot with ellipses.** This box is not part of the main path. No later step uses it. The code is not run by default. It draws the three first components in one rotating 3D picture. A 95% ellipse is drawn around each reference group. An ellipse shows where about 95% of the points of a group are expected to lie. The code needs the package `rgl`, which step 0.5 does not install. To install it once, type `install.packages("rgl")` in the R console. On macOS, `rgl` may also need the free program XQuartz. If the package does not install, or no window opens, skip this box. The code does nothing when `rgl` is missing.
 
 ```{r s5-5_optional_3d, eval=FALSE}
 # Optional. Needs the rgl package: install.packages("rgl")
@@ -462,21 +476,6 @@ if (requireNamespace("rgl", quietly = TRUE)) {
 
 </details>
 
-### Quick check
-
-Does overlap with a reference group prove a person's nationality?
-
-<details><summary>Show the answer</summary>
-
-No. The plot summarises genetic variation compared with a chosen reference. It does not show nationality or ethnicity.
-
-</details>
-
-### Files created
-
-`s5-5_reference_projection.png` (PC1 and PC2), `s5-5_reference_projection_pc1_pc3.png` (PC1 and PC3) and `s5-5_reference_projection_pc2_pc3.png` (PC2 and PC3).
-
-<!-- Figure placeholder. Gemini prompt: Create a schematic reference PCA beside a projection PCA, with a clear legend explaining fixed reference axes, arbitrary PC signs and study projection. Label all axes; use both shapes and a colour-blind-safe palette. Do not reproduce individual data points or infer ethnic identity. -->
 
 ## 5.6 Define an ancestry-matched cohort {#step-5-6}
 

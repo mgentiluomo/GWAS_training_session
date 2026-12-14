@@ -503,7 +503,7 @@ guided_snapshot(cfg, "4.6", guided_path(cfg, "4.5"), 1844, 238513, parent = "4.5
 check_step("4.6", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_05_population_structure.Rmd
-# SHA-256: 74cb00222d7329f8d086418ea010341eba8d8533b95fc965502f8df3d93f3df8
+# SHA-256: 854e57f32af4fc7763e487e9bd5985cfde6ae59c9768c04c782543cc9522c983
 
 # Chunk: setup
 source("R/guided.R")
