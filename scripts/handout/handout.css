@@ -24,7 +24,7 @@ a { color: inherit; }
 .toc li { padding: 0.6mm 0; break-inside: avoid; }
 .toc span { display: inline-block; width: 9mm; font-weight: 600; color: var(--rule); }
 .coverfoot { margin-top: auto; font-size: 8.5pt; color: var(--muted); border-top: 1px solid var(--border); padding-top: 4mm; }
-.lic { font-size: 7.8pt; }
+.lic { font-size: 7pt; margin-bottom: 0.3em; }
 
 .step { page-break-before: always; }
 .stephead { display: flex; gap: 6mm; justify-content: space-between; align-items: flex-start; border-top: 3px solid var(--rule); padding-top: 4mm; margin-bottom: 4mm; }

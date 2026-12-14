@@ -42,5 +42,27 @@ class HandoutTest(unittest.TestCase):
             self.assertNotIn("](docs/", text, path.name)
 
 
+@unittest.skipUnless(importlib.util.find_spec("pikepdf") is not None, "pikepdf is needed")
+class StampTest(unittest.TestCase):
+    def test_stamp_adds_metadata_and_invisible_line(self):
+        import pikepdf
+        sys.path.insert(0, str(ROOT / "scripts/handout"))
+        import stamp_handout
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "example.pdf"
+            pdf = pikepdf.new()
+            pdf.add_blank_page()
+            pdf.save(path)
+            record = stamp_handout.stamp(path, "test-label")
+            with pikepdf.open(path) as stamped:
+                self.assertEqual(str(stamped.docinfo["/Author"]), "Manuel Gentiluomo")
+                self.assertIn(record["id"], str(stamped.open_metadata()["dc:rights"]))
+                content = b"".join(c.read_bytes() for c in [stamped.pages[0].obj.Contents]
+                                   if isinstance(c, pikepdf.Stream)) if isinstance(stamped.pages[0].obj.Contents, pikepdf.Stream) \
+                    else b"".join(c.read_bytes() for c in stamped.pages[0].obj.Contents)
+                self.assertIn(b"3 Tr", content)
+                self.assertIn(record["id"].encode(), content)
+
+
 if __name__ == "__main__":
     unittest.main()

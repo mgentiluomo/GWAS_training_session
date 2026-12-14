@@ -51,6 +51,12 @@ def data_release() -> str:
     return match.group(1) if match else ""
 
 
+def copyright_year() -> str:
+    """The year of the data release, so that a rebuild gives the same file."""
+    match = re.search(r"(\d{4})", data_release())
+    return match.group(1) if match else ""
+
+
 def load_glossary() -> dict[str, tuple[str, str]]:
     text = (ROOT / "docs/glossary.md").read_text(encoding="utf-8")
     pattern = re.compile(r"^### (.+?) \{#([\w-]+)\}\n\n(.+?)(?=\n### |\Z)", re.S | re.M)
@@ -263,12 +269,12 @@ def module_html(key: str, module: dict, steps: list[dict], r: Renderer, volume: 
 
 
 def cover_footer() -> str:
-    return ('<div class="coverfoot"><p>Manuel Gentiluomo, Department of Biology, University of Pisa. '
-            'Course website: manuelgentiluomo.it/teaching/gwas. '
+    return ('<div class="coverfoot"><p>Course website: manuelgentiluomo.it/teaching/gwas. '
             'Each step has a QR code that opens its interactive page.</p>'
             f'<p class="lic">Commands tested with {html.escape(config_value("tested_plink_version"))} '
             f'on the course data release {html.escape(data_release())}. The data are simulated and deterministic, '
-            'so correct work gives exactly the expected results. '
+            'so correct work gives exactly the expected results.</p>'
+            f'<p class="lic">© {copyright_year()} M. Gentiluomo, University of Pisa. '
             'Text, figures and simulated data: CC BY-NC-SA 4.0. Code: MIT.</p></div>')
 
 
