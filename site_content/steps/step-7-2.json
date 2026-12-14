@@ -6,7 +6,7 @@
   "anchor": "step-7-2",
   "title": "Genomic inflation factor",
   "source": "lessons/module_07_plots_and_reporting.Rmd",
-  "source_sha256": "72a64d2b11efb850f78a99b2258fa662a9219bcaf4af267594903ea1f0c0230a",
+  "source_sha256": "cb6e19e507032c87a5268978fe352bd2eed37ddc5d67ea1fae86036a5add8dba",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Calculate lambda for the autosomal variants. Then read it together with the QQ plot.",

@@ -38,7 +38,7 @@ cfg <- guided_init()
 where_am_i(data_dir = cfg$data_dir, work_dir = cfg$out)
 
 # Source: lessons/module_01_from_dna_to_array_data.Rmd
-# SHA-256: 149af8ad82cd668a5b55950ddf68f1987fa150ef1bbf118abf0f83360ec11bba
+# SHA-256: ff7a2f2da8bc1b01b2e5a05916ad830fb81ccf3cb1c424f1315937040cd3e5d5
 
 # Chunk: setup
 source("R/guided.R")
@@ -823,7 +823,7 @@ guided_artifact_checkpoint(cfg, "6.8", c(stats_file, dictionary_file), parent = 
 check_step("6.8", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_07_plots_and_reporting.Rmd
-# SHA-256: 72a64d2b11efb850f78a99b2258fa662a9219bcaf4af267594903ea1f0c0230a
+# SHA-256: cb6e19e507032c87a5268978fe352bd2eed37ddc5d67ea1fae86036a5add8dba
 
 # Chunk: setup
 source("R/guided.R")

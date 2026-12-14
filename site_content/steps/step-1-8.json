@@ -6,7 +6,7 @@
   "anchor": "step-1-8",
   "title": "Where genetic data come from",
   "source": "lessons/module_01_from_dna_to_array_data.Rmd",
-  "source_sha256": "149af8ad82cd668a5b55950ddf68f1987fa150ef1bbf118abf0f83360ec11bba",
+  "source_sha256": "ff7a2f2da8bc1b01b2e5a05916ad830fb81ccf3cb1c424f1315937040cd3e5d5",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Reading, about 5 minutes. You can come back to it later.\n\nCompare ways to measure genetic variation. This course uses simulated array data.",
