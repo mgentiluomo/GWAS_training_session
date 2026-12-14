@@ -64,7 +64,6 @@ Install R from [CRAN](https://cran.r-project.org/), the official website for R. 
 After the installation you should see a new program called R. On Windows it is in the Start menu. On macOS it is in the Applications folder.
 
 <!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-1_r_download_windows.png", "platform": "windows", "placement": "what_we_do", "alt_text": "CRAN page showing the Windows R download link."} -->
-<!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-1_r_download_macos.png", "platform": "macos", "placement": "what_we_do", "alt_text": "CRAN page showing the Apple Silicon and Intel R installer choices."} -->
 
 ### Why
 
@@ -135,7 +134,6 @@ No code to run. Open RStudio from your applications menu. Find the Console pane 
 RStudio opens and the Console pane shows a `>` prompt. No calculation is required yet.
 
 <!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-2_rstudio_console_windows.png", "platform": "windows", "placement": "expected_result", "alt_text": "RStudio on Windows with the Console tab selected and an empty R prompt."} -->
-<!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-2_rstudio_console_macos.png", "platform": "macos", "placement": "expected_result", "alt_text": "RStudio on macOS with the Console tab selected and an empty R prompt."} -->
 
 </details>
 
@@ -219,7 +217,6 @@ Open the project, then open this notebook. Follow these actions:
 3. Run commands in the console. Always work from the [project root](../docs/glossary.md#working-directory), which is the main folder of the project.
 
 <!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-4_project_panes_windows.png", "platform": "windows", "placement": "what_we_do", "alt_text": "Course project open in RStudio on Windows, with the lesson in Source beside Console and Files."} -->
-<!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-4_project_panes_macos.png", "platform": "macos", "placement": "what_we_do", "alt_text": "Course project open in RStudio on macOS, with the lesson in Source beside Console and Files."} -->
 
 ### Why
 
@@ -367,7 +364,6 @@ Run this command yourself; the whole-path script omits it. It finishes in a few 
 R prints one line. On the first run it is `PLINK 2 2.0.0-b.1.4 is ready in bin/ (windows-x86_64, from the package).` The system name in brackets matches your computer. If the file is already there, R prints `The course PLINK 2 program is already in bin/ and has the expected version.` The folder `bin` now holds `plink2.exe` on Windows, or `plink2` on macOS or Linux.
 
 <!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-6_plink_executable_windows.png", "platform": "windows", "placement": "expected_result", "alt_text": "Windows File Explorer showing plink2.exe in the course bin folder."} -->
-<!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-6_plink_executable_macos.png", "platform": "macos", "placement": "expected_result", "alt_text": "macOS Finder showing plink2 in the course bin folder."} -->
 
 </details>
 
@@ -436,7 +432,6 @@ Enter. You will not see the letters appear. Do not write the password in this
 notebook, a shared script or your command history. You do not need 7-Zip.
 
 <!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-7_password_prompt_windows.png", "platform": "windows", "placement": "command", "alt_text": "Empty masked course password prompt opened from RStudio on Windows."} -->
-<!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-7_password_prompt_macos.png", "platform": "macos", "placement": "command", "alt_text": "Empty masked course password prompt opened from RStudio on macOS."} -->
 
 <details><summary>Show the expected result</summary>
 
@@ -479,7 +474,6 @@ instructor if needed. Never bypass a checksum failure. See
 [troubleshooting](../docs/troubleshooting.md).
 
 <!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-7_incomplete_data_error_windows.png", "platform": "windows", "placement": "troubleshooting", "alt_text": "RStudio Console on Windows showing an incomplete-data error and its backup recovery command."} -->
-<!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-7_incomplete_data_error_macos.png", "platform": "macos", "placement": "troubleshooting", "alt_text": "RStudio Console on macOS showing an incomplete-data error and its backup recovery command."} -->
 
 </details>
 
@@ -558,7 +552,6 @@ The guided starting data have 2,016 sample wells and 299,523 variants, represent
 <!-- verification_note:start -->Verification: the same package, genotype and PLINK read/write checks passed on Windows before this output change.<!-- verification_note:end -->
 
 <!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-8_preflight_success_windows.png", "platform": "windows", "placement": "expected_result", "alt_text": "Successful Windows setup check in RStudio, with Preflight passed and the R prompt visible."} -->
-<!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s0-8_preflight_success_macos.png", "platform": "macos", "placement": "expected_result", "alt_text": "Successful macOS setup check in RStudio, with Preflight passed and the R prompt visible."} -->
 
 </details>
 

@@ -241,7 +241,7 @@ class CourseExportsTests(unittest.TestCase):
                 if figure["kind"] == "placeholder":
                     self.assertIsNone(figure["asset"])
                     self.assertTrue(figure["gemini_prompt"])
-                elif figure["kind"] == "schematic":
+                elif figure["kind"] in ("schematic", "result"):
                     self.assertEqual(figure["asset"], figure["asset_path"])
                     self.assertTrue((ROOT / figure["asset_path"]).is_file())
                     self.assertTrue(figure["caption"] and figure["made_by"])
@@ -256,10 +256,11 @@ class CourseExportsTests(unittest.TestCase):
 
     def test_screenshot_capture_list_matches_notebook_declarations(self):
         screenshots = [(r, f) for r in self.records for f in r["figures"] if f["kind"] == "screenshot"]
-        self.assertEqual(len(screenshots), 16)
-        expected = {"0.1": 2, "0.2": 2, "0.4": 2, "0.6": 2, "0.7": 4, "0.8": 2, "5.5": 2}
+        self.assertEqual(len(screenshots), 8)
+        expected = {"0.1": 1, "0.2": 1, "0.4": 1, "0.6": 1, "0.7": 2, "0.8": 1, "5.5": 1}
         self.assertEqual({step: sum(r["id"] == step for r, _ in screenshots) for step in expected}, expected)
-        self.assertEqual(len({f["asset_path"] for _, f in screenshots}), 16)
+        self.assertEqual(len({f["asset_path"] for _, f in screenshots}), 8)
+        self.assertTrue(all(f["platform"] == "windows" and f["asset"] for _, f in screenshots))
         checklist = (ROOT / "docs/screenshot_list.md").read_text(encoding="utf-8")
         for record, figure in screenshots:
             self.assertIn(Path(figure["asset_path"]).name, checklist)

@@ -20,3 +20,4 @@ third_party/plink2/programs/
 
 # Generated student handouts (published on the website, see scripts/handout/README.md)
 handouts/
+!Figures/results/

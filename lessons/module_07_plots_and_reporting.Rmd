@@ -92,6 +92,9 @@ if (requireNamespace("knitr", quietly = TRUE) && knitr::is_html_output()) {
 }
 ```
 
+
+<!-- result_figure: {"asset_path": "Figures/results/s7-1_qq.png", "placement": "expected_result", "alt_text": "QQ plot titled Adjusted simulated GWAS: autosomal QQ plot, with the label lambda GC = 1.016. The horizontal axis is expected minus log10 p and the vertical axis is observed minus log10 p. The points follow the diagonal up to an expected value of about 3, then a few points rise above it. The highest point is at an observed value of about 16.", "caption": "Expected result on the course data. Most tests follow the diagonal and only a few true signals depart from it at the top. A lambda of 1.016 shows no broad inflation.", "made_by": "Course code of step 7.1, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2"} -->
+
 </details>
 
 <details><summary>If something goes wrong</summary>
@@ -252,6 +255,9 @@ if (requireNamespace("knitr", quietly = TRUE) && knitr::is_html_output()) {
   knitr::include_graphics(normalizePath(guided_path(cfg, "7.3", "manhattan_suggestive.png"), winslash = "/", mustWork = FALSE), rel_path = FALSE)
 }
 ```
+
+
+<!-- result_figure: {"asset_path": "Figures/results/s7-3_manhattan.png", "placement": "expected_result", "alt_text": "Manhattan plot titled Simulated GWAS: age, sex and ten PCs. The horizontal axis shows chromosomes 1 to 22 in alternating colours and the vertical axis is minus log10 p. A dashed line marks the genome-wide threshold of 5e-8. Three peaks pass the line and their lead variants are labelled: rs1994750 on chromosome 3 at about 12.5, rs10820598 on chromosome 9 at about 16 and rs7953249 on chromosome 12 at about 10. Smaller peaks below the line are visible on chromosomes 12 and 18.", "caption": "Expected result on the course data. Three regions pass the genome-wide threshold. Each labelled point is the lead variant of its region, not proof of a causal gene.", "made_by": "Course code of step 7.3, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2"} -->
 
 </details>
 
@@ -512,6 +518,9 @@ if (requireNamespace("knitr", quietly = TRUE) && knitr::is_html_output()) {
 }
 ```
 
+
+<!-- result_figure: {"asset_path": "Figures/results/s7-6_regional.png", "placement": "expected_result", "alt_text": "Regional plot titled L2: association and LD to the lead. The horizontal axis is GRCh38 chromosome 9 position from about 95.9 to 96.9 Mb and the vertical axis is minus log10 p. A dashed line marks the genome-wide threshold of 5e-8. The lead variant rs10820598 is a large black diamond at about 96.43 Mb and a height of about 16. Three nearby variants pass the threshold, at heights between about 9.6 and 12.8, and are coloured blue for high r2 with the lead. All other variants are yellow or light green, for low r2, and lie below a height of 3. A colour bar on the right shows r2 with the lead from 0 to 1.", "caption": "Expected result on the course data for region L2. The variants that pass the threshold are strongly correlated with the lead, so they form one signal rather than four.", "made_by": "Course code of step 7.6, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2"} -->
+
 </details>
 
 <details><summary>If something goes wrong</summary>
@@ -653,6 +662,9 @@ if (requireNamespace("knitr", quietly = TRUE) && knitr::is_html_output()) {
   knitr::include_graphics(normalizePath(guided_path(cfg, "7.7", "manhattan_comparison.png"), winslash = "/", mustWork = FALSE), rel_path = FALSE)
 }
 ```
+
+
+<!-- result_figure: {"asset_path": "Figures/results/s7-7_qq_comparison.png", "placement": "expected_result", "alt_text": "Three QQ plots side by side with the same axes. From left to right: no sample or variant QC and no PCs, lambda GC = 1.655; QC but no PCs, lambda GC = 1.546; QC and ten PCs, lambda GC = 1.016. The departure of the points from the diagonal becomes smaller from left to right.", "caption": "Expected result on the course data. Without QC and without PCs, many tests depart from the diagonal. QC and then ten PCs bring the test statistics back towards the null.", "made_by": "Course code of step 7.7, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2"} -->
 
 </details>
 

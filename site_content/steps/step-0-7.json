@@ -6,7 +6,7 @@
   "anchor": "step-0-7",
   "title": "Request the password and download the data",
   "source": "lessons/module_00_preparation.Rmd",
-  "source_sha256": "83c840c6de19917b95819825dcdc43e6e5893a67d0a15409a7675a850e7cdb0e",
+  "source_sha256": "140b64833f4786ad9f8e981716b5be7cd2d3612de49ce95951b640de8db3d8a5",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Request the course password, then download the matching encrypted data with `download_course_data()`. The data are published in [GitHub Release data-2026.1](https://github.com/mgentiluomo/GWAS_training_session/releases/tag/data-2026.1). The download URLs and SHA-256 checksums are set in `config.R`. The package contains 108 files.",
@@ -40,16 +40,7 @@
       "platform": "windows",
       "placement": "command",
       "alt_text": "Empty masked course password prompt opened from RStudio on Windows.",
-      "asset": null,
-      "reviewed": false
-    },
-    {
-      "kind": "screenshot",
-      "asset_path": "Figures/screenshots/s0-7_password_prompt_macos.png",
-      "platform": "macos",
-      "placement": "command",
-      "alt_text": "Empty masked course password prompt opened from RStudio on macOS.",
-      "asset": null,
+      "asset": "Figures/screenshots/s0-7_password_prompt_windows.png",
       "reviewed": false
     },
     {
@@ -58,16 +49,7 @@
       "platform": "windows",
       "placement": "troubleshooting",
       "alt_text": "RStudio Console on Windows showing an incomplete-data error and its backup recovery command.",
-      "asset": null,
-      "reviewed": false
-    },
-    {
-      "kind": "screenshot",
-      "asset_path": "Figures/screenshots/s0-7_incomplete_data_error_macos.png",
-      "platform": "macos",
-      "placement": "troubleshooting",
-      "alt_text": "RStudio Console on macOS showing an incomplete-data error and its backup recovery command.",
-      "asset": null,
+      "asset": "Figures/screenshots/s0-7_incomplete_data_error_windows.png",
       "reviewed": false
     }
   ],

@@ -6,7 +6,7 @@
   "anchor": "step-7-6",
   "title": "Regional plot",
   "source": "lessons/module_07_plots_and_reporting.Rmd",
-  "source_sha256": "cb6e19e507032c87a5268978fe352bd2eed37ddc5d67ea1fae86036a5add8dba",
+  "source_sha256": "b0c1b2815221c593043784c2282cf00417b56a78636757c869a2a780e93e4219",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Look closely at the three regions with genome-wide significant variants: L1 on chromosome 3, L2 on chromosome 9 and L3 on chromosome 12. We draw one plot for each region. Each variant is coloured by its LD with the lead variant of its region.",
@@ -91,10 +91,13 @@
   },
   "figures": [
     {
-      "kind": "placeholder",
-      "asset": null,
-      "gemini_prompt": "Create a labelled teaching schematic for Regional plot. Use shapes and text as well as colour. Do not invent numeric course results, gene annotations or individual identities. This complements the tested R plot; it does not replace it.",
-      "alt_text": "Four L2 variants on chromosome 9 pass the genome-wide threshold, and the lead variant rs10820598 is labelled. Colour from pale yellow to dark purple shows LD with the lead.",
+      "kind": "result",
+      "asset_path": "Figures/results/s7-6_regional.png",
+      "asset": "Figures/results/s7-6_regional.png",
+      "placement": "expected_result",
+      "alt_text": "Regional plot titled L2: association and LD to the lead. The horizontal axis is GRCh38 chromosome 9 position from about 95.9 to 96.9 Mb and the vertical axis is minus log10 p. A dashed line marks the genome-wide threshold of 5e-8. The lead variant rs10820598 is a large black diamond at about 96.43 Mb and a height of about 16. Three nearby variants pass the threshold, at heights between about 9.6 and 12.8, and are coloured blue for high r2 with the lead. All other variants are yellow or light green, for low r2, and lie below a height of 3. A colour bar on the right shows r2 with the lead from 0 to 1.",
+      "caption": "Expected result on the course data for region L2. The variants that pass the threshold are strongly correlated with the lead, so they form one signal rather than four.",
+      "made_by": "Course code of step 7.6, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2",
       "reviewed": false
     }
   ],

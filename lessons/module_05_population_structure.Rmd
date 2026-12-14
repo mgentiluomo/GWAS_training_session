@@ -402,7 +402,7 @@ R reads or calculates the displayed values without changing the genotype files.
 
 <details><summary>Show the expected result</summary>
 
-A labelled plot of the reference with the projected study. Most study samples fall on the European reference pattern. A small number extend elsewhere. The key is outside the plot, on the right, so it hides no points. A PC can flip its sign (its direction on the axis) without changing its meaning. R saves three pictures as PNG files and prints the path of each one. The first picture shows PC1 and PC2. The other two show PC1 with PC3 and PC2 with PC3, with the same colours and symbols. It does not show the pictures in the console. To see it, open the file from the Files pane of RStudio (click the file name, then choose "View File").
+A labelled plot of the reference with the projected study. Most study samples fall on the European reference pattern. A small number extend elsewhere. The key is outside the plot, on the right, so it hides no points. A PC can flip its sign (its direction on the axis) without changing its meaning. The three pictures are saved in the folder `results/guided`. In the Files pane, open that folder and click a picture. Your computer opens it in its own image viewer. On Windows, it may first ask which program to use. R saves three pictures as PNG files and prints the path of each one. The first picture shows PC1 and PC2. The other two show PC1 with PC3 and PC2 with PC3, with the same colours and symbols. It does not show the pictures in the console. To see it, open the file from the Files pane of RStudio (click the file name, then choose "View File").
 
 <!-- verification_note:start -->The tested PLINK version is defined in `config.R` and recorded in
 `software_versions.txt`. Validation: executable chunks and the expected counts passed on Windows.<!-- verification_note:end -->
@@ -425,8 +425,10 @@ if (requireNamespace("knitr", quietly = TRUE) && knitr::is_html_output()) {
 }
 ```
 
-<!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s5-5_saved_plot_preview_windows.png", "platform": "windows", "placement": "expected_result", "alt_text": "Saved reference PCA image opened from RStudio Files on Windows, showing labelled axes and reference groups."} -->
-<!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s5-5_saved_plot_preview_macos.png", "platform": "macos", "placement": "expected_result", "alt_text": "Saved reference PCA image opened from RStudio Files on macOS, showing labelled axes and reference groups."} -->
+<!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s5-5_saved_plot_preview_windows.png", "platform": "windows", "placement": "expected_result", "alt_text": "RStudio on Windows with the step 5.5 notebook section open and the Files pane in results/guided, listing the three saved s5-5 PNG pictures."} -->
+
+
+<!-- result_figure: {"asset_path": "Figures/results/s5-5_reference_projection.png", "placement": "expected_result", "alt_text": "Scatter plot titled GRCh38 reference and projected simulated study: PC1 and PC2. The horizontal axis is reference PC1 score and the vertical axis is reference PC2 score. The 1000 Genomes reference groups form separate clusters with different symbols: AFR as circles along a diagonal on the left, EAS as triangles at the top right, SAS as crosses in the middle right and EUR as plus signs at the bottom right. Nearly all projected study samples, shown as small black points, lie on the EUR cluster. A few study points fall within the AFR, SAS and EAS clusters.", "caption": "Expected result on the course data. The reference defines the axes and the study samples are projected onto them. Most study samples overlap the European reference group. The few that fall elsewhere are examined in step 5.6.", "made_by": "Course code of step 5.5, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2"} -->
 
 </details>
 
@@ -436,11 +438,25 @@ Stop at the first error message. Check the input file named in the message and t
 
 </details>
 
-### Optional: a 3D plot with ellipses
+### Quick check
 
-<details><summary>Show the optional 3D plot</summary>
+Does overlap with a reference group prove a person's nationality?
 
-This box is not part of the main path. No later step uses it. The code is not run by default. It draws the three first components in one rotating 3D picture. A 95% ellipse is drawn around each reference group. An ellipse shows where about 95% of the points of a group are expected to lie. The code needs the package `rgl`, which step 0.5 does not install. To install it once, type `install.packages("rgl")` in the R console. On macOS, `rgl` may also need the free program XQuartz. If the package does not install, or no window opens, skip this box. The code does nothing when `rgl` is missing.
+<details><summary>Show the answer</summary>
+
+No. The plot summarises genetic variation compared with a chosen reference. It does not show nationality or ethnicity.
+
+</details>
+
+### Files created
+
+`s5-5_reference_projection.png` (PC1 and PC2), `s5-5_reference_projection_pc1_pc3.png` (PC1 and PC3) and `s5-5_reference_projection_pc2_pc3.png` (PC2 and PC3).
+
+<!-- Figure placeholder. Gemini prompt: Create a schematic reference PCA beside a projection PCA, with a clear legend explaining fixed reference axes, arbitrary PC signs and study projection. Label all axes; use both shapes and a colour-blind-safe palette. Do not reproduce individual data points or infer ethnic identity. -->
+
+<details><summary>Another approach (optional)</summary>
+
+**A 3D plot with ellipses.** This box is not part of the main path. No later step uses it. The code is not run by default. It draws the three first components in one rotating 3D picture. A 95% ellipse is drawn around each reference group. An ellipse shows where about 95% of the points of a group are expected to lie. The code needs the package `rgl`, which step 0.5 does not install. To install it once, type `install.packages("rgl")` in the R console. On macOS, `rgl` may also need the free program XQuartz. If the package does not install, or no window opens, skip this box. The code does nothing when `rgl` is missing.
 
 ```{r s5-5_optional_3d, eval=FALSE}
 # Optional. Needs the rgl package: install.packages("rgl")
@@ -462,21 +478,6 @@ if (requireNamespace("rgl", quietly = TRUE)) {
 
 </details>
 
-### Quick check
-
-Does overlap with a reference group prove a person's nationality?
-
-<details><summary>Show the answer</summary>
-
-No. The plot summarises genetic variation compared with a chosen reference. It does not show nationality or ethnicity.
-
-</details>
-
-### Files created
-
-`s5-5_reference_projection.png` (PC1 and PC2), `s5-5_reference_projection_pc1_pc3.png` (PC1 and PC3) and `s5-5_reference_projection_pc2_pc3.png` (PC2 and PC3).
-
-<!-- Figure placeholder. Gemini prompt: Create a schematic reference PCA beside a projection PCA, with a clear legend explaining fixed reference axes, arbitrary PC signs and study projection. Label all axes; use both shapes and a colour-blind-safe palette. Do not reproduce individual data points or infer ethnic identity. -->
 
 ## 5.6 Define an ancestry-matched cohort {#step-5-6}
 
@@ -629,6 +630,9 @@ if (requireNamespace("knitr", quietly = TRUE) && knitr::is_html_output()) {
   knitr::include_graphics(normalizePath(guided_path(cfg, "5.7", "scree.png"), winslash = "/", mustWork = FALSE), rel_path = FALSE)
 }
 ```
+
+
+<!-- result_figure: {"asset_path": "Figures/results/s5-7_scree.png", "placement": "expected_result", "alt_text": "Scree plot titled Retained cohort: first ten PCs. The horizontal axis is PC number from 1 to 10 and the vertical axis is eigenvalue. PC1 has an eigenvalue of about 14. The eigenvalue drops sharply to about 1.4 at PC2 and stays almost flat from PC2 to PC10.", "caption": "Expected result on the course data. One component stands out and the rest are flat. Ten PCs are still used in the association, because the number was fixed before looking at the results.", "made_by": "Course code of step 5.7, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2"} -->
 
 </details>
 

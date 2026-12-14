@@ -6,7 +6,7 @@
   "anchor": "step-7-3",
   "title": "Manhattan plot",
   "source": "lessons/module_07_plots_and_reporting.Rmd",
-  "source_sha256": "cb6e19e507032c87a5268978fe352bd2eed37ddc5d67ea1fae86036a5add8dba",
+  "source_sha256": "b0c1b2815221c593043784c2282cf00417b56a78636757c869a2a780e93e4219",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Draw a Manhattan plot of the association results along the autosomes. The plot reads the summary statistics file made at step 6.8.",
@@ -37,10 +37,13 @@
   },
   "figures": [
     {
-      "kind": "placeholder",
-      "asset": null,
-      "gemini_prompt": "Draw a schematic Manhattan plot with clearly labelled chromosomes and the conventional 5e-8 line. Mark a group of correlated points as one region, and state that a peak does not identify a causal gene. Do not invent gene annotations.",
-      "alt_text": "Autosomal association peaks exceed the genome-wide threshold of 5e-8 on chromosomes 3, 9 and 12. The lead variant of each peak is labelled with its rs number.",
+      "kind": "result",
+      "asset_path": "Figures/results/s7-3_manhattan.png",
+      "asset": "Figures/results/s7-3_manhattan.png",
+      "placement": "expected_result",
+      "alt_text": "Manhattan plot titled Simulated GWAS: age, sex and ten PCs. The horizontal axis shows chromosomes 1 to 22 in alternating colours and the vertical axis is minus log10 p. A dashed line marks the genome-wide threshold of 5e-8. Three peaks pass the line and their lead variants are labelled: rs1994750 on chromosome 3 at about 12.5, rs10820598 on chromosome 9 at about 16 and rs7953249 on chromosome 12 at about 10. Smaller peaks below the line are visible on chromosomes 12 and 18.",
+      "caption": "Expected result on the course data. Three regions pass the genome-wide threshold. Each labelled point is the lead variant of its region, not proof of a causal gene.",
+      "made_by": "Course code of step 7.3, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2",
       "reviewed": false
     }
   ],

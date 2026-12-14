@@ -6,7 +6,7 @@
 # Interactive installation/download chunks are omitted; no password is stored here.
 
 # Source: lessons/module_00_preparation.Rmd
-# SHA-256: 83c840c6de19917b95819825dcdc43e6e5893a67d0a15409a7675a850e7cdb0e
+# SHA-256: 140b64833f4786ad9f8e981716b5be7cd2d3612de49ce95951b640de8db3d8a5
 
 # Chunk: s0-4_project
 # 1. Show the folder where R looks for files.
@@ -503,7 +503,7 @@ guided_snapshot(cfg, "4.6", guided_path(cfg, "4.5"), 1844, 238513, parent = "4.5
 check_step("4.6", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_05_population_structure.Rmd
-# SHA-256: 74cb00222d7329f8d086418ea010341eba8d8533b95fc965502f8df3d93f3df8
+# SHA-256: d9e66542dbcca71e22fe3937bfb68be49c0f03031cc65bb6ff8f482616d85930
 
 # Chunk: setup
 source("R/guided.R")
@@ -823,7 +823,7 @@ guided_artifact_checkpoint(cfg, "6.8", c(stats_file, dictionary_file), parent = 
 check_step("6.8", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_07_plots_and_reporting.Rmd
-# SHA-256: cb6e19e507032c87a5268978fe352bd2eed37ddc5d67ea1fae86036a5add8dba
+# SHA-256: b0c1b2815221c593043784c2282cf00417b56a78636757c869a2a780e93e4219
 
 # Chunk: setup
 source("R/guided.R")

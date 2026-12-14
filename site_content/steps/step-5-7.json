@@ -6,7 +6,7 @@
   "anchor": "step-5-7",
   "title": "Cohort PCs and how many to include",
   "source": "lessons/module_05_population_structure.Rmd",
-  "source_sha256": "74cb00222d7329f8d086418ea010341eba8d8533b95fc965502f8df3d93f3df8",
+  "source_sha256": "d9e66542dbcca71e22fe3937bfb68be49c0f03031cc65bb6ff8f482616d85930",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Calculate new PCs in the retained study cohort, look at the eigenvalues and save the full state.",
@@ -80,10 +80,13 @@
   },
   "figures": [
     {
-      "kind": "placeholder",
-      "asset": null,
-      "gemini_prompt": "Create a labelled teaching schematic for Cohort PCs and how many to include. Use shapes and text as well as colour. Do not invent numeric course results, gene annotations or individual identities. This complements the tested R plot; it does not replace it.",
-      "alt_text": "The first cohort eigenvalue is much larger than the subsequent nine; ten PCs are prespecified for association.",
+      "kind": "result",
+      "asset_path": "Figures/results/s5-7_scree.png",
+      "asset": "Figures/results/s5-7_scree.png",
+      "placement": "expected_result",
+      "alt_text": "Scree plot titled Retained cohort: first ten PCs. The horizontal axis is PC number from 1 to 10 and the vertical axis is eigenvalue. PC1 has an eigenvalue of about 14. The eigenvalue drops sharply to about 1.4 at PC2 and stays almost flat from PC2 to PC10.",
+      "caption": "Expected result on the course data. One component stands out and the rest are flat. Ten PCs are still used in the association, because the number was fixed before looking at the results.",
+      "made_by": "Course code of step 5.7, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2",
       "reviewed": false
     }
   ],
