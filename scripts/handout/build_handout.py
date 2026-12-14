@@ -213,7 +213,9 @@ def render_step(step: dict, r: Renderer, answers: list) -> str:
         out.append(f'<div class="blk extra"><h3>Browser tour</h3>{r.md(blocks["browser_tour"])}'
                    '<p class="note">The annotated screenshots of this tour are on the interactive page (QR code above).</p></div>')
     if blocks.get("troubleshooting"):
-        out.append(f'<div class="blk small"><h3>If something goes wrong</h3>{r.md(blocks["troubleshooting"])}</div>')
+        out.append(f'<div class="blk small"><h3>If something goes wrong</h3>{r.md(blocks["troubleshooting"])}')
+        out.extend(figure_html(f) for f in figures if f.get("placement") == "troubleshooting")
+        out.append('</div>')
     if blocks.get("quick_check"):
         pairs = split_quick_check(blocks["quick_check"])
         questions = "".join(r.md(q) for q, _ in pairs) if pairs else r.md(blocks["quick_check"])
