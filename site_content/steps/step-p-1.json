@@ -6,7 +6,7 @@
   "anchor": "step-p-1",
   "title": "From clumps to loci",
   "source": "lessons/module_P_post_gwas.Rmd",
-  "source_sha256": "bdc7299652ff4eaf0a929e0bee6d44f369d06eb95b18b2210e4fdc15083274c2",
+  "source_sha256": "7bacd44683e5779a4d9ec2d636fda74877a8284f5730e8ec5a75270adee71857",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Turn each clump of step 7.5 into a locus with clear boundaries. Save a table of the loci and a small genotype file set that holds only their variants.",
@@ -61,10 +61,13 @@
   },
   "figures": [
     {
-      "kind": "placeholder",
-      "asset": null,
-      "gemini_prompt": "Flat scientific diagram, white background. A horizontal chromosome segment with a scale bar in base pairs. A tall marker in the middle labelled 'lead variant'. A bracket from 500 kb to the left of it to 500 kb to the right labelled 'locus: 500 kb on each side'. Small vertical ticks inside the bracket labelled 'variants of the locus', and a few ticks outside it in grey labelled 'outside the locus'. Colour-blind-safe palette, shapes and labels as well as colour, no other text.",
-      "alt_text": "Teaching schematic: From clumps to loci.",
+      "kind": "schematic",
+      "asset_path": "Figures/schematics/sP-1_locus_window.png",
+      "asset": "Figures/schematics/sP-1_locus_window.png",
+      "placement": "why",
+      "alt_text": "A chromosome segment with variants drawn as vertical lines. A tall orange arrow in the middle marks the lead variant. A bracket from 500 kb before it to 500 kb after it is labelled locus: 500 kb on each side of the lead variant. Variants inside the bracket are blue with round tips; variants outside are grey with square tips and labelled outside the locus. A scale below runs from minus 1000 kb to plus 1000 kb.",
+      "caption": "A locus is the window of 500 kb on each side of a lead variant. Every variant inside the window belongs to that locus. Schematic, not course data.",
+      "made_by": "scripts/author/schematics/draw_schematics.py, drawn from code with checks",
       "reviewed": false
     }
   ],

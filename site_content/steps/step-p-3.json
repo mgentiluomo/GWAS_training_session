@@ -6,7 +6,7 @@
   "anchor": "step-p-3",
   "title": "Fine-mapping and credible sets",
   "source": "lessons/module_P_post_gwas.Rmd",
-  "source_sha256": "bdc7299652ff4eaf0a929e0bee6d44f369d06eb95b18b2210e4fdc15083274c2",
+  "source_sha256": "7bacd44683e5779a4d9ec2d636fda74877a8284f5730e8ec5a75270adee71857",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Compute, for each variant of a locus, the probability that it is the cause of the signal. Keep the smallest group of variants that together reach a probability of 95%. Write the list of variants to annotate in step P.4.",
@@ -35,10 +35,13 @@
   },
   "figures": [
     {
-      "kind": "placeholder",
-      "asset": null,
-      "gemini_prompt": "Flat scientific diagram, white background. Left: a column of eight horizontal bars of different lengths, sorted from the longest to the shortest, labelled 'posterior probability of each variant'. A bracket groups the top two bars, labelled '95% credible set: the probabilities add up to at least 0.95'. Right: a second column where one bar is very long and the others are tiny, with a bracket around the single long bar, labelled 'one variant explains the signal'. Colour-blind-safe palette, shapes and labels as well as colour, no other text.",
-      "alt_text": "Teaching schematic: Fine-mapping and credible sets.",
+      "kind": "schematic",
+      "asset_path": "Figures/schematics/sP-3_credible_sets.png",
+      "asset": "Figures/schematics/sP-3_credible_sets.png",
+      "placement": "why",
+      "alt_text": "Two columns of eight horizontal bars, each bar the posterior probability of one variant. In the left column the two longest bars, 0.62 and 0.34, are filled and bracketed as a 95% credible set of 2 variants, with a total of 0.96. In the right column one bar of 0.97 is filled and bracketed as a 95% credible set of 1 variant. All other bars are hollow and below 0.03.",
+      "caption": "Fine-mapping gives each variant of a locus a posterior probability of being the causal one. The 95% credible set is the smallest group of variants whose probabilities add up to at least 0.95. Schematic values, not course data.",
+      "made_by": "scripts/author/schematics/draw_schematics.py, drawn from code with checks",
       "reviewed": false
     }
   ],

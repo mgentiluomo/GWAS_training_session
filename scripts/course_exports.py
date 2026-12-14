@@ -24,6 +24,7 @@ CHUNK = re.compile(r"^```\{r\s+([^,}\s]+)([^}]*)\}\s*\n(.*?)^```\s*$", re.M | re
 SCREENSHOT = re.compile(r"<!-- screenshot:\s*(.*?)\s*-->", re.S)
 # A finished result figure made by the course code (for example the quality plot of step A.8).
 RESULT_FIGURE = re.compile(r"<!-- result_figure:\s*(.*?)\s*-->", re.S)
+SCHEMATIC_FIGURE = re.compile(r"<!-- schematic_figure:\s*(.*?)\s*-->", re.S)
 STEP_META = re.compile(r"<!-- step_meta:\s*(.*?)\s*-->", re.S)
 MODULE_META = re.compile(r"<!-- module_meta:\s*(.*?)\s*-->", re.S)
 VERIFICATION_NOTE = re.compile(r"<!-- verification_note:start -->(.*?)<!-- verification_note:end -->", re.S)
@@ -215,6 +216,31 @@ def result_figures(body: str, root: Path = ROOT) -> list[dict]:
         if not (root / path).is_file():
             raise ValueError(f"The result figure {spec['asset_path']} does not exist.")
         figures.append({"kind": "result", "asset_path": spec["asset_path"], "asset": spec["asset_path"],
+                        "placement": spec["placement"], "alt_text": spec["alt_text"], "caption": spec["caption"],
+                        "made_by": spec["made_by"], "reviewed": False})
+    return figures
+
+
+def schematic_figures(body: str, root: Path = ROOT) -> list[dict]:
+    """Read teaching schematic declarations: a finished PNG under Figures/schematics/.
+
+    made_by records how the image was made, for example the Gemini prompt or the drawing script.
+    """
+    figures = []
+    for match in SCHEMATIC_FIGURE.finditer(body):
+        spec = json.loads(match.group(1))
+        required = {"asset_path", "placement", "alt_text", "caption", "made_by"}
+        if not isinstance(spec, dict) or set(spec) != required or not all(
+                isinstance(value, str) and value.strip() for value in spec.values()):
+            raise ValueError("A schematic figure needs asset_path, placement, alt_text, caption and made_by.")
+        path = PurePosixPath(spec["asset_path"])
+        if (path.is_absolute() or ".." in path.parts or "\\" in spec["asset_path"]
+                or path.parts[:2] != ("Figures", "schematics") or path.suffix != ".png"
+                or spec["placement"] not in {name for name, _ in BLOCKS}):
+            raise ValueError("A schematic figure needs a PNG path under Figures/schematics/ and a valid block.")
+        if not (root / path).is_file():
+            raise ValueError(f"The schematic figure {spec['asset_path']} does not exist.")
+        figures.append({"kind": "schematic", "asset_path": spec["asset_path"], "asset": spec["asset_path"],
                         "placement": spec["placement"], "alt_text": spec["alt_text"], "caption": spec["caption"],
                         "made_by": spec["made_by"], "reviewed": False})
     return figures
@@ -510,7 +536,8 @@ def lesson_steps(path: Path, root: Path, step_pattern: re.Pattern) -> list[dict]
         figures = []
         command_text = re.sub(r"<!--.*?-->", "", blocks["command"], flags=re.S)
         results = result_figures(body, root)
-        if not results and (figure_prompt or ".png" in command_text):
+        schematics = schematic_figures(body, root)
+        if not results and not schematics and (figure_prompt or ".png" in command_text):
             prompt = figure_prompt.group(1).strip() if figure_prompt else (
                 f"Create a labelled teaching schematic for {match.group(3)}. "
                 "Use shapes and text as well as colour. Do not invent numeric course results, "
@@ -518,6 +545,7 @@ def lesson_steps(path: Path, root: Path, step_pattern: re.Pattern) -> list[dict]
             alt = re.search(r'fig[.]alt="([^"]+)"', body)
             figures.append({"kind": "placeholder", "asset": None, "gemini_prompt": prompt,
                             "alt_text": alt.group(1) if alt else f"Teaching schematic: {match.group(3)}.", "reviewed": False})
+        figures.extend(schematics)
         figures.extend(screenshot_figures(body, root))
         figures.extend(results)
         step_id = f"{match.group(1)}.{match.group(2)}"

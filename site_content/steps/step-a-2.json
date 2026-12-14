@@ -6,7 +6,7 @@
   "anchor": "step-a-2",
   "title": "Phasing, then imputation",
   "source": "lessons/module_A_imputation.Rmd",
-  "source_sha256": "144d2d7bb53df6e969f2959dd45018ca38c9c30b59938a347468201a3bcc97d8",
+  "source_sha256": "333ef44831ef80e8f0cd0e800d9acd907f5d26056aa7e8224a0837a62f862e32",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Reading, about 3 minutes. You can come back to it later.\n\nLearn the two stages of the process and the three ways to write an imputed genotype.",
@@ -28,10 +28,13 @@
   },
   "figures": [
     {
-      "kind": "placeholder",
-      "asset": null,
-      "gemini_prompt": "Flat scientific diagram, white background. One study haplotype at the bottom drawn as a horizontal bar made of 4 segments with different fill patterns. Above it, six reference haplotypes as thin horizontal bars, each with its own fill pattern. Dotted vertical lines show that segment 1 of the study haplotype is copied from reference 2, segment 2 from reference 5, segment 3 from reference 1 and segment 4 from reference 5. Small marks at the switch points labelled 'recombination'. Title: 'A haplotype as a mosaic of reference haplotypes'. Colour-blind-safe palette.",
-      "alt_text": "Teaching schematic: Phasing, then imputation.",
+      "kind": "schematic",
+      "asset_path": "Figures/schematics/sA-2_haplotype_mosaic.png",
+      "asset": "Figures/schematics/sA-2_haplotype_mosaic.png",
+      "placement": "why",
+      "alt_text": "Six reference haplotypes drawn as bars, each with its own fill pattern. Below them, one study haplotype made of four segments. Dashed arrows show that segment 1 is copied from reference 2, segment 2 from reference 5, segment 3 from reference 1 and segment 4 from reference 5. Black triangles mark the three switch points, explained as past recombinations.",
+      "caption": "A study haplotype looks like a mosaic of reference haplotypes. Phasing estimates the study haplotypes, then imputation copies each stretch from the reference haplotype that it resembles. Schematic, not course data.",
+      "made_by": "scripts/author/schematics/draw_schematics.py, drawn from code with checks",
       "reviewed": false
     }
   ],

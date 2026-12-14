@@ -67,7 +67,7 @@ The window is wider than the 250 kb of clumping in step 7.5, and the two have di
 
 For each locus, the table counts the tested variants and the variants below two thresholds: 5e-8, the [genome-wide significance](../docs/glossary.md#genome-wide-significance) threshold, and 1e-5, a "suggestive" threshold that many studies also report. The table also gives the [rsID](../docs/glossary.md#rsid) of each lead variant, which public databases use.
 
-<!-- Figure placeholder. Gemini prompt: Flat scientific diagram, white background. A horizontal chromosome segment with a scale bar in base pairs. A tall marker in the middle labelled 'lead variant'. A bracket from 500 kb to the left of it to 500 kb to the right labelled 'locus: 500 kb on each side'. Small vertical ticks inside the bracket labelled 'variants of the locus', and a few ticks outside it in grey labelled 'outside the locus'. Colour-blind-safe palette, shapes and labels as well as colour, no other text. -->
+<!-- schematic_figure: {"asset_path": "Figures/schematics/sP-1_locus_window.png", "placement": "why", "alt_text": "A chromosome segment with variants drawn as vertical lines. A tall orange arrow in the middle marks the lead variant. A bracket from 500 kb before it to 500 kb after it is labelled locus: 500 kb on each side of the lead variant. Variants inside the bracket are blue with round tips; variants outside are grey with square tips and labelled outside the locus. A scale below runs from minus 1000 kb to plus 1000 kb.", "caption": "A locus is the window of 500 kb on each side of a lead variant. Every variant inside the window belongs to that locus. Schematic, not course data.", "made_by": "scripts/author/schematics/draw_schematics.py, drawn from code with checks"} -->
 
 ### You need
 
@@ -308,7 +308,7 @@ Read the result with its assumptions in mind:
 
 A small credible set is good news: there are few candidates to study further. A large set means that the data cannot separate the variants of the region. A review of these methods is [Schaid et al. 2018](https://pubmed.ncbi.nlm.nih.gov/29844615/).
 
-<!-- Figure placeholder. Gemini prompt: Flat scientific diagram, white background. Left: a column of eight horizontal bars of different lengths, sorted from the longest to the shortest, labelled 'posterior probability of each variant'. A bracket groups the top two bars, labelled '95% credible set: the probabilities add up to at least 0.95'. Right: a second column where one bar is very long and the others are tiny, with a bracket around the single long bar, labelled 'one variant explains the signal'. Colour-blind-safe palette, shapes and labels as well as colour, no other text. -->
+<!-- schematic_figure: {"asset_path": "Figures/schematics/sP-3_credible_sets.png", "placement": "why", "alt_text": "Two columns of eight horizontal bars, each bar the posterior probability of one variant. In the left column the two longest bars, 0.62 and 0.34, are filled and bracketed as a 95% credible set of 2 variants, with a total of 0.96. In the right column one bar of 0.97 is filled and bracketed as a 95% credible set of 1 variant. All other bars are hollow and below 0.03.", "caption": "Fine-mapping gives each variant of a locus a posterior probability of being the causal one. The 95% credible set is the smallest group of variants whose probabilities add up to at least 0.95. Schematic values, not course data.", "made_by": "scripts/author/schematics/draw_schematics.py, drawn from code with checks"} -->
 
 ### You need
 

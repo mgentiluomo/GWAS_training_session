@@ -38,7 +38,7 @@ cfg <- guided_init()
 where_am_i(data_dir = cfg$data_dir, work_dir = cfg$out)
 
 # Source: lessons/module_01_from_dna_to_array_data.Rmd
-# SHA-256: 94a3f68425ce2db95dcf1358d11ea06a28892921f8c0c41858e8fce1908d0d41
+# SHA-256: 149af8ad82cd668a5b55950ddf68f1987fa150ef1bbf118abf0f83360ec11bba
 
 # Chunk: setup
 source("R/guided.R")

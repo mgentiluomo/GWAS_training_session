@@ -6,7 +6,7 @@
   "anchor": "step-a-1",
   "title": "Why imputation works: haplotypes",
   "source": "lessons/module_A_imputation.Rmd",
-  "source_sha256": "144d2d7bb53df6e969f2959dd45018ca38c9c30b59938a347468201a3bcc97d8",
+  "source_sha256": "333ef44831ef80e8f0cd0e800d9acd907f5d26056aa7e8224a0837a62f862e32",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Reading, about 4 minutes. You can come back to it later.\n\nLearn the idea behind imputation: long shared stretches of chromosome, called haplotypes.",
@@ -35,10 +35,13 @@
   },
   "figures": [
     {
-      "kind": "placeholder",
-      "asset": null,
-      "gemini_prompt": "Clean scientific illustration, flat style, white background. Top: one chromosome copy from a study sample drawn as a horizontal bar with 8 coloured dots (measured sites) and grey gaps between them. Below: five chromosome copies from a reference panel, drawn as bars with dots at every position. One reference copy matches the study sample at all coloured dots and is highlighted with a thick outline. Arrows show the alleles of the highlighted copy filling the grey gaps of the study sample. Labels: 'study sample (array)', 'reference panel (sequenced)', 'matching haplotype', 'imputed sites'. Colour-blind-safe palette, shapes as well as colour, no text other than labels.",
-      "alt_text": "Teaching schematic: Why imputation works: haplotypes.",
+      "kind": "schematic",
+      "asset_path": "Figures/schematics/sA-1_shared_haplotypes.png",
+      "asset": "Figures/schematics/sA-1_shared_haplotypes.png",
+      "placement": "why",
+      "alt_text": "Ten sites in columns. The study sample at the top has measured alleles at sites 1, 3, 5, 7 and 9 and question marks at the other sites. Five reference haplotypes below have alleles at all ten sites. Only the fifth, outlined and labelled matching haplotype, agrees with the study sample at every measured site. Arrows copy its alleles at sites 2, 4, 6, 8 and 10 into a bottom row labelled after imputation, where the copied alleles are drawn hollow.",
+      "caption": "The study sample is measured at a few sites only. A reference haplotype that agrees at all measured sites supplies the alleles at the sites in between. Filled symbols are measured, hollow symbols are imputed. Schematic, not course data.",
+      "made_by": "scripts/author/schematics/draw_schematics.py, drawn from code with checks",
       "reviewed": false
     }
   ],

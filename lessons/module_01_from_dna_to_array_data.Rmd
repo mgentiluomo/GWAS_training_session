@@ -170,7 +170,7 @@ No. Missing means that no genotype call was accepted. It is not a biological all
 
 None.
 
-<!-- Figure placeholder. Gemini prompt: Draw three separated two-channel intensity clusters for AA, AB and BB, with ambiguous observations left uncalled. Label the drawing schematic, not course data. Use labels and point shapes as well as colour. -->
+<!-- schematic_figure: {"asset_path": "Figures/schematics/s1-2_genotype_clusters.png", "placement": "what_we_do", "alt_text": "Scatter plot with allele A signal on the horizontal axis and allele B signal on the vertical axis. Circles labelled AA form a cluster near the horizontal axis, squares labelled AB form a cluster on the diagonal and triangles labelled BB form a cluster near the vertical axis. A few grey crosses between the clusters are labelled no call (ambiguous). A note says schematic, not course data.", "caption": "Each point is one sample at one variant. The two signal intensities place it in one of three genotype clusters. Points between clusters are left uncalled. Schematic, not course data.", "made_by": "Google Gemini image generation (University of Pisa account), December 2026, from the course prompt for step 1.2"} -->
 
 ## 1.3 The Global Screening Array {#step-1-3}
 

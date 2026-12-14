@@ -249,6 +249,7 @@ class StudentNotebookTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             shutil.copytree(ROOT / "lessons", root / "lessons")
+            shutil.copytree(ROOT / "Figures" / "schematics", root / "Figures" / "schematics")
             path = next((root / "lessons").glob("module_01_*.Rmd"))
             original = path.read_text(encoding="utf-8")
             heading = next(m for m in exports.STEP.finditer(original) if m.group(2) == "8")

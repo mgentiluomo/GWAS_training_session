@@ -6,7 +6,7 @@
   "anchor": "step-p-9",
   "title": "Reporting the loci",
   "source": "lessons/module_P_post_gwas.Rmd",
-  "source_sha256": "bdc7299652ff4eaf0a929e0bee6d44f369d06eb95b18b2210e4fdc15083274c2",
+  "source_sha256": "7bacd44683e5779a4d9ec2d636fda74877a8284f5730e8ec5a75270adee71857",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Find the nearest protein-coding gene of each lead variant. Build one table with one row per locus, from the results of steps P.1 to P.6, and save it. Then check the items of a reporting guideline that a paper on these loci must cover.\n\n**This step needs the internet** for the nearest genes. Without a connection, read the saved copy as shown under the command.",
