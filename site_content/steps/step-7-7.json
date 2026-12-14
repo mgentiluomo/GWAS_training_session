@@ -6,7 +6,7 @@
   "anchor": "step-7-7",
   "title": "Compare without PCs and without QC",
   "source": "lessons/module_07_plots_and_reporting.Rmd",
-  "source_sha256": "cb6e19e507032c87a5268978fe352bd2eed37ddc5d67ea1fae86036a5add8dba",
+  "source_sha256": "b0c1b2815221c593043784c2282cf00417b56a78636757c869a2a780e93e4219",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Compare the main analysis, which we planned in advance, with two analyses that we deliberately make weaker.",
@@ -79,10 +79,13 @@
   },
   "figures": [
     {
-      "kind": "placeholder",
-      "asset": null,
-      "gemini_prompt": "Create a labelled teaching schematic for Compare without PCs and without QC. Use shapes and text as well as colour. Do not invent numeric course results, gene annotations or individual identities. This complements the tested R plot; it does not replace it.",
-      "alt_text": "Three QQ plots share a vertical scale, from the least adjusted analysis on the left to the most adjusted on the right. Removing PCs and then sample and variant QC increases median inflation.",
+      "kind": "result",
+      "asset_path": "Figures/results/s7-7_qq_comparison.png",
+      "asset": "Figures/results/s7-7_qq_comparison.png",
+      "placement": "expected_result",
+      "alt_text": "Three QQ plots side by side with the same axes. From left to right: no sample or variant QC and no PCs, lambda GC = 1.655; QC but no PCs, lambda GC = 1.546; QC and ten PCs, lambda GC = 1.016. The departure of the points from the diagonal becomes smaller from left to right.",
+      "caption": "Expected result on the course data. Without QC and without PCs, many tests depart from the diagonal. QC and then ten PCs bring the test statistics back towards the null.",
+      "made_by": "Course code of step 7.7, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2",
       "reviewed": false
     }
   ],

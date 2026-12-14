@@ -503,7 +503,7 @@ guided_snapshot(cfg, "4.6", guided_path(cfg, "4.5"), 1844, 238513, parent = "4.5
 check_step("4.6", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_05_population_structure.Rmd
-# SHA-256: 854e57f32af4fc7763e487e9bd5985cfde6ae59c9768c04c782543cc9522c983
+# SHA-256: 7371137ec0b25d9f00d7feb66f712d96f54e8e6078138d65746a8d24140670c7
 
 # Chunk: setup
 source("R/guided.R")
@@ -823,7 +823,7 @@ guided_artifact_checkpoint(cfg, "6.8", c(stats_file, dictionary_file), parent = 
 check_step("6.8", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_07_plots_and_reporting.Rmd
-# SHA-256: cb6e19e507032c87a5268978fe352bd2eed37ddc5d67ea1fae86036a5add8dba
+# SHA-256: b0c1b2815221c593043784c2282cf00417b56a78636757c869a2a780e93e4219
 
 # Chunk: setup
 source("R/guided.R")

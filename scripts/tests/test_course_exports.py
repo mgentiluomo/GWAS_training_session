@@ -241,7 +241,7 @@ class CourseExportsTests(unittest.TestCase):
                 if figure["kind"] == "placeholder":
                     self.assertIsNone(figure["asset"])
                     self.assertTrue(figure["gemini_prompt"])
-                elif figure["kind"] == "schematic":
+                elif figure["kind"] in ("schematic", "result"):
                     self.assertEqual(figure["asset"], figure["asset_path"])
                     self.assertTrue((ROOT / figure["asset_path"]).is_file())
                     self.assertTrue(figure["caption"] and figure["made_by"])

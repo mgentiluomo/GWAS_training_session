@@ -6,7 +6,7 @@
   "anchor": "step-5-4",
   "title": "Reference PCA and study projection",
   "source": "lessons/module_05_population_structure.Rmd",
-  "source_sha256": "854e57f32af4fc7763e487e9bd5985cfde6ae59c9768c04c782543cc9522c983",
+  "source_sha256": "7371137ec0b25d9f00d7feb66f712d96f54e8e6078138d65746a8d24140670c7",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Calculate the PCs in the reference only. Then place the reference samples and the study samples on the same axes.",

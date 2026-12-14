@@ -428,6 +428,9 @@ if (requireNamespace("knitr", quietly = TRUE) && knitr::is_html_output()) {
 <!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s5-5_saved_plot_preview_windows.png", "platform": "windows", "placement": "expected_result", "alt_text": "Saved reference PCA image opened from RStudio Files on Windows, showing labelled axes and reference groups."} -->
 <!-- screenshot: {"kind": "screenshot", "asset_path": "Figures/screenshots/s5-5_saved_plot_preview_macos.png", "platform": "macos", "placement": "expected_result", "alt_text": "Saved reference PCA image opened from RStudio Files on macOS, showing labelled axes and reference groups."} -->
 
+
+<!-- result_figure: {"asset_path": "Figures/results/s5-5_reference_projection.png", "placement": "expected_result", "alt_text": "Scatter plot titled GRCh38 reference and projected simulated study: PC1 and PC2. The horizontal axis is reference PC1 score and the vertical axis is reference PC2 score. The 1000 Genomes reference groups form separate clusters with different symbols: AFR as circles along a diagonal on the left, EAS as triangles at the top right, SAS as crosses in the middle right and EUR as plus signs at the bottom right. Nearly all projected study samples, shown as small black points, lie on the EUR cluster. A few study points fall within the AFR, SAS and EAS clusters.", "caption": "Expected result on the course data. The reference defines the axes and the study samples are projected onto them. Most study samples overlap the European reference group. The few that fall elsewhere are examined in step 5.6.", "made_by": "Course code of step 5.5, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2"} -->
+
 </details>
 
 <details><summary>If something goes wrong</summary>
@@ -628,6 +631,9 @@ if (requireNamespace("knitr", quietly = TRUE) && knitr::is_html_output()) {
   knitr::include_graphics(normalizePath(guided_path(cfg, "5.7", "scree.png"), winslash = "/", mustWork = FALSE), rel_path = FALSE)
 }
 ```
+
+
+<!-- result_figure: {"asset_path": "Figures/results/s5-7_scree.png", "placement": "expected_result", "alt_text": "Scree plot titled Retained cohort: first ten PCs. The horizontal axis is PC number from 1 to 10 and the vertical axis is eigenvalue. PC1 has an eigenvalue of about 14. The eigenvalue drops sharply to about 1.4 at PC2 and stays almost flat from PC2 to PC10.", "caption": "Expected result on the course data. One component stands out and the rest are flat. Ten PCs are still used in the association, because the number was fixed before looking at the results.", "made_by": "Course code of step 5.7, reference run on data release data-2026.1 with PLINK 2.0 b.1.4 and R 4.5.2"} -->
 
 </details>
 
