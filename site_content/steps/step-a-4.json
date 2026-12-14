@@ -6,7 +6,7 @@
   "anchor": "step-a-4",
   "title": "Imputation servers",
   "source": "lessons/module_A_imputation.Rmd",
-  "source_sha256": "144d2d7bb53df6e969f2959dd45018ca38c9c30b59938a347468201a3bcc97d8",
+  "source_sha256": "333ef44831ef80e8f0cd0e800d9acd907f5d26056aa7e8224a0837a62f862e32",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Reading, about 3 minutes. You can come back to it later.\n\nCompare the three main imputation servers.",

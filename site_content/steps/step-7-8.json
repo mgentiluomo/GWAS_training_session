@@ -6,7 +6,7 @@
   "anchor": "step-7-8",
   "title": "Final summary and reporting",
   "source": "lessons/module_07_plots_and_reporting.Rmd",
-  "source_sha256": "72a64d2b11efb850f78a99b2258fa662a9219bcaf4af267594903ea1f0c0230a",
+  "source_sha256": "cb6e19e507032c87a5268978fe352bd2eed37ddc5d67ea1fae86036a5add8dba",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Write a clear summary of the whole simulated main path. Save the final results and figures so that others can check them.",
@@ -34,10 +34,13 @@
   },
   "figures": [
     {
-      "kind": "placeholder",
-      "asset": null,
-      "gemini_prompt": "Create a labelled teaching schematic for Final summary and reporting. Use shapes and text as well as colour. Do not invent numeric course results, gene annotations or individual identities. This complements the tested R plot; it does not replace it.",
-      "alt_text": "Teaching schematic: Final summary and reporting.",
+      "kind": "schematic",
+      "asset_path": "Figures/schematics/s7-8_report_contents.png",
+      "asset": "Figures/schematics/s7-8_report_contents.png",
+      "placement": "what_we_do",
+      "alt_text": "Six labelled cards in two rows. Samples: how many entered, how many each QC step removed, the final cohort. Variants: QC filters and the number tested. Model: logistic regression, covariates and principal components, with a small board showing y ~ G + PCs. Checks: QQ plot and genomic inflation (lambda). Results: Manhattan plot and a table of independent loci. Reproducibility: software versions, thresholds and code.",
+      "caption": "Six things every GWAS report should contain. Each card matches a part of the course: sample QC, variant QC, the association model, the checks on inflation, the results and the information others need to repeat the analysis.",
+      "made_by": "Google Gemini image generation (University of Pisa account), December 2026, from a course prompt for step 7.8; the formula on the board was redrawn by hand",
       "reviewed": false
     }
   ],

@@ -152,7 +152,8 @@ def figure_html(fig: dict) -> str:
     asset = fig.get("asset")
     if asset and (ROOT / asset).is_file():
         data = base64.b64encode((ROOT / asset).read_bytes()).decode()
-        return f'<figure><img src="data:image/png;base64,{data}" alt="{alt}"><figcaption>{alt}</figcaption></figure>'
+        caption = html.escape(fig.get("caption") or fig.get("alt_text", ""))
+        return f'<figure><img src="data:image/png;base64,{data}" alt="{alt}"><figcaption>{caption}</figcaption></figure>'
     return f'<div class="figph"><b>Figure in preparation.</b> {alt}</div>'
 
 
@@ -171,8 +172,7 @@ def render_step(step: dict, r: Renderer, answers: list) -> str:
     for key, label in [("what_we_do", "What we do"), ("why", "Why"), ("you_need", "You need")]:
         if blocks.get(key):
             out.append(f'<div class="blk"><h3>{label}</h3>{r.md(blocks[key])}</div>')
-        if key == "what_we_do":
-            place("what_we_do")
+        place(key)
     commands = step.get("r_commands") or []
     if commands:
         out.append('<div class="blk do"><h3>Do this</h3>')

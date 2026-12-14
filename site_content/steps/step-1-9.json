@@ -6,7 +6,7 @@
   "anchor": "step-1-9",
   "title": "A map of genetic file formats",
   "source": "lessons/module_01_from_dna_to_array_data.Rmd",
-  "source_sha256": "94a3f68425ce2db95dcf1358d11ea06a28892921f8c0c41858e8fce1908d0d41",
+  "source_sha256": "ff7a2f2da8bc1b01b2e5a05916ad830fb81ccf3cb1c424f1315937040cd3e5d5",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Reading, about 7 minutes. You can come back to it later.\n\nFollow the files from an instrument to an association result.",
@@ -28,10 +28,13 @@
   },
   "figures": [
     {
-      "kind": "placeholder",
-      "asset": null,
-      "gemini_prompt": "Create an accessible format journey with three independent branches. Arrays: IDAT or CEL to calling to Final Report or PLINK. Sequencing: BCL to FASTQ, POD5 to unaligned BAM or FASTQ, and PacBio HiFi to unaligned BAM. Reads from FASTQ or unaligned BAM proceed to aligned SAM/BAM/CRAM, then gVCF/VCF. Imputation: called genotypes to BGEN or dosage VCF. All three can lead to association summary statistics. Show FASTA as a reference input to alignment and calling. Use labelled arrows, shapes and text, high contrast, no invented people or numeric research findings.",
-      "alt_text": "Three data journeys connect array signals, sequencing reads and imputed probabilities to analysis files and association summary statistics; reference sequences support alignment and calling.",
+      "kind": "schematic",
+      "asset_path": "Figures/schematics/s1-9_format_journey.png",
+      "asset": "Figures/schematics/s1-9_format_journey.png",
+      "placement": "why",
+      "alt_text": "Three data journeys, drawn as three labelled rows that all end in one box, association summary statistics. Arrays row: IDAT or CEL, then genotype calling, then Final Report or PLINK files. Sequencing row: BCL to FASTQ, POD5 to unaligned BAM or FASTQ, and PacBio HiFi to unaligned BAM; all three lead to alignment, then SAM, BAM or CRAM, then variant calling, then gVCF or VCF. A reference genome in FASTA format feeds both alignment and variant calling. Imputation row: called genotypes, then imputation, then BGEN or dosage VCF.",
+      "caption": "Three routes to the same end point. Array data, sequencing reads and imputed genotypes pass through different file formats, but each can produce association summary statistics. The reference genome (FASTA) is needed for alignment and variant calling.",
+      "made_by": "Google Gemini image generation (University of Pisa account), December 2026, from the course prompt for step 1.9",
       "reviewed": false
     }
   ],

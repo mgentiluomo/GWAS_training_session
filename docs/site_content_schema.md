@@ -28,7 +28,7 @@ images, download data, publish a website or create an encrypted release.
 | `notebook_only_expected_code` | array | Render-only R helpers extracted from expected-result blocks; never display these as student instructions on the website. |
 | `plink` | object | Boolean `applicable`, literal `commands`, and one explanation per unique option name. |
 | `interactive_data` | optional object | Count-only threshold table at step 3.2; see below. |
-| `figures` | array | Schematic placeholders or screenshot records. Both have `kind`, nullable `asset`, `alt_text` and `reviewed`. Screenshot fields are described below. |
+| `figures` | array | Schematic placeholders, finished schematics (`kind: schematic`, declared with `<!-- schematic_figure: {...} -->` and a PNG under `Figures/schematics/`), result figures or screenshot records. All have `kind`, nullable `asset`, `alt_text` and `reviewed`. Screenshot fields are described below. |
 
 The block keys are `what_we_do`, `why`, `you_need`, `command`,
 `expected_result`, `troubleshooting`, optional `what_this_check_can_reveal`,

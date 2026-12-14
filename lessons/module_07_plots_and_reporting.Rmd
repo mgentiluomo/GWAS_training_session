@@ -684,6 +684,9 @@ Two comparison association outputs, the age table, `s7-7_comparison.tsv`, `s7-7_
 
 Write a clear summary of the whole simulated main path. Save the final results and figures so that others can check them.
 
+
+<!-- schematic_figure: {"asset_path": "Figures/schematics/s7-8_report_contents.png", "placement": "what_we_do", "alt_text": "Six labelled cards in two rows. Samples: how many entered, how many each QC step removed, the final cohort. Variants: QC filters and the number tested. Model: logistic regression, covariates and principal components, with a small board showing y ~ G + PCs. Checks: QQ plot and genomic inflation (lambda). Results: Manhattan plot and a table of independent loci. Reproducibility: software versions, thresholds and code.", "caption": "Six things every GWAS report should contain. Each card matches a part of the course: sample QC, variant QC, the association model, the checks on inflation, the results and the information others need to repeat the analysis.", "made_by": "Google Gemini image generation (University of Pisa account), December 2026, from a course prompt for step 7.8; the formula on the board was redrawn by hand"} -->
+
 ### Why
 
 A report must link the study design, the QC decisions, the model, the effect sizes, the uncertainty and the figures. Include the genome build, the software versions, the numbers of samples, the exclusions, the PCs, the tested allele and the threshold. Report the [odds ratio](../docs/glossary.md#or) and its 95% [confidence interval](../docs/glossary.md#ci) for each lead variant. The interval shows how uncertain the estimate is.
