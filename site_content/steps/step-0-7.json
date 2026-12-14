@@ -40,7 +40,7 @@
       "platform": "windows",
       "placement": "command",
       "alt_text": "Empty masked course password prompt opened from RStudio on Windows.",
-      "asset": null,
+      "asset": "Figures/screenshots/s0-7_password_prompt_windows.png",
       "reviewed": false
     },
     {
@@ -58,7 +58,7 @@
       "platform": "windows",
       "placement": "troubleshooting",
       "alt_text": "RStudio Console on Windows showing an incomplete-data error and its backup recovery command.",
-      "asset": null,
+      "asset": "Figures/screenshots/s0-7_incomplete_data_error_windows.png",
       "reviewed": false
     },
     {

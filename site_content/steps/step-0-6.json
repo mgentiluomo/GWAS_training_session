@@ -40,7 +40,7 @@
       "platform": "windows",
       "placement": "expected_result",
       "alt_text": "Windows File Explorer showing plink2.exe in the course bin folder.",
-      "asset": null,
+      "asset": "Figures/screenshots/s0-6_plink_executable_windows.png",
       "reviewed": false
     },
     {

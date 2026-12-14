@@ -75,7 +75,7 @@
       "platform": "windows",
       "placement": "expected_result",
       "alt_text": "Successful Windows setup check in RStudio, with Preflight passed and the R prompt visible.",
-      "asset": null,
+      "asset": "Figures/screenshots/s0-8_preflight_success_windows.png",
       "reviewed": false
     },
     {

@@ -40,7 +40,7 @@
       "platform": "windows",
       "placement": "what_we_do",
       "alt_text": "Course project open in RStudio on Windows, with the lesson in Source beside Console and Files.",
-      "asset": null,
+      "asset": "Figures/screenshots/s0-4_project_panes_windows.png",
       "reviewed": false
     },
     {

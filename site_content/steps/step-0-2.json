@@ -33,7 +33,7 @@
       "platform": "windows",
       "placement": "expected_result",
       "alt_text": "RStudio on Windows with the Console tab selected and an empty R prompt.",
-      "asset": null,
+      "asset": "Figures/screenshots/s0-2_rstudio_console_windows.png",
       "reviewed": false
     },
     {

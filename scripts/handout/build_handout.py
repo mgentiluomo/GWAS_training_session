@@ -159,7 +159,8 @@ def figure_html(fig: dict) -> str:
 
 def render_step(step: dict, r: Renderer, answers: list) -> str:
     blocks, sid = step["blocks"], step["id"]
-    figures = step.get("figures") or []
+    # A screenshot not yet captured is left out on paper: the other platform, or the text, already covers it.
+    figures = [f for f in (step.get("figures") or []) if f.get("kind") != "screenshot" or f.get("asset")]
     out = [f'<section class="step" id="{step["anchor"]}">',
            '<header class="stephead"><div>',
            f'<div class="num">Step {sid}</div><h2>{html.escape(step["title"])}</h2>',

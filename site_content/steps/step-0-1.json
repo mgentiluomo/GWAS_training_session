@@ -33,7 +33,7 @@
       "platform": "windows",
       "placement": "what_we_do",
       "alt_text": "CRAN page showing the Windows R download link.",
-      "asset": null,
+      "asset": "Figures/screenshots/s0-1_r_download_windows.png",
       "reviewed": false
     },
     {
