@@ -174,3 +174,10 @@ Schema 1.1 adds optional actions, command locations and exact success excerpts.
 - Every module notebook starts with a check chunk.
 - Checkpoints are at 2.8, 3.8, 4.6, 5.7 and 6.8.
 - The comment in step 6.8 stays as a teaching explanation.
+
+## Student handouts (PDF)
+
+- Approved by the author on 14 December 2026: printable handouts in academic UK English, one PDF per module (0 to 7, A and P) and one complete volume of modules 0 to 7.
+- They are generated from `site_content/` by `scripts/handout/build_handout.py` and printed to A4 by `scripts/handout/render_handout.mjs`. They are never edited by hand. See `scripts/handout/README.md`.
+- Each step starts on a new page with a QR code to its interactive page. Collapsed boxes are open on paper. Quick check answers are at the end of each module.
+- The PDF files are not tracked in Git. They are published on the website. Check the spelling in UK English twice before publishing.

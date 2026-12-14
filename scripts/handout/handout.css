@@ -1,0 +1,85 @@
+/* Print style of the student handouts. Generated pages: edit this file, never the HTML. */
+@font-face { font-family: "DM Sans"; src: url(data:font/woff2;base64,@SANS@) format("woff2"); font-weight: 100 1000; font-style: normal; }
+@font-face { font-family: "DM Sans"; src: url(data:font/woff2;base64,@SANSITALIC@) format("woff2"); font-weight: 100 1000; font-style: italic; }
+@font-face { font-family: "DM Serif Display"; src: url(data:font/woff2;base64,@SERIF@) format("woff2"); }
+@page { size: A4; margin: 18mm 17mm 20mm 17mm; }
+:root { --fg: #1c1b19; --muted: #55524b; --rule: #24496b; --soft: #f4f1ea; --border: #d9d4c7; }
+* { box-sizing: border-box; }
+body { font-family: "DM Sans", sans-serif; font-size: 10.2pt; line-height: 1.45; color: var(--fg); margin: 0; }
+h1, h2 { font-family: "DM Serif Display", serif; font-weight: 400; color: var(--fg); }
+p { margin: 0 0 0.5em; }
+ul, ol { margin: 0 0 0.5em; padding-left: 1.3em; }
+code { font-family: "DejaVu Sans Mono", "Consolas", monospace; font-size: 0.86em; }
+.gl { border-bottom: 1px dotted var(--muted); }
+a { color: inherit; }
+
+.cover { page-break-after: always; min-height: 255mm; display: flex; flex-direction: column; }
+.eyebrow { font-size: 8.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-top: 3px solid var(--rule); padding-top: 6mm; }
+.modnum { margin-top: 18mm; font-size: 13pt; color: var(--rule); font-weight: 600; }
+.cover h1 { font-size: 34pt; line-height: 1.1; margin: 2mm 0 8mm; }
+.overview { font-size: 10.5pt; max-width: 150mm; }
+.tocbox { margin-top: 6mm; border: 1px solid var(--border); border-radius: 3mm; padding: 4mm 6mm; }
+.tocbox h3 { margin: 0 0 2mm; font-size: 9pt; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.toc { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 8mm; }
+.toc li { padding: 0.6mm 0; break-inside: avoid; }
+.toc span { display: inline-block; width: 9mm; font-weight: 600; color: var(--rule); }
+.coverfoot { margin-top: auto; font-size: 8.5pt; color: var(--muted); border-top: 1px solid var(--border); padding-top: 4mm; }
+.lic { font-size: 7.8pt; }
+
+.step { page-break-before: always; }
+.stephead { display: flex; gap: 6mm; justify-content: space-between; align-items: flex-start; border-top: 3px solid var(--rule); padding-top: 4mm; margin-bottom: 4mm; }
+.num { font-size: 9pt; font-weight: 700; color: var(--rule); letter-spacing: 0.04em; text-transform: uppercase; }
+.stephead h2 { font-size: 20pt; line-height: 1.15; margin: 1mm 0 2mm; }
+.summary { font-size: 10.5pt; color: var(--muted); margin: 0; }
+.qr { flex: 0 0 22mm; text-align: center; font-size: 6.5pt; color: var(--muted); }
+.qr svg { width: 22mm; height: 22mm; display: block; }
+
+.blk { margin: 0 0 3.5mm; }
+.blk h3 { font-size: 8.6pt; text-transform: uppercase; letter-spacing: 0.07em; color: var(--rule); margin: 0 0 1.2mm; }
+.blk.small { font-size: 9pt; color: var(--muted); }
+.do { border: 1.2px solid var(--rule); border-radius: 2.5mm; padding: 3.5mm 4mm; break-inside: auto; }
+.where { font-size: 9pt; margin: 1.5mm 0 1mm; }
+pre { background: var(--soft); border: 1px solid var(--border); border-radius: 1.5mm; padding: 2.2mm 3mm; margin: 0 0 2mm; white-space: pre-wrap; word-break: break-word; font-size: 8.3pt; line-height: 1.4; break-inside: avoid; }
+pre code { font-size: 1em; }
+pre.sh { background: #fff; border-style: dashed; }
+table.opts { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin-top: 1mm; break-inside: avoid; }
+.opts th { text-align: left; font-weight: 600; border-bottom: 1px solid var(--fg); padding: 1mm 2mm 1mm 0; }
+.opts td { border-bottom: 1px solid var(--border); padding: 1.2mm 2mm 1.2mm 0; vertical-align: top; }
+.opts td:first-child { white-space: nowrap; width: 30mm; }
+.expected { border-left: 3px solid var(--rule); padding: 1mm 0 1mm 3.5mm; background: var(--soft); }
+.quick { border: 1px dashed var(--muted); border-radius: 2mm; padding: 2.5mm 3.5mm; break-inside: avoid; }
+.ansref { font-size: 8pt; color: var(--muted); margin: 0; }
+.figph { border: 1.2px dashed var(--muted); border-radius: 2mm; padding: 8mm 5mm; text-align: center; color: var(--muted); font-size: 8.5pt; margin-bottom: 3.5mm; }
+
+.recap, .answers, .glossary { page-break-before: always; border-top: 3px solid var(--rule); padding-top: 4mm; }
+.recap h2, .answers h2, .glossary h2 { font-size: 20pt; margin: 0 0 4mm; }
+.recap h3 { font-family: "DM Sans"; font-size: 11pt; margin: 4mm 0 1.5mm; }
+.ans { margin-bottom: 3mm; break-inside: avoid; border-bottom: 1px solid var(--border); padding-bottom: 2mm; }
+.ans .a { padding-left: 4mm; border-left: 2px solid var(--rule); }
+dl { columns: 2; column-gap: 8mm; font-size: 9pt; }
+dt { font-weight: 700; break-after: avoid; }
+dd { margin: 0 0 2.5mm; break-inside: avoid; }
+dd p { margin: 0; }
+.small { font-size: 9pt; color: var(--muted); }
+
+.blk h3, .where, .num { break-after: avoid; }
+.blk p:last-child { margin-bottom: 0; }
+
+.modcover { page-break-before: always; min-height: 255mm; display: flex; flex-direction: column; border-top: 3px solid var(--rule); }
+.modcover .modnum { margin-top: 10mm; }
+.modqr { margin-top: 6mm; display: flex; align-items: center; gap: 3mm; font-size: 8pt; color: var(--muted); }
+.modqr svg { width: 20mm; height: 20mm; }
+.toc.map { columns: 1; }
+.toc.map li { display: flex; gap: 2mm; padding: 1.2mm 0; border-bottom: 1px solid var(--border); }
+.toc.map small { margin-left: auto; color: var(--muted); }
+.open-box { border: 1px solid var(--border); border-radius: 2mm; padding: 2mm 3mm; margin: 1.5mm 0 2.5mm; break-inside: avoid; }
+.box-label { font-weight: 600; font-size: 8.8pt; margin-bottom: 1mm; }
+.extra { border-left: 3px solid var(--border); padding-left: 3.5mm; }
+.note { font-size: 8.5pt; color: var(--muted); font-style: italic; }
+figure { margin: 2mm 0 3mm; break-inside: avoid; }
+figure img { max-width: 100%; max-height: 120mm; display: block; margin: 0 auto; }
+figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 1mm; }
+table:not(.opts) { border-collapse: collapse; font-size: 8.8pt; margin: 1mm 0 2.5mm; }
+table:not(.opts) th, table:not(.opts) td { border-bottom: 1px solid var(--border); padding: 1mm 2.5mm 1mm 0; text-align: left; vertical-align: top; }
+a[href^="http"] { text-decoration: none; border-bottom: 1px solid var(--border); }
+a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.82em; color: var(--muted); word-break: break-all; }
