@@ -6,7 +6,7 @@
   "anchor": "step-0-2",
   "title": "Install RStudio",
   "source": "lessons/module_00_preparation.Rmd",
-  "source_sha256": "83c840c6de19917b95819825dcdc43e6e5893a67d0a15409a7675a850e7cdb0e",
+  "source_sha256": "140b64833f4786ad9f8e981716b5be7cd2d3612de49ce95951b640de8db3d8a5",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Install [RStudio Desktop](https://docs.posit.co/ide/user/download.html) and open it. R must already be installed (step 0.1). Follow these actions:\n\n1. Open the download page. Go to \"RStudio Desktop\". Click the installer link for your operating system. Save the file.\n2. Open the installer. On Windows, accept the default choices and click \"Next\" until it ends. On macOS, drag the RStudio icon onto the Applications folder icon in the window that opens. On Linux, follow the instructions on the page.\n3. Start RStudio from the Start menu or the Applications folder.\n\nYou should see a window with several panes (areas). One pane is called \"Console\". It shows a `>` prompt.",
@@ -34,15 +34,6 @@
       "placement": "expected_result",
       "alt_text": "RStudio on Windows with the Console tab selected and an empty R prompt.",
       "asset": "Figures/screenshots/s0-2_rstudio_console_windows.png",
-      "reviewed": false
-    },
-    {
-      "kind": "screenshot",
-      "asset_path": "Figures/screenshots/s0-2_rstudio_console_macos.png",
-      "platform": "macos",
-      "placement": "expected_result",
-      "alt_text": "RStudio on macOS with the Console tab selected and an empty R prompt.",
-      "asset": null,
       "reviewed": false
     }
   ],
