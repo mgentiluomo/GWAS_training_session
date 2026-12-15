@@ -779,7 +779,7 @@ Stuck? Run `practice_hint("7.5")` in the Console. It prints the code of this ste
 
 ## 7.6 Regional plots {#step-7-6}
 
-**Course step 7.6** explains this step: open the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-6) or the section "Step 7.6" of `notebooks/module_07_plots_and_reporting.qmd` in your project. Write the code yourself in the chunk below. Use the folders of your dataset (`cfg`, `guided_path()`) and your thresholds (`cfg$thr`). If you are stuck, ask for a hint (see below the chunk).
+**Course step 7.6** explains this step: open the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-6) or the section "Step 7.6" of `notebooks/module_07_plots_and_reporting.qmd` in your project. The chunk below already holds the code of this step, with the key options and thresholds left as `___`. Fill in each gap, then run the chunk. This step has no separate hint.
 
 ```{r p7-6}
 # Complete the gaps marked ___ (thresholds and PLINK options), then run the chunk.

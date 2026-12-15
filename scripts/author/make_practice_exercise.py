@@ -80,6 +80,11 @@ BULLET_NEW = ("- You write the code of each step yourself. Each chunk lists what
 
 HINT_ROWS = []
 
+WRITE_YOURSELF = ("Write the code yourself in the chunk below. Use the folders of your dataset (`cfg`, `guided_path()`) "
+                  "and your thresholds (`cfg$thr`). If you are stuck, ask for a hint (see below the chunk).")
+LOOP_STEP = ("The chunk below already holds the code of this step, with the key options and thresholds left as `___`. "
+             "Fill in each gap, then run the chunk. This step has no separate hint.")
+
 
 def hint_files():
     head = "# Hint for step {}: replace each ___ with the right option or threshold."
@@ -98,9 +103,7 @@ def build(text):
         if m:
             step, url, notebook = m.groups()
             out.append(f"**Course step {step}** explains this step: open the [step page]({url}) or the section "
-                       f"\"Step {step}\" of `{notebook}` in your project. Write the code yourself in the chunk below. "
-                       f"Use the folders of your dataset (`cfg`, `guided_path()`) and your thresholds (`cfg$thr`). "
-                       f"If you are stuck, ask for a hint (see below the chunk).")
+                       f"\"Step {step}\" of `{notebook}` in your project. " + WRITE_YOURSELF)
             i += 1
             continue
         chunk = re.match(r"^```\{r (p[0-9]+-[0-9]+)\}$", line)
@@ -109,6 +112,10 @@ def build(text):
             j = lines.index("```", i + 1)
             body = "\n".join(lines[i + 1:j])
             student, hint = student_chunk(label, body)
+            if hint is None:
+                # A loop step keeps its code in the chunk, so it has no separate hint: say so in the text above it.
+                k = max(n for n, l in enumerate(out) if l.startswith("**Course step "))
+                out[k] = out[k].replace(WRITE_YOURSELF, LOOP_STEP)
             out.append(line)
             out.extend(student)
             out.append("```")
