@@ -336,14 +336,21 @@ metadata <- guided_metadata(cfg)
 plate <- metadata$Plate[match(missing$IID, metadata$IID)]
 median_missing <- tapply(as.numeric(missing$F_MISS), plate, median)
 print(sort(1 - median_missing))
-# 2. Remove the samples of the plate with the most missing calls.
+# 2. Find the plate with the most missing calls. Remove it only if it stands out: its median call rate is
+#    more than 0.5 percentage points below the typical plate. Otherwise remove nothing.
 worst <- names(which.max(median_missing))
-remove_file <- guided_list(missing$IID[plate == worst], guided_path(cfg, "3.7", "remove.txt"), TRUE)
+gap <- median_missing[[worst]] - median(median_missing)
+faulty <- gap > 0.005
+cat("Worst plate:", worst, "- its median missing rate is", signif(gap, 3), "above the typical plate.",
+  if (faulty) "It stands out and is removed.\n" else "It does not stand out, so no plate is removed.\n")
+removed_ids <- if (faulty) missing$IID[plate == worst] else character()
+remove_file <- guided_list(removed_ids, guided_path(cfg, "3.7", "remove.txt"), TRUE)
 run_plink(cfg, c("--pfile", guided_path(cfg, "3.6"), "--remove", remove_file, "--make-pgen", "--out", guided_path(cfg, "3.7")))
-practice_record(cfg, "3.7", guided_path(cfg, "3.7"), worst_plate = worst, worst_plate_samples = sum(plate == worst))
+practice_record(cfg, "3.7", guided_path(cfg, "3.7"), worst_plate = worst, plate_removed = faulty,
+  samples_removed = length(removed_ids))
 ```
 
-**Your task.** Is the worst plate clearly different from the others, or only a little worse? Look also at the mean F of its samples in the table of step 3.5. Would you remove it in a real study? Explain why.
+**Your task.** Is the worst plate clearly different from the others, or only a little worse? Look also at the mean F of its samples in the table of step 3.5. Did an earlier step already remove some or all of its wells? Would you remove it in a real study? Explain why.
 
 ## 3.8 Summary of sample QC {#step-3-8}
 

@@ -99,7 +99,7 @@ practice_hints <- c(
   "3.4" = "Prune on chromosomes 1 to 22 with --maf 0.05, --geno 0.02, the long-range LD regions excluded and --indep-pairwise 200kb 0.2.",
   "3.5" = "Use the pruned variants. Remove only samples below mean - cfg$thr$het_sd SD of F; high F samples are kept.",
   "3.6" = "Check the order of the rules: labelled repeats (_R2), then unlabelled duplicates (compare sex, age and status), then pairs above cfg$thr$kinship.",
-  "3.7" = "Compare the median call rate of each plate on the output of 3.6 and remove the whole worst plate.",
+  "3.7" = "Compare the median call rate of each plate on the output of 3.6. Remove the whole worst plate only if it stands out by more than 0.5 percentage points.",
   "4.1" = "Use --geno cfg$thr$geno on the output of 3.7.",
   "4.2" = "Test missingness in cases against controls and remove variants with p < cfg$thr$missing_p.",
   "4.3" = "Use --maf cfg$thr$maf on the output of 4.2.",
