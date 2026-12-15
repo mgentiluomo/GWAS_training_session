@@ -20,7 +20,7 @@ This is not a lesson of the course. It is a test that comes after it. You run th
 How to work:
 
 - Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
-- If you are not sure what a step does, open the course page linked in its title. It explains the idea and the options.
+- Every chunk is complete and ready to run. You do not have to write code. Under each title, "Where this code comes from" names the course step with the same command: open it if you are not sure what a step does or what an option means.
 - Every chunk ends with `practice_record()`. It writes your numbers in `results/practice/<letter>/practice_log.tsv`. Your tutor compares this file with the private register of your dataset.
 - The thresholds (call rate, allele frequency, HWE and others) are set once, at the start. You can follow the course values or one of two other plausible profiles, "strict" and "lenient". Compare the profiles in the start chunk and choose one before you begin. If you change the profile later, run every step again from 3.1.
 - After each step, a self-check compares your result with the reference run of your dataset. It prints "OK" or "CHECK AGAIN" with a hint. It never shows the expected value. The check uses the exact list of samples and variants that you kept, so a matching number alone is not enough. If a step needs checking again, fix it and run its chunk again before you go on, because later steps depend on it.
@@ -81,7 +81,7 @@ practice_codes(cfg)                                     # 2. Any time after the 
 
 ## 2.1 The starting files {#step-2-1}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-1)
+**Where this code comes from.** Course step 2.1: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-1) or the section "Step 2.1" of `notebooks/module_02_files_and_formats.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p2-1}
 # 1. Check the three laboratory files and show the first rows of sample information.
@@ -91,7 +91,7 @@ head(read_fam(cfg$input))
 
 ## 2.2 Convert to PLINK 2 native format {#step-2-2}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-2)
+**Where this code comes from.** Course step 2.2: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-2) or the section "Step 2.2" of `notebooks/module_02_files_and_formats.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p2-2}
 # 1. Convert the laboratory files to PGEN, PVAR and PSAM files.
@@ -105,7 +105,7 @@ practice_record(cfg, "2.2", out)
 
 ## 2.3 Samples and variants files {#step-2-3}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-3)
+**Where this code comes from.** Course step 2.3: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-3) or the section "Step 2.3" of `notebooks/module_02_files_and_formats.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p2-3}
 # 1. Read the sample and variant tables of the converted files and check the sample IDs.
@@ -121,7 +121,7 @@ practice_record(cfg, "2.3", chromosomes = length(unique(variants$CHROM)),
 
 ## 2.4 First overview {#step-2-4}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-4)
+**Where this code comes from.** Course step 2.4: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-4) or the section "Step 2.4" of `notebooks/module_02_files_and_formats.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p2-4}
 # 1. Measure missing calls for each sample and each variant.
@@ -139,7 +139,7 @@ practice_record(cfg, "2.4", samples_above_2pc = sum(as.numeric(smiss$F_MISS) > 0
 
 ## 2.5 Alleles and strand {#step-2-5}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-5)
+**Where this code comes from.** Course step 2.5: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-5) or the section "Step 2.5" of `notebooks/module_02_files_and_formats.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p2-5}
 # 1. Compare the laboratory alleles with the plus-strand alleles of the array annotation.
@@ -170,7 +170,7 @@ practice_record(cfg, "2.5", guided_path(cfg, "2.5"), flipped = sum(flip), palind
 
 ## 2.6 Genome builds GRCh37 and GRCh38 {#step-2-6}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-6)
+**Where this code comes from.** Course step 2.6: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-6) or the section "Step 2.6" of `notebooks/module_02_files_and_formats.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p2-6}
 # 1. Read the separate GRCh37 exercise file and the supplied lift-over chain.
@@ -200,7 +200,7 @@ practice_record(cfg, "2.6", guided_path(cfg, "2.6", "grch38"), input_sites = nro
 
 ## 2.7 Add phenotype and covariates {#step-2-7}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-7)
+**Where this code comes from.** Course step 2.7: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-7) or the section "Step 2.7" of `notebooks/module_02_files_and_formats.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p2-7}
 # 1. Match the sample sheet with disease status, age and recorded sex.
@@ -222,7 +222,7 @@ practice_record(cfg, "2.7", guided_path(cfg, "2.7"), cases = sum(metadata$Diseas
 
 ## 3.1 Rough cleaning {#step-3-1}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-1)
+**Where this code comes from.** Course step 3.1: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-1) or the section "Step 3.1" of `notebooks/module_03_sample_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p3-1}
 # 1. Remove samples, then variants, with more than 10% of calls missing.
@@ -234,7 +234,7 @@ practice_record(cfg, "3.1", guided_path(cfg, "3.1"))
 
 ## 3.2 Call rate {#step-3-2}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-2)
+**Where this code comes from.** Course step 3.2: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-2) or the section "Step 3.2" of `notebooks/module_03_sample_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p3-2}
 # 1. Remove samples with more than 2% of calls missing.
@@ -253,7 +253,7 @@ trial
 
 ## 3.3 Sex check {#step-3-3}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-3)
+**Where this code comes from.** Course step 3.3: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-3) or the section "Step 3.3" of `notebooks/module_03_sample_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p3-3}
 # 1. Label the pseudo-autosomal regions and compare recorded sex with the X and Y results.
@@ -274,7 +274,7 @@ practice_record(cfg, "3.3", guided_path(cfg, "3.3"), sex_problems = sum(sexcheck
 
 ## 3.4 LD pruning {#step-3-4}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-4)
+**Where this code comes from.** Course step 3.4: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-4) or the section "Step 3.4" of `notebooks/module_03_sample_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p3-4}
 # 1. Select variants with weaker correlations, outside the long-range LD regions.
@@ -287,7 +287,7 @@ practice_record(cfg, "3.4", pruned_variants = length(pruned))
 
 ## 3.5 Heterozygosity {#step-3-5}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-5)
+**Where this code comes from.** Course step 3.5: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-5) or the section "Step 3.5" of `notebooks/module_03_sample_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p3-5}
 # 1. Measure F on the pruned variants.
@@ -310,7 +310,7 @@ practice_record(cfg, "3.5", guided_path(cfg, "3.5"), mean_F = mean_f, SD_F = sd_
 
 ## 3.6 Relatedness and duplicates {#step-3-6}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-6)
+**Where this code comes from.** Course step 3.6: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-6) or the section "Step 3.6" of `notebooks/module_03_sample_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p3-6}
 # 1. Compare pairs of samples with KING on the pruned variants.
@@ -346,7 +346,7 @@ practice_record(cfg, "3.6", guided_path(cfg, "3.6"), pairs_above_0.0442 = nrow(k
 
 ## 3.7 Batch effects {#step-3-7}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-7)
+**Where this code comes from.** Course step 3.7: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-7) or the section "Step 3.7" of `notebooks/module_03_sample_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p3-7}
 # 1. Calculate the median call rate of each plate.
@@ -375,7 +375,7 @@ practice_record(cfg, "3.7", guided_path(cfg, "3.7"), worst_plate = worst, plate_
 
 ## 3.8 Summary of sample QC {#step-3-8}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-8)
+**Where this code comes from.** Course step 3.8: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-8) or the section "Step 3.8" of `notebooks/module_03_sample_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p3-8}
 practice_record(cfg, "3.8", guided_path(cfg, "3.7"))
@@ -389,7 +389,7 @@ print(log[log$item == "samples", c("step", "value")], row.names = FALSE)
 
 ## 4.1 Variant call rate {#step-4-1}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-1)
+**Where this code comes from.** Course step 4.1: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-1) or the section "Step 4.1" of `notebooks/module_04_variant_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p4-1}
 run_plink(cfg, c("--pfile", guided_path(cfg, "3.7"), "--geno", cfg$thr$geno, "--make-pgen", "--out", guided_path(cfg, "4.1")))
@@ -405,7 +405,7 @@ trial
 
 ## 4.2 Differential missingness {#step-4-2}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-2)
+**Where this code comes from.** Course step 4.2: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-2) or the section "Step 4.2" of `notebooks/module_04_variant_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p4-2}
 report <- guided_path(cfg, "4.2", "missing")
@@ -421,7 +421,7 @@ practice_record(cfg, "4.2", guided_path(cfg, "4.2"), differential_missingness = 
 
 ## 4.3 Allele frequency {#step-4-3}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-3)
+**Where this code comes from.** Course step 4.3: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-3) or the section "Step 4.3" of `notebooks/module_04_variant_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p4-3}
 run_plink(cfg, c("--pfile", guided_path(cfg, "4.2"), "--maf", cfg$thr$maf, "--make-pgen", "--out", guided_path(cfg, "4.3")))
@@ -437,7 +437,7 @@ trial
 
 ## 4.4 Hardy-Weinberg equilibrium {#step-4-4}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-4)
+**Where this code comes from.** Course step 4.4: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-4) or the section "Step 4.4" of `notebooks/module_04_variant_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p4-4}
 # 1. Test HWE in the controls on chromosomes 1 to 22, with the sample-size-aware cutoff of the course.
@@ -458,7 +458,7 @@ practice_record(cfg, "4.4", guided_path(cfg, "4.4"), hwe_failures = sum(!is.na(p
 
 ## 4.5 Sex chromosomes, MT and duplicated variants {#step-4-5}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-5)
+**Where this code comes from.** Course step 4.5: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-5) or the section "Step 4.5" of `notebooks/module_04_variant_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p4-5}
 # 1. Find X, Y and MT variants with impossible calls in more than 1% of the people checked.
@@ -490,7 +490,7 @@ rm(raw, genotypes); invisible(gc())
 
 ## 4.6 Summary of variant QC {#step-4-6}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-6)
+**Where this code comes from.** Course step 4.6: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-6) or the section "Step 4.6" of `notebooks/module_04_variant_quality_control.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p4-6}
 practice_record(cfg, "4.6", guided_path(cfg, "4.5"))
@@ -502,7 +502,7 @@ print(log[log$item == "variants", c("step", "value")], row.names = FALSE)
 
 ## 5.2 and 5.3 Match the study with the reference {#step-5-2}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-5/step-5-2)
+**Where this code comes from.** Course step 5.2: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-5/step-5-2) or the section "Step 5.2" of `notebooks/module_05_population_structure.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p5-2}
 # 1. Keep the sites shared by the study and the 1000 Genomes reference, and check that they agree.
@@ -520,7 +520,7 @@ practice_record(cfg, "5.2", shared_sites = length(common))
 
 ## 5.4 Reference PCA and projection {#step-5-4}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-5/step-5-4)
+**Where this code comes from.** Course step 5.4: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-5/step-5-4) or the section "Step 5.4" of `notebooks/module_05_population_structure.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p5-4}
 reference <- file.path(cfg$data_dir, "pca_reference", "ref1000g_grch38")
@@ -539,7 +539,7 @@ run_plink(cfg, c("--pfile", guided_path(cfg, "4.5"), "--extract", common, score,
 
 ## 5.5 Plot the components {#step-5-5}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-5/step-5-5)
+**Where this code comes from.** Course step 5.5: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-5/step-5-5) or the section "Step 5.5" of `notebooks/module_05_population_structure.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p5-5}
 ref <- guided_table(paste0(guided_path(cfg, "5.4", "ref_scores"), ".sscore"))
@@ -567,7 +567,7 @@ for (file in files) cat("The plot was saved to ", file, "\n", sep = "")
 
 ## 5.6 Ancestry outliers {#step-5-6}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-5/step-5-6)
+**Where this code comes from.** Course step 5.6: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-5/step-5-6) or the section "Step 5.6" of `notebooks/module_05_population_structure.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p5-6}
 eur <- metadata$SuperPop[match(ref$IID, metadata$IID)] == "EUR"
@@ -591,7 +591,7 @@ practice_record(cfg, "5.6", guided_path(cfg, "5.6"), outliers = length(bad), out
 
 ## 5.7 Principal components of the final cohort {#step-5-7}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-5/step-5-7)
+**Where this code comes from.** Course step 5.7: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-5/step-5-7) or the section "Step 5.7" of `notebooks/module_05_population_structure.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p5-7}
 regions <- guided_high_ld(cfg)
@@ -613,7 +613,7 @@ practice_record(cfg, "5.7", eigenvalue_PC1 = eigenvalues[1], eigenvalue_PC2 = ei
 
 ## 6.3 Covariates {#step-6-3}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-3)
+**Where this code comes from.** Course step 6.3: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-3) or the section "Step 6.3" of `notebooks/module_06_association.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p6-3}
 psam <- guided_table(paste0(final, ".psam"))
@@ -631,7 +631,7 @@ practice_record(cfg, "6.3", covariate_rows = nrow(covar))
 
 ## 6.4 Run the association {#step-6-4}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-4)
+**Where this code comes from.** Course step 6.4: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-4) or the section "Step 6.4" of `notebooks/module_06_association.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p6-4}
 out <- guided_path(cfg, "6.4", "association")
@@ -645,7 +645,7 @@ practice_record(cfg, "6.4", final, tests = sum(valid), genome_wide = sum(results
 
 ## 6.5 Read the output {#step-6-5}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-5)
+**Where this code comes from.** Course step 6.5: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-5) or the section "Step 6.5" of `notebooks/module_06_association.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p6-5}
 results <- guided_association(guided_path(cfg, "6.4", "association"))
@@ -661,7 +661,7 @@ guided_write(head(top, 20), guided_path(cfg, "6.5", "top20.tsv"))
 
 ## 6.1 and 6.2 One variant by hand {#step-6-1}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-1)
+**Where this code comes from.** Course step 6.1: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-1) or the section "Step 6.1" of `notebooks/module_06_association.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 In the course, this step comes before the scan. Here you use the best variant of your own scan.
 
@@ -688,7 +688,7 @@ practice_record(cfg, "6.1", variant = best, counted_allele = names(x)[7], carrie
 
 ## 6.6 Rare variants and Firth correction {#step-6-6}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-6)
+**Where this code comes from.** Course step 6.6: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-6) or the section "Step 6.6" of `notebooks/module_06_association.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p6-6}
 minor <- pmin(results$A1_FREQ, 1 - results$A1_FREQ)
@@ -706,7 +706,7 @@ practice_record(cfg, "6.6", variant = chosen, firth_odds_ratio = comparison$OR[1
 
 ## 6.7 First look at the results {#step-6-7}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-7)
+**Where this code comes from.** Course step 6.7: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-7) or the section "Step 6.7" of `notebooks/module_06_association.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p6-7}
 summary <- data.frame(samples = nrow(psam), finite_tests = sum(valid_p(results$P)),
@@ -719,7 +719,7 @@ practice_record(cfg, "6.7", genome_wide = summary$genome_wide, lambda_autosomes 
 
 ## 6.8 Summary statistics file {#step-6-8}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-8)
+**Where this code comes from.** Course step 6.8: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-8) or the section "Step 6.8" of `notebooks/module_06_association.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p6-8}
 results <- guided_association(guided_path(cfg, "6.4", "association"))
@@ -736,7 +736,7 @@ practice_record(cfg, "6.8", rows = nrow(stats), check = list(content = content))
 
 ## 7.1 to 7.3 QQ plot, lambda and Manhattan plot {#step-7-1}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-1)
+**Where this code comes from.** Course step 7.1: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-1) or the section "Step 7.1" of `notebooks/module_07_plots_and_reporting.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p7-1}
 stats <- guided_summary_stats(cfg)
@@ -759,7 +759,7 @@ practice_record(cfg, "7.3", `regions_below_5e-8` = nrow(leads),
 
 ## 7.4 Thresholds {#step-7-4}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-4)
+**Where this code comes from.** Course step 7.4: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-4) or the section "Step 7.4" of `notebooks/module_07_plots_and_reporting.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p7-4}
 p <- stats$p_value[valid_p(stats$p_value)]
@@ -772,7 +772,7 @@ practice_record(cfg, "7.4", bonferroni = threshold$discoveries[2], bh = threshol
 
 ## 7.5 Clumping {#step-7-5}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-5)
+**Where this code comes from.** Course step 7.5: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-5) or the section "Step 7.5" of `notebooks/module_07_plots_and_reporting.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p7-5}
 report <- guided_path(cfg, "7.5", "clump")
@@ -786,7 +786,7 @@ practice_record(cfg, "7.5", clumps = nrow(clumps), leads = paste(sort(clumps$ID)
 
 ## 7.6 Regional plots {#step-7-6}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-6)
+**Where this code comes from.** Course step 7.6: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-6) or the section "Step 7.6" of `notebooks/module_07_plots_and_reporting.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p7-6}
 stats <- guided_summary_stats(cfg)
@@ -818,7 +818,7 @@ for (i in seq_len(nrow(clumps))) {
 
 ## 7.7 Analysis without PCs and without QC {#step-7-7}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-7)
+**Where this code comes from.** Course step 7.7: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-7) or the section "Step 7.7" of `notebooks/module_07_plots_and_reporting.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p7-7}
 no_pc <- guided_path(cfg, "7.7", "no_pcs")
@@ -852,7 +852,7 @@ practice_record(cfg, "7.7", hits_no_pcs = comparison["no_PCs", "hits"], lambda_n
 
 ## 7.8 Your report {#step-7-8}
 
-[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-8)
+**Where this code comes from.** Course step 7.8: see the [step page](https://www.manuelgentiluomo.it/teaching/gwas/module-7/step-7-8) or the section "Step 7.8" of `notebooks/module_07_plots_and_reporting.qmd` in your project. The command is the same as in the course. Only the folders (through `cfg` and `guided_path()`) and the thresholds (through `cfg$thr`) change.
 
 ```{r p7-8}
 clumps <- guided_table(paste0(guided_path(cfg, "7.5", "clump"), ".clumps"))
