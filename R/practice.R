@@ -135,6 +135,19 @@ practice_check_values <- function(cfg, step, texts) {
     return(invisible(NULL))
   }
   if (!file.exists(key_path)) return(invisible(NULL))
+  changed <- practice_changed_thresholds(cfg)
+  base <- sub("^(\\d+\\.\\d+).*$", "\\1", step)
+  active <- changed[numeric_version(changed) <= numeric_version(base)]
+  if (length(active)) {
+    note <- paste0(names(active), " = ", vapply(names(active), function(n) format(cfg$thr[[n]]), character(1)), collapse = ", ")
+    results <- data.frame(step = step, item = "all", result = paste0("NOT CHECKED (", note, ")"))
+    path <- file.path(cfg$out, "practice_check.tsv")
+    old <- if (file.exists(path)) read.delim(path, colClasses = "character") else results[0, ]
+    write.table(rbind(old[old$step != step, , drop = FALSE], results), path, sep = "\t", quote = FALSE, row.names = FALSE)
+    cat("Self-check ", step, ": suspended. You use a threshold that differs from the course (", note,
+        "), so there is no reference result to compare. Explain your choice in your report.\n", sep = "")
+    return(invisible(NULL))
+  }
   key <- read.delim(key_path, colClasses = "character")
   key <- key[key$step == step & key$item %in% names(texts), , drop = FALSE]
   if (!nrow(key)) return(invisible(NULL))
@@ -156,15 +169,55 @@ practice_check_values <- function(cfg, step, texts) {
   invisible(ok)
 }
 
+# The thresholds of the course, and the first step that each one changes. The self-check compares a
+# student with the reference run only while these values are used; from the first step that uses another
+# value, the check is suspended and the log records the choice for the tutor.
+practice_reference_thresholds <- list(mind_rough = 0.10, geno_rough = 0.10, mind = 0.02, het_sd = 3,
+  kinship = 0.177, geno = 0.02, missing_p = 1e-5, maf = 0.01, hwe_p = 1e-6, outlier_sd = 6)
+practice_threshold_steps <- c(mind_rough = "3.1", geno_rough = "3.1", mind = "3.2", het_sd = "3.5",
+  kinship = "3.6", geno = "4.1", missing_p = "4.2", maf = "4.3", hwe_p = "4.4", outlier_sd = "5.6")
+
+practice_thresholds <- function() practice_reference_thresholds
+
+# The thresholds that differ from the course, with the step where each starts to act.
+practice_changed_thresholds <- function(cfg) {
+  thr <- cfg$thr
+  if (is.null(thr)) return(character())
+  changed <- names(practice_reference_thresholds)[!vapply(names(practice_reference_thresholds), function(n)
+    isTRUE(all.equal(as.numeric(thr[[n]]), practice_reference_thresholds[[n]])), logical(1))]
+  stats::setNames(practice_threshold_steps[changed], changed)
+}
+
+# Write the thresholds in use to the practice log (step 0.1), without a self-check, and say which differ.
+practice_log_thresholds <- function(cfg) {
+  thr <- cfg$thr
+  rows <- data.frame(dataset = cfg$practice_set, step = "0.1", item = paste0("threshold_", names(thr)),
+    value = vapply(thr, function(x) format(x, scientific = FALSE, trim = TRUE), character(1)), stringsAsFactors = FALSE)
+  path <- file.path(cfg$out, "practice_log.tsv")
+  old <- if (file.exists(path)) read.delim(path, colClasses = "character") else rows[0, ]
+  log <- rbind(rows, old[old$step != "0.1", , drop = FALSE])
+  write.table(log, path, sep = "\t", quote = FALSE, row.names = FALSE)
+  changed <- practice_changed_thresholds(cfg)
+  if (length(changed)) {
+    cat("Thresholds different from the course: ", paste(names(changed), collapse = ", "),
+        ". The self-check stops at step ", as.character(min(numeric_version(changed))), ".\n", sep = "")
+  } else cat("All thresholds are those of the course. The self-check is active for every step.\n")
+  invisible(path)
+}
+
 # A summary of the self-checks run so far.
 practice_check_summary <- function(cfg) {
   path <- file.path(cfg$out, "practice_check.tsv")
   if (!file.exists(path)) { cat("No self-check has run yet.\n"); return(invisible(NULL)) }
   x <- read.delim(path, colClasses = "character")
   x <- x[order(numeric_version(sub("^(\\d+\\.\\d+).*$", "\\1", x$step))), ]
-  steps <- tapply(x$result == "OK", factor(x$step, levels = unique(x$step)), all)
-  print(data.frame(step = names(steps), result = ifelse(steps, "OK", "CHECK AGAIN")), row.names = FALSE)
-  cat(sum(steps), " of ", length(steps), " checked steps match the reference run.\n", sep = "")
+  f <- factor(x$step, levels = unique(x$step))
+  steps <- tapply(x$result == "OK", f, all)
+  skipped <- tapply(startsWith(x$result, "NOT CHECKED"), f, any)
+  print(data.frame(step = names(steps), result = ifelse(skipped, "NOT CHECKED", ifelse(steps, "OK", "CHECK AGAIN"))), row.names = FALSE)
+  cat(sum(steps & !skipped), " of ", sum(!skipped), " checked steps match the reference run.", sep = "")
+  if (any(skipped)) cat(" ", sum(skipped), " steps were not checked because of your own thresholds.", sep = "")
+  cat("\n")
   invisible(steps)
 }
 

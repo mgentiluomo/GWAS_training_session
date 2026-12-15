@@ -44,7 +44,12 @@ Run this chunk at the start of every session.
 # 1. Load the course helpers and the practice folders of your dataset.
 source("R/practice.R")
 cfg <- practice_init()
-# 2. The final cohort of module 5 (used from module 6 on).
+# 2. The thresholds. These are the values of the course. You may change them, but the self-check then
+#    stops at the first step that uses a changed value, and your choice is written in the log for your tutor.
+cfg$thr <- practice_thresholds()
+# For example: cfg$thr$maf <- 0.05
+practice_log_thresholds(cfg)
+# 3. The final cohort of module 5 (used from module 6 on).
 final <- guided_path(cfg, "5.6")
 ```
 
@@ -198,8 +203,8 @@ practice_record(cfg, "2.7", guided_path(cfg, "2.7"), cases = sum(metadata$Diseas
 ```{r p3-1}
 # 1. Remove samples, then variants, with more than 10% of calls missing.
 rough <- guided_path(cfg, "3.1", "samples")
-run_plink(cfg, c("--pfile", guided_path(cfg, "2.7"), "--mind", "0.10", "--make-pgen", "--out", rough))
-run_plink(cfg, c("--pfile", rough, "--geno", "0.10", "--make-pgen", "--out", guided_path(cfg, "3.1")))
+run_plink(cfg, c("--pfile", guided_path(cfg, "2.7"), "--mind", cfg$thr$mind_rough, "--make-pgen", "--out", rough))
+run_plink(cfg, c("--pfile", rough, "--geno", cfg$thr$geno_rough, "--make-pgen", "--out", guided_path(cfg, "3.1")))
 practice_record(cfg, "3.1", guided_path(cfg, "3.1"))
 ```
 
@@ -209,8 +214,15 @@ practice_record(cfg, "3.1", guided_path(cfg, "3.1"))
 
 ```{r p3-2}
 # 1. Remove samples with more than 2% of calls missing.
-run_plink(cfg, c("--pfile", guided_path(cfg, "3.1"), "--mind", "0.02", "--make-pgen", "--out", guided_path(cfg, "3.2")))
+run_plink(cfg, c("--pfile", guided_path(cfg, "3.1"), "--mind", cfg$thr$mind, "--make-pgen", "--out", guided_path(cfg, "3.2")))
 practice_record(cfg, "3.2", guided_path(cfg, "3.2"))
+```
+
+Optional: see how many samples other values of `--mind` would remove from the same input. This does not change your results.
+
+```{r p3-2-explore, eval=FALSE}
+trial <- threshold_counts(cfg, guided_path(cfg, "3.1"), "--mind", c(0.01, 0.02, 0.05, 0.10))
+trial
 ```
 
 **Your task.** How many samples did 3.1 and 3.2 remove? Look at the removed IDs in the `.mindrem.id` files. Do some of them come from the same plate? Keep this in mind for step 3.7.
@@ -261,8 +273,8 @@ het <- guided_table(paste0(report, ".het"))
 f <- as.numeric(het$F)
 mean_f <- mean(f); sd_f <- sqrt(mean((f - mean_f)^2))
 # 2. Remove samples with low F (excess heterozygosity) and flag samples with high F for review.
-low <- het$IID[f < mean_f - 3 * sd_f]
-high <- het$IID[f > mean_f + 3 * sd_f]
+low <- het$IID[f < mean_f - cfg$thr$het_sd * sd_f]
+high <- het$IID[f > mean_f + cfg$thr$het_sd * sd_f]
 guided_list(high, guided_path(cfg, "3.5", "flag_high.txt"), TRUE)
 remove_file <- guided_list(low, guided_path(cfg, "3.5", "remove.txt"), TRUE)
 run_plink(cfg, c("--pfile", guided_path(cfg, "3.3"), "--remove", remove_file, "--make-pgen", "--out", guided_path(cfg, "3.5")))
@@ -298,7 +310,7 @@ for (i in seq_len(nrow(kin))) {
                         unname(unlist(metadata[bi, c("SEX", "Age", "Disease")])))
       remove <- union(remove, if (same) max(a, b) else c(a, b))
     }
-  } else if (value > 0.177 && !a %in% remove && !b %in% remove) remove <- union(remove, max(a, b))
+  } else if (value > cfg$thr$kinship && !a %in% remove && !b %in% remove) remove <- union(remove, max(a, b))
 }
 remove_file <- guided_list(remove, guided_path(cfg, "3.6", "remove.txt"), TRUE)
 run_plink(cfg, c("--pfile", guided_path(cfg, "3.5"), "--remove", remove_file, "--make-pgen", "--out", guided_path(cfg, "3.6")))
@@ -349,8 +361,15 @@ print(log[log$item == "samples", c("step", "value")], row.names = FALSE)
 [Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-1)
 
 ```{r p4-1}
-run_plink(cfg, c("--pfile", guided_path(cfg, "3.7"), "--geno", "0.02", "--make-pgen", "--out", guided_path(cfg, "4.1")))
+run_plink(cfg, c("--pfile", guided_path(cfg, "3.7"), "--geno", cfg$thr$geno, "--make-pgen", "--out", guided_path(cfg, "4.1")))
 practice_record(cfg, "4.1", guided_path(cfg, "4.1"))
+```
+
+Optional: compare other values of `--geno` on the same input.
+
+```{r p4-1-explore, eval=FALSE}
+trial <- threshold_counts(cfg, guided_path(cfg, "3.7"), "--geno", c(0.01, 0.02, 0.05, 0.10))
+trial
 ```
 
 ## 4.2 Differential missingness {#step-4-2}
@@ -362,9 +381,9 @@ report <- guided_path(cfg, "4.2", "missing")
 run_plink(cfg, c("--pfile", guided_path(cfg, "4.1"), "--test-missing", "--out", report))
 x <- guided_table(paste0(report, ".missing"))
 p <- as.numeric(x$P)
-exclude <- guided_list(x$ID[!is.na(p) & p < 1e-5], guided_path(cfg, "4.2", "exclude.txt"))
+exclude <- guided_list(x$ID[!is.na(p) & p < cfg$thr$missing_p], guided_path(cfg, "4.2", "exclude.txt"))
 run_plink(cfg, c("--pfile", guided_path(cfg, "4.1"), "--exclude", exclude, "--make-pgen", "--out", guided_path(cfg, "4.2")))
-practice_record(cfg, "4.2", guided_path(cfg, "4.2"), differential_missingness = sum(!is.na(p) & p < 1e-5))
+practice_record(cfg, "4.2", guided_path(cfg, "4.2"), differential_missingness = sum(!is.na(p) & p < cfg$thr$missing_p))
 ```
 
 **Your task.** Why is a variant with more missing calls in cases than in controls dangerous for the association test?
@@ -374,8 +393,15 @@ practice_record(cfg, "4.2", guided_path(cfg, "4.2"), differential_missingness = 
 [Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-3)
 
 ```{r p4-3}
-run_plink(cfg, c("--pfile", guided_path(cfg, "4.2"), "--maf", "0.01", "--make-pgen", "--out", guided_path(cfg, "4.3")))
+run_plink(cfg, c("--pfile", guided_path(cfg, "4.2"), "--maf", cfg$thr$maf, "--make-pgen", "--out", guided_path(cfg, "4.3")))
 practice_record(cfg, "4.3", guided_path(cfg, "4.3"))
+```
+
+Optional: compare other values of `--maf` on the same input.
+
+```{r p4-3-explore, eval=FALSE}
+trial <- threshold_counts(cfg, guided_path(cfg, "4.2"), "--maf", c(0.001, 0.005, 0.01, 0.02, 0.05))
+trial
 ```
 
 ## 4.4 Hardy-Weinberg equilibrium {#step-4-4}
@@ -390,7 +416,7 @@ report <- guided_path(cfg, "4.4", "hardy")
 run_plink(cfg, c("--pfile", guided_path(cfg, "4.3"), "--keep", controls, "--chr", "1-22", "--hardy", "midp", "--out", report))
 hwe <- guided_table(paste0(report, ".hardy"))
 n_control <- as.numeric(hwe$HOM_A1_CT) + as.numeric(hwe$HET_A1_CT) + as.numeric(hwe$TWO_AX_CT)
-cutoff <- 10^(-6 - 0.001 * pmax(0, n_control - 1000))
+cutoff <- 10^(log10(cfg$thr$hwe_p) - 0.001 * pmax(0, n_control - 1000))
 p <- as.numeric(hwe$MIDP)
 exclude <- guided_list(hwe$ID[!is.na(p) & p < cutoff], guided_path(cfg, "4.4", "exclude.txt"))
 run_plink(cfg, c("--pfile", guided_path(cfg, "4.3"), "--exclude", exclude, "--make-pgen", "--out", guided_path(cfg, "4.4")))
@@ -520,7 +546,7 @@ s <- sapply(study[columns], as.numeric)
 centre <- colMeans(r)
 spread <- sqrt(colMeans(sweep(r, 2, centre, "-")^2))
 z <- sweep(sweep(s, 2, centre, "-"), 2, spread, "/")
-bad <- study$IID[apply(abs(z), 1, max) > 6]
+bad <- study$IID[apply(abs(z), 1, max) > cfg$thr$outlier_sd]
 remove <- guided_list(bad, guided_path(cfg, "5.6", "remove.txt"), TRUE)
 run_plink(cfg, c("--pfile", guided_path(cfg, "4.5"), "--remove", remove, "--make-pgen", "--out", guided_path(cfg, "5.6")))
 psam <- guided_table(paste0(guided_path(cfg, "5.6"), ".psam"))
