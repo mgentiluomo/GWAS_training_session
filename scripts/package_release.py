@@ -39,6 +39,14 @@ PACKAGES = {
                  # of the working tree do not matter).
                  "pinned": {"R/imputation.R": "course/2026-guided-training"}},
 }
+# "Test yourself" practice datasets A, B and C (scripts/author/practice_scenarios.py): one package each, made
+# from a practice-stage-<letter>-* folder. They carry no checkpoints and no imputation files.
+PRACTICE_DIRECTORIES = {"array", "final_report", "grch37_exercise", "lab_export", "pca_reference", "phenotypes"}
+for _letter in "abc":
+    PACKAGES[f"practice-{_letter}"] = {
+        "directories": PRACTICE_DIRECTORIES, "top_files": {"README_simulated.txt", "practice_key.tsv"}, "files": set(),
+        "archive": f"practice-{_letter}-2026.1", "stage_prefix": f"practice-stage-{_letter}-",
+        "source": f"practice-stage-{_letter}-2026.1", "output": f"release-practice-{_letter}-2026.1"}
 
 
 def committed_file(branch: str, name: str, repo: Path = REPO) -> bytes:
@@ -228,7 +236,8 @@ def build(source: Path, output: Path, sevenzip: Path, package: str = "main") -> 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package", choices=sorted(PACKAGES), default="main",
-                        help="main: the course data; module-a: the imputation module (stage-module-a-* folder)")
+                        help="main: the course data; module-a: the imputation module (stage-module-a-* folder); "
+                             "practice-a, practice-b, practice-c: the Test yourself datasets (practice-stage-<letter>-* folder)")
     parser.add_argument("--source", type=Path,
                         help="main: the verified staging folder (default classroom-stage-2026.1) or the older "
                              "sim2026/student folder; module-a: a stage-module-a-* folder (default stage-module-a-2026.1)")
@@ -245,6 +254,8 @@ def main() -> None:
     args.output = args.output or WORK / rule["output"]
     source = args.source.resolve()
     staged = source.parent == WORK.resolve() and source.name.startswith(rule["stage_prefix"])
+    if args.package.startswith("practice-") and not staged:
+        parser.error("Practice input must be a verified practice-stage-<letter>-* folder directly under codex_work.")
     if args.package == "module-a" and not staged:
         parser.error("Module A input must be a verified stage-module-a-* folder directly under codex_work.")
     if args.package == "main" and source != SOURCE.resolve() and not staged:

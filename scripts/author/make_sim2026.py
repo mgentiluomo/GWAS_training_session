@@ -68,6 +68,32 @@ KNOWN_SNPS = {"rs4988235": ("2", 136608646), "rs7903146": ("10", 114758349), "rs
               "rs2187668": ("6", 32605884), "rs334": ("11", 5248232)}
 STUDENT_DIRS = ("lab_export", "phenotypes", "array", "pca_reference", "final_report", "grch37_exercise",
                 "imputation")
+# Sample problems planted on study subjects (numbers of subjects; the course design)
+ROSTER = dict(parent_offspring=6, siblings=4, first_cousins=3, uncle_niece=2, outlier_cases=30, failed=3,
+              low_call_rate=22, sex_female_declared_male=4, sex_male_declared_female=3, sex_xxy=1, contaminated=6,
+              plate_low=20)
+ID_PREFIX = "SIM26"
+EXTRAS = True              # the imputation files (course release only)
+GRCH37 = True              # the GRCh37 exercise of step 2.6 (course and practice datasets)
+SCENARIO = "course"
+
+
+def apply_scenario(name: str) -> dict:
+    """Replace the course design with a practice scenario (scripts/author/practice_scenarios.py). Returns it."""
+    global N_STUDY, N_PLATES, BAD_PLATE, QUOTA, OUTLIERS, LOCI, PLANTED, ROSTER, ID_PREFIX, EXTRAS, SCENARIO, STUDENT_DIRS  # noqa: PLW0603
+    if name == "course":
+        return {}
+    import practice_scenarios
+    sc = practice_scenarios.SCENARIOS[name]
+    QUOTA, OUTLIERS, LOCI = dict(sc["quota"]), dict(sc["outliers"]), dict(sc["loci"])
+    BAD_PLATE, ID_PREFIX = sc["bad_plate"], sc["id_prefix"]
+    PLANTED = {**PLANTED, **sc.get("planted", {})}
+    ROSTER = {**ROSTER, **sc["roster"]}
+    EXTRAS, SCENARIO = False, name
+    STUDENT_DIRS = tuple(d for d in STUDENT_DIRS if d != "imputation")
+    if sum(QUOTA.values()) + sum(OUTLIERS.values()) != N_STUDY:
+        raise RuntimeError(f"{name}: quotas and outliers must add up to {N_STUDY}")
+    return sc
 
 
 @dataclass
@@ -135,7 +161,7 @@ def make_roster(rng: np.random.Generator, n_grch37: int = 120) -> Roster:
     status_ = lambda: 2 if rng.random() < 0.5 else 1                         # noqa: E731
     sex_ = lambda status=0: 1 if rng.random() < P_MALE.get(status, 0.5) else 2   # noqa: E731
 
-    for _ in range(6):                                           # parent and child, the other parent is hidden
+    for _ in range(ROSTER["parent_offspring"]):                  # parent and child, the other parent is hidden
         pool, st = pool_(), status_()
         parent = person(pool, sex_(st), kind="parent")
         sp = subject(parent, st, ["relative", "parent"])
@@ -144,7 +170,7 @@ def make_roster(rng: np.random.Generator, n_grch37: int = 120) -> Roster:
         st = status_()
         child = person(pool, sex_(st), kind="child", mother=mother, father=father)
         pairs.append(("parent-offspring", sp, subject(child, st, ["relative", "child"])))
-    for _ in range(4):                                           # full siblings, both parents hidden
+    for _ in range(ROSTER["siblings"]):                          # full siblings, both parents hidden
         pool = pool_()
         mother, father = person(pool, 2, kind="hidden"), person(pool, 1, kind="hidden")
         sibs = []
@@ -153,7 +179,7 @@ def make_roster(rng: np.random.Generator, n_grch37: int = 120) -> Roster:
             sibs.append(subject(person(pool, sex_(st), kind="sibling", mother=mother, father=father), st,
                                 ["relative", "sibling"]))
         pairs.append(("full-siblings", sibs[0], sibs[1]))
-    for kind in ["first_cousins"] * 3 + ["uncle_niece"] * 2:     # consanguineous: flagged and kept
+    for kind in ["first_cousins"] * ROSTER["first_cousins"] + ["uncle_niece"] * ROSTER["uncle_niece"]:   # consanguineous: flagged and kept
         pool, st = pool_(), status_()
         g1, g2 = person(pool, 1, kind="hidden"), person(pool, 2, kind="hidden")
         if kind == "first_cousins":
@@ -170,7 +196,8 @@ def make_roster(rng: np.random.Generator, n_grch37: int = 120) -> Roster:
         subject(person(pool, sex_(st), kind="consanguineous", mother=mother, father=father), st,
                 ["consanguineous", kind])
     out_pools = [p for p, k in OUTLIERS.items() for _ in range(k)]
-    out_status = np.array([2] * 30 + [1] * 10)[rng.permutation(40)]
+    n_out, n_out_cases = len(out_pools), ROSTER["outlier_cases"]
+    out_status = np.array([2] * n_out_cases + [1] * (n_out - n_out_cases))[rng.permutation(n_out)]
     for pool, st in zip(out_pools, out_status):
         subject(person(pool, sex_(int(st)), kind="outlier"), int(st), ["outlier", pool])
     duplicate_plan = [("coherent", (2, "S"), 2), ("coherent", (1, "N"), 1), ("discordant", (2, "S"), 1)]
@@ -195,14 +222,14 @@ def make_roster(rng: np.random.Generator, n_grch37: int = 120) -> Roster:
             raise RuntimeError(f"not enough plain subjects for {tag}")
         return got
 
-    take(3, "failed")
-    take(22, "low_call_rate")
-    take(4, "sex_declared_female_genetic_male", lambda sub: people[sub.person].sex == 1)
-    take(3, "sex_declared_male_genetic_female", lambda sub: people[sub.person].sex == 2)
-    for k in take(1, "sex_xxy", lambda sub: people[sub.person].sex == 1):
+    take(ROSTER["failed"], "failed")
+    take(ROSTER["low_call_rate"], "low_call_rate")
+    take(ROSTER["sex_female_declared_male"], "sex_declared_female_genetic_male", lambda sub: people[sub.person].sex == 1)
+    take(ROSTER["sex_male_declared_female"], "sex_declared_male_genetic_female", lambda sub: people[sub.person].sex == 2)
+    for k in take(ROSTER["sex_xxy"], "sex_xxy", lambda sub: people[sub.person].sex == 1):
         people[subjects[k].person].two_x = True
     contaminants = {}
-    for k in take(6, "contaminated"):
+    for k in take(ROSTER["contaminated"], "contaminated"):
         pool = people[subjects[k].person].pool
         contaminants[k] = (person(pool, sex_(), kind="hidden"), float(rng.uniform(0.10, 0.25)))
     for kind, (st, pool), second_status in duplicate_plan:
@@ -234,7 +261,7 @@ def make_roster(rng: np.random.Generator, n_grch37: int = 120) -> Roster:
     if len(subjects) != N_STUDY:
         raise RuntimeError(f"{len(subjects)} subjects instead of {N_STUDY}")
 
-    ids = [f"SIM26_{k:04d}" for k in rng.permutation(N_STUDY) + 1]
+    ids = [f"{ID_PREFIX}_{k:04d}" for k in rng.permutation(N_STUDY) + 1]
     for sub, sid in zip(subjects, ids):
         sub.sample_id = sid
     wells = [dict(subject=k, person=sub.person, sample_id=sub.sample_id, replicate_of="")
@@ -249,7 +276,7 @@ def make_roster(rng: np.random.Generator, n_grch37: int = 120) -> Roster:
         w["plate"], w["position"] = int(pl), int(po)
     on_bad = [w["subject"] for w in wells if w["plate"] == BAD_PLATE]
     for n, k in enumerate(int(x) for x in rng.permutation(on_bad)):
-        subjects[k].tags += ["plate14", "plate14_low"] if n < 20 else ["plate14"]
+        subjects[k].tags += ["plate14", "plate14_low"] if n < ROSTER["plate_low"] else ["plate14"]
     wells.sort(key=lambda w: (w["plate"], w["position"]))
     grch37 = [person("N" if k % 2 == 0 else "S", sex_(), kind="grch37") for k in range(n_grch37)]
     return Roster(people, subjects, wells, pairs, contaminants, grch37)
@@ -1266,9 +1293,9 @@ def build(s: Settings) -> dict:
     b.lap("donors and sites")
     loci = search_loci(b, donors, sites)
     regions = {}
-    if "L4" in loci:
-        regions["L4"] = ("18", loci["L4"]["pos"] - 250_000, loci["L4"]["pos"] + 250_000)
-    if not s.only_chromosomes or "22" in s.only_chromosomes:
+    if EXTRAS and "L4" in loci:
+        regions["L4"] = (loci["L4"]["chrom"], loci["L4"]["pos"] - 250_000, loci["L4"]["pos"] + 250_000)
+    if EXTRAS and (not s.only_chromosomes or "22" in s.only_chromosomes):
         regions["chr22"] = IMPUTATION_CHR22
     hidden_ids = {v["kg_id"] for v in loci.values()} | {v["kg_id"] for v in known.values()}
     hidden_points = [(i.split(":")[0], int(i.split(":")[1])) for i in hidden_ids]
@@ -1294,8 +1321,8 @@ def build(s: Settings) -> dict:
     reports = write_final_reports(b, w, table, roster, {d["duplicate"] for d in planted["key"]["variants"]["duplicated"]})
     reference = write_pca_reference(b, donors)
     b.lap("final reports and PCA reference")
-    grch37 = write_grch37_exercise(b, chain, sim, sites, known, table, roster)
-    imputation = write_imputation(b, sim, table, roster, flow, loci)
+    grch37 = write_grch37_exercise(b, chain, sim, sites, known, table, roster) if GRCH37 else None
+    imputation = write_imputation(b, sim, table, roster, flow, loci) if EXTRAS else None
     b.lap("GRCh37 exercise and imputation")
 
     status = np.array([p.status for p in roster.people])
@@ -1307,7 +1334,8 @@ def build(s: Settings) -> dict:
                  "genetic_sex": roster.people[sub.person].sex, "age": sub.age, "pool": roster.people[sub.person].pool,
                  "kind": roster.people[sub.person].kind, "tags": sub.tags} for sub in roster.subjects]
     key = {
-        "dataset": {"seed": s.seed, "wells": len(roster.wells), "subjects": len(roster.subjects),
+        "dataset": {"scenario": SCENARIO, "id_prefix": ID_PREFIX, "bad_plate": f"P{BAD_PLATE:02d}",
+                    "seed": s.seed, "wells": len(roster.wells), "subjects": len(roster.subjects),
                     "variants": int(len(table["name"])), "cases": sum(sub.status == 2 for sub in roster.subjects),
                     "controls": sum(sub.status == 1 for sub in roster.subjects),
                     "partial_build": list(s.only_chromosomes) if s.only_chromosomes else None,
@@ -1346,7 +1374,11 @@ def build(s: Settings) -> dict:
               "haploid_sites_excluded": sites["haploid_sites_excluded"],
               "plink_commands": b.commands, "student_files": files}
     (b.instructor / "build_record.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
-    (b.student / "README_simulated.txt").write_text(README, encoding="ascii", newline="\n")
+    readme = README if EXTRAS else README.replace("for the GWAS practical course (2026)",
+                                                  f"for the GWAS practical course: practice dataset {SCENARIO}").replace(
+        " The Illumina Final Report files and the imputation output are simulated too.",
+        " The Illumina Final Report files are simulated too.")
+    (b.student / "README_simulated.txt").write_text(readme, encoding="ascii", newline="\n")
     return key
 
 
@@ -1405,14 +1437,18 @@ the course. The Illumina Final Report files and the imputation output are simula
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--out", type=Path, required=True, help="output folder, outside the repository")
-    p.add_argument("--seed", type=int, default=20261111)
+    p.add_argument("--seed", type=int, default=None, help="default: 20261111, or the seed of the scenario")
+    p.add_argument("--scenario", default="course",
+                   help="course (default) or a practice scenario of scripts/author/practice_scenarios.py")
     p.add_argument("--only-chromosomes", default=None, help="debugging: comma-separated chromosomes for a partial build")
     a = p.parse_args()
     out = a.out.resolve()
     if out == REPO or REPO in out.parents:
         sys.exit("--out must be outside the repository")
     only = tuple(a.only_chromosomes.split(",")) if a.only_chromosomes else None
-    key = build(Settings(out=out, seed=a.seed, only_chromosomes=only))
+    sc = apply_scenario(a.scenario)
+    seed = a.seed if a.seed is not None else sc.get("seed", 20261111)
+    key = build(Settings(out=out, seed=seed, only_chromosomes=only))
     d = key["dataset"]
     print(f"{d['wells']} wells, {d['variants']} variants; copy check: {key['copy_check']}")
 
