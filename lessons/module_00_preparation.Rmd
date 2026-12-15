@@ -97,7 +97,7 @@ If your computer blocks the installation, ask the instructor or your institution
 
 Does the R installer also install RStudio?
 
-<details><summary>Show the answer</summary>No. Install RStudio separately at step 0.3.</details>
+<details><summary>Show the answer</summary>No. Install RStudio separately at step 0.2.</details>
 
 ### Files created
 

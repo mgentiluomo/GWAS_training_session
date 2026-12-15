@@ -6,7 +6,7 @@
   "anchor": "step-7-7",
   "title": "Compare without PCs and without QC",
   "source": "lessons/module_07_plots_and_reporting.Rmd",
-  "source_sha256": "b0c1b2815221c593043784c2282cf00417b56a78636757c869a2a780e93e4219",
+  "source_sha256": "003b9eda1823ff68084805ab9fc5893a4f936ab39637be71e12b750262fbec2b",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Compare the main analysis, which we planned in advance, with two analyses that we deliberately make weaker.",

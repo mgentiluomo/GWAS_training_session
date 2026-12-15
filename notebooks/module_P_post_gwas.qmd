@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "5adff6b25b2e3f96fe8a658d171dafd57e9eedb630b000c61fc27a6a8fc19d93"
+course_source_sha256: "92c823dac8b3426668e6c42d784c56dc7f64e2655e01fa61d21ca12ec0326869"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -468,7 +468,7 @@ RegulomeDB ranked 4 of 4 variant(s). GTEx returned 104 significant eQTL(s) for 4
 How to read it:
 
 - All four variants have rank 1f: each is an eQTL and lies in open DNA or where a transcription factor binds. This rank is common for common variants, because many of them are eQTLs somewhere.
-- The two L3 variants lie in HNF1A (step P.4), but their eQTL genes are others: C12orf43, SPPL3 and MLEC. The nearest gene and the gene whose expression changes need not be the same.
+- The two L3 variants lie in HNF1A and in HNF1A-AS1 (step P.4), but their eQTL genes are others: C12orf43, SPPL3 and MLEC. The nearest gene and the gene whose expression changes need not be the same.
 - GTEx names each tissue with a short code. `Skin_Sun_Exposed_Lower_leg` is skin from the lower leg, exposed to the sun.
 - `sP-5_gtex.tsv` has one row per eQTL, with the tissue, the effect size and the p-value.
 

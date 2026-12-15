@@ -121,7 +121,7 @@ We keep only the sites that are in both the reference and the study after qualit
 
 ### You need
 
-The saved state from step 4.6, and the reference subset supplied at step 0.5.
+The saved state from step 4.6, and the reference subset supplied at step 0.7.
 
 ### Command
 

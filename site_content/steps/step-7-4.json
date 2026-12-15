@@ -6,7 +6,7 @@
   "anchor": "step-7-4",
   "title": "Multiple-testing thresholds",
   "source": "lessons/module_07_plots_and_reporting.Rmd",
-  "source_sha256": "b0c1b2815221c593043784c2282cf00417b56a78636757c869a2a780e93e4219",
+  "source_sha256": "003b9eda1823ff68084805ab9fc5893a4f936ab39637be71e12b750262fbec2b",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Compare three ways to decide which p-values are small enough to call a result: the usual GWAS threshold, a Bonferroni threshold for this scan and a false-discovery-rate adjustment.",

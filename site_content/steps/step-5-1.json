@@ -6,7 +6,7 @@
   "anchor": "step-5-1",
   "title": "Why ancestry matters",
   "source": "lessons/module_05_population_structure.Rmd",
-  "source_sha256": "d9e66542dbcca71e22fe3937bfb68be49c0f03031cc65bb6ff8f482616d85930",
+  "source_sha256": "d05bfb7c1da0c242947b857b66826fa0fba2f4854cad8444c210c7be353341d8",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Learn how [population structure](docs/glossary.md#population-stratification) can mislead an association study. Then look at the reference samples we will use.",

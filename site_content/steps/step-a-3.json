@@ -6,7 +6,7 @@
   "anchor": "step-a-3",
   "title": "Reference panels",
   "source": "lessons/module_A_imputation.Rmd",
-  "source_sha256": "333ef44831ef80e8f0cd0e800d9acd907f5d26056aa7e8224a0837a62f862e32",
+  "source_sha256": "024a7212867c7c5c533f6a6d65bd89817a8b167aeb570611dd0962dfcb49e8ef",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Reading, about 3 minutes. You can come back to it later.\n\nCompare the reference panels you will meet, and learn how to choose one.",
