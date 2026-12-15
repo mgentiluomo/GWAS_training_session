@@ -515,6 +515,29 @@ def test_the_roster_is_the_same_for_the_same_seed():
     assert [(s.status, s.sex, s.age, s.tags) for s in a.subjects] == [(s.status, s.sex, s.age, s.tags) for s in b.subjects]
 
 
+def test_each_practice_scenario_has_the_course_size_and_its_own_answers():
+    """Run in a separate interpreter: apply_scenario changes the module settings."""
+    import json, subprocess
+    code = ("import sys, json; sys.path.insert(0, %r); import numpy as np, make_sim2026 as g; out = {}\n"
+            "for name in ('practice_a', 'practice_b', 'practice_c'):\n"
+            "    import importlib; importlib.reload(g); sc = g.apply_scenario(name)\n"
+            "    r = g.make_roster(np.random.default_rng([sc['seed'], 2])); f = g.expected_flow(r)\n"
+            "    out[name] = dict(wells=len(r.wells), cases=sum(s.status == 2 for s in r.subjects),\n"
+            "                     prefix={w['sample_id'][:4] for w in r.wells}.pop(), extras=g.EXTRAS,\n"
+            "                     flow=[f['counts'][s]['removed'] for s in ('3.1', '3.2', '3.3', '3.5', '3.6', '3.7', '5.6')],\n"
+            "                     loci=sorted(v['chrom'] for v in g.LOCI.values()))\n"
+            "print(json.dumps(out))") % str(Path(__file__).resolve().parents[1])
+    out = json.loads(subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, check=True).stdout)
+    assert {k: (v["wells"], v["cases"], v["extras"]) for k, v in out.items()} == {
+        k: (2016, 1000, False) for k in ("practice_a", "practice_b", "practice_c")}
+    assert sorted(v["prefix"] for v in out.values()) == ["PRA_", "PRB_", "PRC_"]
+    flows = [tuple(v["flow"]) for v in out.values()] + [(3, 42, 8, 13, 30, 76, 33)]
+    assert len(set(flows)) == 4                                   # every dataset removes different numbers
+    chromosomes = [c for v in out.values() for c in v["loci"]] + ["3", "9", "12", "18"]
+    assert len(chromosomes) == len(set(chromosomes))              # no causal locus shared between datasets
+    assert not {"2", "15", "22"} & set(chromosomes)               # stratification markers and imputation region
+
+
 # --- safety ------------------------------------------------------------------------------------------------
 
 def test_no_student_folder_can_hold_the_answer_key():
