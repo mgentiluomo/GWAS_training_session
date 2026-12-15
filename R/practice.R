@@ -173,6 +173,7 @@ practice_check_values <- function(cfg, step, texts) {
     old <- if (file.exists(key_path)) read.delim(key_path, colClasses = "character") else rows[0, ]
     key <- rbind(old[!(old$profile == profile$profile & old$step == step & old$item %in% rows$item), , drop = FALSE], rows)
     write.table(key, key_path, sep = "\t", quote = FALSE, row.names = FALSE)
+    practice_save_proofs(cfg, profile$profile, step, texts)
     return(invisible(NULL))
   }
   if (!file.exists(key_path)) return(invisible(NULL))
@@ -195,6 +196,7 @@ practice_check_values <- function(cfg, step, texts) {
   if (!nrow(key)) return(invisible(NULL))
   mine <- vapply(key$item, function(n) practice_fingerprint(cfg$practice_set, step, n, texts[[n]]), character(1))
   ok <- mine == key$sha256
+  practice_save_proofs(cfg, match$profile, step, texts[key$item])
   results <- data.frame(step = step, item = key$item, result = ifelse(ok, "OK", "CHECK AGAIN"))
   path <- file.path(cfg$out, "practice_check.tsv")
   old <- if (file.exists(path)) read.delim(path, colClasses = "character") else results[0, ]
@@ -318,4 +320,136 @@ practice_record <- function(cfg, step, prefix = NULL, ..., check = NULL) {
   if (!is.null(check)) texts[names(check)] <- lapply(check, practice_value_text)
   practice_check_values(cfg, step, texts)
   invisible(path)
+}
+
+# --- progress codes ---------------------------------------------------------------------------------------
+# Four milestones give four personal codes for the "Test yourself" badge on manuelgentiluomo.it.
+# Each code proves that every checked step up to the milestone matched the reference run. It is built from
+# "proofs": SHA-256 values of the student's own results with a different prefix from practice_key.tsv,
+# so they cannot be computed from the key. The code also carries the dataset, the milestone and the
+# student's email address, so it is personal. The website knows the expected values; they are never published.
+
+practice_milestones <- c(`25` = "3.8", `50` = "4.6", `75` = "6.7", `100` = "7.2")
+practice_milestone_names <- c(`25` = "sample QC", `50` = "variant QC", `75` = "population structure and association",
+                              `100` = "summary statistics and lambda")
+
+practice_proof <- function(set, step, item, text) {
+  practice_hash(paste("gwas-practice-proof", set, step, item, text, sep = "\t"))
+}
+
+practice_save_proofs <- function(cfg, profile, step, texts) {
+  if (!length(texts)) return(invisible(NULL))
+  rows <- data.frame(profile = profile, step = step, item = names(texts),
+    proof = vapply(names(texts), function(n) practice_proof(cfg$practice_set, step, n, texts[[n]]), character(1)))
+  path <- file.path(cfg$out, "practice_proof.tsv")
+  old <- if (file.exists(path)) read.delim(path, colClasses = "character") else rows[0, ]
+  old <- old[!(old$profile == profile & old$step == step & old$item %in% rows$item), , drop = FALSE]
+  write.table(rbind(old, rows), path, sep = "\t", quote = FALSE, row.names = FALSE)
+  invisible(path)
+}
+
+practice_step_number <- function(step) numeric_version(sub("^(\\d+\\.\\d+).*$", "\\1", step))
+
+# The fingerprint of one milestone: every key item up to the milestone for one profile, with its proof.
+# Returns NULL and the list of missing items when the proofs are incomplete.
+practice_milestone_fingerprint <- function(key, proofs, profile, milestone) {
+  limit <- numeric_version(practice_milestones[[milestone]])
+  need <- key[key$profile == profile & practice_step_number(key$step) <= limit, c("step", "item"), drop = FALSE]
+  have <- proofs[proofs$profile == profile, , drop = FALSE]
+  merged <- merge(need, have, by = c("step", "item"), all.x = TRUE)
+  if (!nrow(merged)) return(list(fingerprint = NULL, missing = character(0)))
+  if (anyNA(merged$proof)) {
+    return(list(fingerprint = NULL, missing = unique(merged$step[is.na(merged$proof)])))
+  }
+  lines <- sort(paste(merged$step, merged$item, merged$proof, sep = "\t"), method = "radix")
+  list(fingerprint = practice_hash(paste(lines, collapse = "\n")), missing = character(0))
+}
+
+practice_edition <- function() {
+  settings <- new.env(parent = baseenv())
+  sys.source("config.R", envir = settings)
+  basename(dirname(settings$course_settings$practice_release$A$archive_url))
+}
+
+# Code: SHA-256 of "edition|T<set><milestone>|fingerprint|email", eight Crockford characters, written
+# T25-XXXX-XXXX. The website computes exactly the same.
+practice_badge_code <- function(edition, set, milestone, fingerprint, email) {
+  source("R/badge.R", local = TRUE)
+  hash <- badge_sha256(paste(edition, paste0("T", set, milestone), tolower(fingerprint), badge_normalise_email(email), sep = "|"))
+  bits <- unlist(lapply(strsplit(substr(hash, 1L, 10L), "")[[1]], function(h) rev(as.integer(intToBits(strtoi(h, 16L)))[1:4])))
+  symbols <- vapply(0:7, function(i) {
+    value <- sum(bits[i * 5L + 1:5] * c(16L, 8L, 4L, 2L, 1L))
+    substr(badge_crockford, value + 1L, value + 1L)
+  }, character(1))
+  paste0("T", milestone, "-", paste(symbols[1:4], collapse = ""), "-", paste(symbols[5:8], collapse = ""))
+}
+
+# Records the University of Pisa email address used for the badge. It stays on this computer.
+practice_identity <- function(email) {
+  source("R/badge.R", local = TRUE)
+  email <- badge_normalise_email(email)
+  if (!grepl("(^|[.@])unipi[.]it$", sub("^[^@]*", "", email))) {
+    stop("Use your University of Pisa address (ending in unipi.it).", call. = FALSE)
+  }
+  dir.create(practice_results_root, recursive = TRUE, showWarnings = FALSE)
+  writeLines(email, file.path(practice_results_root, "identity.txt"), useBytes = TRUE)
+  cat("Saved. Your progress codes will be personal to ", email, ".\n", sep = "")
+  invisible(email)
+}
+
+# Prints the progress codes reached so far. Paste them on the badge page to receive each quarter of the badge.
+practice_codes <- function(cfg) {
+  source("R/badge.R", local = TRUE)
+  id_path <- file.path(practice_results_root, "identity.txt")
+  if (!file.exists(id_path)) stop("Record your email first: practice_identity(\"name.surname@studenti.unipi.it\")", call. = FALSE)
+  email <- badge_normalise_email(readLines(id_path, n = 1L, warn = FALSE))
+  key_path <- practice_key_file(cfg)
+  proof_path <- file.path(cfg$out, "practice_proof.tsv")
+  check_path <- file.path(cfg$out, "practice_check.tsv")
+  if (!file.exists(key_path) || !file.exists(proof_path) || !file.exists(check_path)) {
+    cat("No progress code yet. Run the steps of the practice first.\n"); return(invisible(NULL))
+  }
+  key <- read.delim(key_path, colClasses = "character")
+  proofs <- read.delim(proof_path, colClasses = "character")
+  checks <- read.delim(check_path, colClasses = "character")
+  profile <- practice_profile_match(cfg)$profile
+  edition <- practice_edition()
+  codes <- character(0)
+  for (m in names(practice_milestones)) {
+    limit <- numeric_version(practice_milestones[[m]])
+    mine <- checks[practice_step_number(checks$step) <= limit, , drop = FALSE]
+    bad <- unique(mine$step[mine$result != "OK"])
+    fp <- practice_milestone_fingerprint(key, proofs, profile, m)
+    label <- paste0(m, "% (", practice_milestone_names[[m]], ", up to step ", practice_milestones[[m]], ")")
+    if (length(bad)) {
+      cat(label, ": not yet. Check again step ", paste(bad, collapse = ", "), ".\n", sep = ""); break
+    }
+    if (is.null(fp$fingerprint)) {
+      todo <- if (length(fp$missing)) paste0(" Run step ", paste(fp$missing, collapse = ", "), ".") else ""
+      cat(label, ": not yet.", todo, "\n", sep = ""); break
+    }
+    code <- practice_badge_code(edition, cfg$practice_set, m, fp$fingerprint, email)
+    codes[m] <- code
+    cat(label, ": ", code, "\n", sep = "")
+  }
+  if (length(codes)) {
+    cat("\nPaste these codes on https://www.manuelgentiluomo.it/teaching/gwas/practice-badge\n")
+    write.table(data.frame(milestone = names(codes), code = unname(codes), date = format(Sys.Date())),
+      file.path(cfg$out, "practice_codes.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+  }
+  invisible(codes)
+}
+
+# Author side: the expected milestone fingerprints of one reference run (one dataset, one profile),
+# for the website. Never commit or publish the result.
+practice_expected_fingerprints <- function(cfg) {
+  key <- read.delim(practice_key_file(cfg), colClasses = "character")
+  proofs <- read.delim(file.path(cfg$out, "practice_proof.tsv"), colClasses = "character")
+  out <- list()
+  for (profile in unique(proofs$profile)) for (m in names(practice_milestones)) {
+    fp <- practice_milestone_fingerprint(key, proofs, profile, m)
+    if (!is.null(fp$fingerprint)) out[[length(out) + 1L]] <- data.frame(set = cfg$practice_set, profile = profile,
+      milestone = m, fingerprint = fp$fingerprint)
+  }
+  do.call(rbind, out)
 }
