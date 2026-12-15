@@ -10,7 +10,7 @@ The design of each dataset is in `scripts/author/practice_scenarios.py`. All thr
 
 The thresholds are set once, in the start chunk, as `cfg$thr`. Three profiles have a reference run: `course`, `strict` and `lenient` (`practice_profiles` in `R/practice.R`). A student is compared with the profile that matches the most steps. From the first step that uses a value of no profile, the check is suspended and the choice is written to the log at step 0.1.
 
-The reference runs write `practice_key.tsv` (environment variable `PRACTICE_WRITE_KEY=1`). It holds SHA-256 fingerprints, never values. Filesets are fingerprinted from their exact sample and variant IDs. Whole tables (summary statistics, lead variants) are fingerprinted from rounded values.
+The reference runs write `practice/keys/practice_key_<letter>.tsv` in the project (environment variable `PRACTICE_WRITE_KEY=1`). It holds SHA-256 fingerprints, never values. The keys ship with the project, so a fix to the self-check needs a new project release, not new data packages. The `practice_key.tsv` inside the data packages of `practice-2026.1` is older and is used only when the project has no key. Filesets are fingerprinted from their exact sample and variant IDs, sorted with `method = "radix"` so that the order is the same in every system language. The summary statistics file of step 6.8 is fingerprinted from variants, alleles, sample size, effect direction and genome-wide significance, because odds ratios and p-values differ in the last digits between PLINK builds. Lead variants are fingerprinted from rounded values.
 
 ## Build, author side only
 

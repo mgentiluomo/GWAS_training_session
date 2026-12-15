@@ -105,7 +105,14 @@ practice_init <- function() {
 # A fileset is fingerprinted from its exact sample and variant IDs, so the answer cannot be guessed by trial.
 # Numbers are fingerprinted after rounding (whole numbers as they are, others to three decimals).
 
-practice_key_file <- function(cfg) file.path(cfg$data_dir, "practice_key.tsv")
+# The key ships with the project (practice/keys/practice_key_<letter>.tsv). The copy inside the data package
+# is used only when the project has none: it was built before the sort order and step 6.8 changes below.
+practice_key_dir <- file.path("practice", "keys")
+practice_key_file <- function(cfg) {
+  project <- file.path(practice_key_dir, paste0("practice_key_", tolower(cfg$practice_set), ".tsv"))
+  if (file.exists(project) || Sys.getenv("PRACTICE_WRITE_KEY") == "1") return(project)
+  file.path(cfg$data_dir, "practice_key.tsv")
+}
 
 practice_hash <- function(text) digest::digest(text, algo = "sha256", serialize = FALSE)
 
@@ -118,9 +125,20 @@ practice_value_text <- function(x) {
 }
 
 practice_state_text <- function(prefix) {
-  samples <- sort(guided_table(paste0(prefix, ".psam"))$IID)
-  variants <- sort(guided_table(paste0(prefix, ".pvar"))$ID)
+  # method = "radix" sorts byte by byte, so the order is the same in every system language (locale).
+  samples <- sort(guided_table(paste0(prefix, ".psam"))$IID, method = "radix")
+  variants <- sort(guided_table(paste0(prefix, ".pvar"))$ID, method = "radix")
   paste(c(samples, "|", variants), collapse = "\n")
+}
+
+# Content of the summary statistics file of step 6.8 for the self-check. Odds ratios and p-values can differ
+# in the last digits between PLINK builds (Windows, macOS, Linux), so the check uses what must not differ:
+# variants, alleles, sample size, the direction of each effect and genome-wide significance.
+practice_summary_content <- function(cfg) {
+  stats <- guided_summary_stats(cfg)
+  direction <- ifelse(is.na(stats$odds_ratio), "NA", ifelse(stats$odds_ratio > 1, "+", "-"))
+  significant <- ifelse(is.na(stats$p_value), "NA", ifelse(stats$p_value < 5e-8, "S", "."))
+  paste(stats$variant_id, stats$effect_allele, stats$other_allele, stats$n, direction, significant, collapse = "\n")
 }
 
 practice_fingerprint <- function(set, step, item, text) practice_hash(paste(set, step, item, text, sep = "\t"))
@@ -172,6 +190,7 @@ practice_check_values <- function(cfg, step, texts) {
       sha256 = vapply(names(texts), function(n) practice_fingerprint(cfg$practice_set, step, n, texts[[n]]), character(1)))
     old <- if (file.exists(key_path)) read.delim(key_path, colClasses = "character") else rows[0, ]
     key <- rbind(old[!(old$profile == profile$profile & old$step == step & old$item %in% rows$item), , drop = FALSE], rows)
+    dir.create(dirname(key_path), recursive = TRUE, showWarnings = FALSE)
     write.table(key, key_path, sep = "\t", quote = FALSE, row.names = FALSE)
     practice_save_proofs(cfg, profile$profile, step, texts)
     return(invisible(NULL))
