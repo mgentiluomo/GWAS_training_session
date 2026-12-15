@@ -89,6 +89,7 @@ practice_fingerprint <- function(set, step, item, text) practice_hash(paste(set,
 # What to look at again when a step does not match. Short and general: it never gives the answer.
 practice_hints <- c(
   "2.2" = "Convert the laboratory BED, BIM and FAM files of your dataset, with no other option.",
+  "2.4" = "Measure missingness with --missing on the output of 2.2 and count values above 0.02, leaving out missing values.",
   "2.5" = "Compare with the plus-strand alleles of the annotation. Flip complemented sites; remove palindromic and incompatible ones.",
   "2.7" = "Start from the output of 2.5 and add sex and disease status from the phenotype table.",
   "3.1" = "Use --mind 0.10 first, then --geno 0.10 on the result.",
@@ -108,8 +109,11 @@ practice_hints <- c(
   "5.7" = "Prune the output of 5.6 (chromosomes 1 to 22, MAF 0.05, LD regions excluded) before --pca 10.",
   "6.3" = "One row per sample of the output of 5.6, with age and PC1 to PC10.",
   "6.4" = "Test the output of 5.6 with --maf 0.01, age, sex and ten PCs, --covar-variance-standardize and firth-fallback.",
+  "6.8" = "Standardise the results of 6.4 and write every row to the summary statistics file.",
   "7.2" = "Compute lambda on the autosomal p-values of the summary statistics file.",
+  "7.4" = "Count p < 5e-8, p < 0.05 divided by the number of valid tests, and BH-adjusted p < 0.05.",
   "7.5" = "Clump with p1 5e-8, p2 1e-5, r2 0.1 and 250 kb on the output of 5.6.",
+  "7.6" = "Draw one plot per clump lead of 7.5, in the order of the clumps file, with a window of 500 kb on each side.",
   "7.7" = "Without PCs: same model with age only. Without QC: the output of 2.7 with all ages.")
 
 practice_check_values <- function(cfg, step, texts) {
