@@ -201,9 +201,10 @@ def render_step(step: dict, r: Renderer, answers: list) -> str:
         out.append(f'<div class="blk"><h3>Command</h3>{r.md(blocks["command"])}</div>')
         place("command")
     if blocks.get("expected_result"):
-        out.append(f'<div class="blk expected"><h3>Expected result</h3>{r.md(blocks["expected_result"])}')
+        # The figures follow the shaded box instead of sitting inside it: a figure that moves to the next
+        # page would otherwise leave an empty shaded area at the foot of the page.
+        out.append(f'<div class="blk expected"><h3>Expected result</h3>{r.md(blocks["expected_result"])}</div>')
         out.extend(figure_html(f) for f in figures if f.get("placement") == "expected_result")
-        out.append('</div>')
     if blocks.get("what_this_check_can_reveal"):
         out.append(f'<div class="blk"><h3>What this check can reveal</h3>{r.md(blocks["what_this_check_can_reveal"])}</div>')
     for key, label in EXTRA_BLOCKS:
@@ -213,9 +214,8 @@ def render_step(step: dict, r: Renderer, answers: list) -> str:
         out.append(f'<div class="blk extra"><h3>Browser tour</h3>{r.md(blocks["browser_tour"])}'
                    '<p class="note">The annotated screenshots of this tour are on the interactive page (QR code above).</p></div>')
     if blocks.get("troubleshooting"):
-        out.append(f'<div class="blk small"><h3>If something goes wrong</h3>{r.md(blocks["troubleshooting"])}')
+        out.append(f'<div class="blk small"><h3>If something goes wrong</h3>{r.md(blocks["troubleshooting"])}</div>')
         out.extend(figure_html(f) for f in figures if f.get("placement") == "troubleshooting")
-        out.append('</div>')
     if blocks.get("quick_check"):
         pairs = split_quick_check(blocks["quick_check"])
         questions = "".join(r.md(q) for q, _ in pairs) if pairs else r.md(blocks["quick_check"])

@@ -77,7 +77,7 @@ dd p { margin: 0; }
 .extra { border-left: 3px solid var(--border); padding-left: 3.5mm; }
 .note { font-size: 8.5pt; color: var(--muted); font-style: italic; }
 figure { margin: 2mm 0 3mm; break-inside: avoid; }
-figure img { max-width: 100%; max-height: 120mm; display: block; margin: 0 auto; }
+figure img { max-width: 100%; max-height: 105mm; display: block; margin: 0 auto; }
 figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 1mm; }
 table:not(.opts) { border-collapse: collapse; font-size: 8.8pt; margin: 1mm 0 2.5mm; }
 table:not(.opts) th, table:not(.opts) td { border-bottom: 1px solid var(--border); padding: 1mm 2.5mm 1mm 0; text-align: left; vertical-align: top; }
