@@ -32,9 +32,12 @@ All data are simulated. No individual is a real person.
 
 Run this chunk once. It downloads one of the three datasets at random, checks it and unpacks it into `data/practice/`. The password is the course data password. The letter of your dataset is printed at the end. Tell it to your tutor. If you run the chunk again, you keep the same dataset.
 
+If your tutor gives you a class word, use the second line instead of the first. Everyone who types the same word gets the same dataset. If you already have another dataset, the class word moves you to the class dataset, and your earlier work stays in its own folder.
+
 ```{r get-dataset, eval=FALSE}
 source("R/practice.R")
-practice_download()
+practice_download()                                    # 1. A dataset at random.
+# practice_download(class_word = "word from your tutor")   # 2. The dataset of your class.
 ```
 
 ## Start {#start}

@@ -17,15 +17,42 @@ practice_assigned <- function() {
   set
 }
 
-# Download and verify one practice dataset, chosen at random the first time and kept afterwards.
-# The password is the course data password. Tutors may choose a dataset with set = "A", "B" or "C".
-practice_download <- function(password = NULL, set = NULL, zip_path = NULL, manifest_path = NULL) {
+practice_class_word_file <- file.path(practice_data_root, "class_word.txt")
+
+practice_normalise_word <- function(word) {
+  if (!is.character(word) || length(word) != 1L || is.na(word) || !nzchar(trimws(word))) {
+    stop("Give the class word in quotes, for example class_word = \"pisa-december\".", call. = FALSE)
+  }
+  tolower(trimws(enc2utf8(word)))
+}
+
+# The dataset that a class word gives. The same word gives the same dataset on every computer.
+# Tutors run it before class to choose a word that gives the dataset they want.
+practice_class_word <- function(word, quiet = FALSE) {
+  word <- practice_normalise_word(word)
+  if (!requireNamespace("digest", quietly = TRUE)) stop("Install the digest course package first (step 0.5).", call. = FALSE)
+  hash <- digest::digest(paste0("gwas-practice-class|", word), algo = "sha256", serialize = FALSE)
+  set <- practice_sets[strtoi(substr(hash, 1L, 7L), base = 16L) %% length(practice_sets) + 1L]
+  if (!quiet) cat("The class word \"", word, "\" gives practice dataset ", set, ".\n", sep = "")
+  invisible(set)
+}
+
+# Download and verify one practice dataset. Without arguments it is chosen at random the first time and
+# kept afterwards. With class_word = "..." every student who types the same word gets the same dataset.
+# Tutors may also choose a dataset directly with set = "A", "B" or "C".
+# The password is the course data password.
+practice_download <- function(password = NULL, set = NULL, class_word = NULL, zip_path = NULL, manifest_path = NULL) {
   guided_check_project_root()
   settings <- new.env(parent = baseenv())
   sys.source("config.R", envir = settings)
   releases <- settings$course_settings$practice_release
   if (is.null(releases)) stop("The practice datasets are not configured in config.R yet. Ask your tutor.", call. = FALSE)
   assigned <- practice_assigned()
+  if (!is.null(class_word)) {
+    if (!is.null(set)) stop("Give either set or class_word, not both.", call. = FALSE)
+    class_word <- practice_normalise_word(class_word)
+    set <- practice_class_word(class_word, quiet = TRUE)
+  }
   if (is.null(set)) {
     if (is.null(assigned)) {
       set.seed(NULL)                                   # a fresh random start, whatever the session did before
@@ -35,13 +62,25 @@ practice_download <- function(password = NULL, set = NULL, zip_path = NULL, mani
   set <- toupper(set)
   if (!set %in% practice_sets) stop("Choose set = \"A\", \"B\" or \"C\".", call. = FALSE)
   if (!is.null(assigned) && assigned != set) {
-    stop("This project already has practice dataset ", assigned, ". Use a new copy of the project for another dataset.", call. = FALSE)
+    if (is.null(class_word) && interactive()) {
+      answer <- readline(paste0("This project has practice dataset ", assigned, ". Switch to dataset ", set, "? (y/n) "))
+      if (!tolower(trimws(answer)) %in% c("y", "yes")) stop("Nothing changed. You keep dataset ", assigned, ".", call. = FALSE)
+    } else if (is.null(class_word)) {
+      stop("This project already has practice dataset ", assigned, ". Use class_word or a new copy of the project.", call. = FALSE)
+    }
+    cat("Switching from dataset ", assigned, " to dataset ", set, ". Your work on dataset ", assigned,
+        " stays in ", file.path(practice_results_root, tolower(assigned)), ".\n", sep = "")
   }
   destination <- file.path(practice_data_root, tolower(set))
   download_course_data(password = password, destination = destination, release = releases[[set]],
                        zip_path = zip_path, manifest_path = manifest_path)
   dir.create(practice_data_root, recursive = TRUE, showWarnings = FALSE)
   writeLines(set, practice_assigned_file)
+  if (!is.null(class_word)) {
+    writeLines(class_word, practice_class_word_file, useBytes = TRUE)
+  } else if (file.exists(practice_class_word_file)) {
+    unlink(practice_class_word_file)
+  }
   cat("Your practice dataset is ", set, ". Tell your tutor this letter.\n", sep = "")
   invisible(set)
 }
