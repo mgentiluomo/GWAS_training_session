@@ -453,3 +453,15 @@ practice_expected_fingerprints <- function(cfg) {
   }
   do.call(rbind, out)
 }
+
+# Prints the code of one step with the key options and thresholds left as ___. Use it only when you are stuck.
+practice_hint <- function(step) {
+  path <- file.path("practice", "hints", paste0("step_", step, ".R"))
+  if (!file.exists(path)) {
+    steps <- sub("^step_(.*)[.]R$", "\\1", list.files(file.path("practice", "hints"), pattern = "^step_.*[.]R$"))
+    stop("There is no hint for step ", step, ". Steps with a hint: ", paste(steps, collapse = ", "), call. = FALSE)
+  }
+  cat(readLines(path, warn = FALSE, encoding = "UTF-8"), sep = "\n")
+  cat("\nThe course step linked in the notebook explains these options and thresholds.\n")
+  invisible(path)
+}
