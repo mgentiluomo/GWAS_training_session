@@ -90,6 +90,7 @@ practice_fingerprint <- function(set, step, item, text) practice_hash(paste(set,
 practice_hints <- c(
   "2.2" = "Convert the laboratory BED, BIM and FAM files of your dataset, with no other option.",
   "2.4" = "Measure missingness with --missing on the output of 2.2 and count values above 0.02, leaving out missing values.",
+  "2.6" = "Lift over the GRCh37 exercise file with the supplied chain, keep sites that stay on the same chromosome and flip the reverse-strand ones.",
   "2.5" = "Compare with the plus-strand alleles of the annotation. Flip complemented sites; remove palindromic and incompatible ones.",
   "2.7" = "Start from the output of 2.5 and add sex and disease status from the phenotype table.",
   "3.1" = "Use --mind 0.10 first, then --geno 0.10 on the result.",
@@ -107,13 +108,20 @@ practice_hints <- c(
   "5.2" = "Intersect the variant IDs of the output of 4.5 with the reference variant IDs.",
   "5.6" = "Use the European reference samples, the first four PCs and a limit of 6 SD; remove from the output of 4.5.",
   "5.7" = "Prune the output of 5.6 (chromosomes 1 to 22, MAF 0.05, LD regions excluded) before --pca 10.",
+  "6.1" = "Export the lead variant of 6.4 from the output of 5.6 with --export A and count carriers (one or two copies) in cases and controls.",
+  "6.2" = "Fit glm(case ~ dosage, family = binomial()) on the exported variant and take exp() of the dosage coefficient.",
   "6.3" = "One row per sample of the output of 5.6, with age and PC1 to PC10.",
   "6.4" = "Test the output of 5.6 with --maf 0.01, age, sex and ten PCs, --covar-variance-standardize and firth-fallback.",
+  "6.6" = "Choose the autosomal valid test with the smallest minor allele frequency and force --glm firth at that variant.",
+  "6.7" = "Summarise the results of 6.4: valid tests, p < 5e-8 and autosomal lambda.",
   "6.8" = "Standardise the results of 6.4 and write every row to the summary statistics file.",
+  "7.1" = "Use only the autosomal p-values of the summary statistics file of 6.8.",
+  "7.3" = "Use the summary statistics file of 6.8 and region_leads() with the default threshold and window.",
   "7.2" = "Compute lambda on the autosomal p-values of the summary statistics file.",
   "7.4" = "Count p < 5e-8, p < 0.05 divided by the number of valid tests, and BH-adjusted p < 0.05.",
   "7.5" = "Clump with p1 5e-8, p2 1e-5, r2 0.1 and 250 kb on the output of 5.6.",
   "7.6" = "Draw one plot per clump lead of 7.5, in the order of the clumps file, with a window of 500 kb on each side.",
+  "7.8" = "Take the lead variant of every clump of 7.5 from the summary statistics file.",
   "7.7" = "Without PCs: same model with age only. Without QC: the output of 2.7 with all ages.")
 
 practice_check_values <- function(cfg, step, texts) {
@@ -162,9 +170,10 @@ practice_check_summary <- function(cfg) {
 
 # Record one result in the practice log (results/practice/<set>/practice_log.tsv), print it and run the
 # self-check against the fingerprints of the reference run.
-# With a fileset prefix, the numbers of samples and variants are recorded too. A step run again
+# With a fileset prefix, the numbers of samples and variants are recorded too. Items in check are only
+# compared with the reference run (for example the content of a whole table), never written to the log. A step run again
 # replaces its earlier rows, so the log always shows the latest run.
-practice_record <- function(cfg, step, prefix = NULL, ...) {
+practice_record <- function(cfg, step, prefix = NULL, ..., check = NULL) {
   values <- list(...)
   if (!is.null(prefix)) values <- c(as.list(guided_counts(prefix)), values)
   if (!length(values)) stop("Nothing to record.", call. = FALSE)
@@ -179,6 +188,7 @@ practice_record <- function(cfg, step, prefix = NULL, ...) {
   print(rows[, c("step", "item", "value")], row.names = FALSE)
   texts <- lapply(values, practice_value_text)
   if (!is.null(prefix)) texts$state <- practice_state_text(prefix)
+  if (!is.null(check)) texts[names(check)] <- lapply(check, practice_value_text)
   practice_check_values(cfg, step, texts)
   invisible(path)
 }

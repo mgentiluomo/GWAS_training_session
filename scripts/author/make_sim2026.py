@@ -73,13 +73,14 @@ ROSTER = dict(parent_offspring=6, siblings=4, first_cousins=3, uncle_niece=2, ou
               low_call_rate=22, sex_female_declared_male=4, sex_male_declared_female=3, sex_xxy=1, contaminated=6,
               plate_low=20)
 ID_PREFIX = "SIM26"
-EXTRAS = True              # the GRCh37 exercise and the imputation files (course release only)
+EXTRAS = True              # the imputation files (course release only)
+GRCH37 = True              # the GRCh37 exercise of step 2.6 (course and practice datasets)
 SCENARIO = "course"
 
 
 def apply_scenario(name: str) -> dict:
     """Replace the course design with a practice scenario (scripts/author/practice_scenarios.py). Returns it."""
-    global N_STUDY, N_PLATES, BAD_PLATE, QUOTA, OUTLIERS, LOCI, PLANTED, ROSTER, ID_PREFIX, EXTRAS, SCENARIO, STUDENT_DIRS
+    global N_STUDY, N_PLATES, BAD_PLATE, QUOTA, OUTLIERS, LOCI, PLANTED, ROSTER, ID_PREFIX, EXTRAS, SCENARIO, STUDENT_DIRS  # noqa: PLW0603
     if name == "course":
         return {}
     import practice_scenarios
@@ -89,7 +90,7 @@ def apply_scenario(name: str) -> dict:
     PLANTED = {**PLANTED, **sc.get("planted", {})}
     ROSTER = {**ROSTER, **sc["roster"]}
     EXTRAS, SCENARIO = False, name
-    STUDENT_DIRS = tuple(d for d in STUDENT_DIRS if d not in ("grch37_exercise", "imputation"))
+    STUDENT_DIRS = tuple(d for d in STUDENT_DIRS if d != "imputation")
     if sum(QUOTA.values()) + sum(OUTLIERS.values()) != N_STUDY:
         raise RuntimeError(f"{name}: quotas and outliers must add up to {N_STUDY}")
     return sc
@@ -1320,7 +1321,7 @@ def build(s: Settings) -> dict:
     reports = write_final_reports(b, w, table, roster, {d["duplicate"] for d in planted["key"]["variants"]["duplicated"]})
     reference = write_pca_reference(b, donors)
     b.lap("final reports and PCA reference")
-    grch37 = write_grch37_exercise(b, chain, sim, sites, known, table, roster) if EXTRAS else None
+    grch37 = write_grch37_exercise(b, chain, sim, sites, known, table, roster) if GRCH37 else None
     imputation = write_imputation(b, sim, table, roster, flow, loci) if EXTRAS else None
     b.lap("GRCh37 exercise and imputation")
 

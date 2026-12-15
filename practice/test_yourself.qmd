@@ -74,6 +74,22 @@ practice_record(cfg, "2.2", out)
 
 **Your task.** How many samples and variants does your dataset start with?
 
+## 2.3 Samples and variants files {#step-2-3}
+
+[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-3)
+
+```{r p2-3}
+# 1. Read the sample and variant tables of the converted files and check the sample IDs.
+samples <- guided_table(paste0(guided_path(cfg, "2.2"), ".psam"))
+variants <- guided_table(paste0(guided_path(cfg, "2.2"), ".pvar"))
+head(samples); head(variants)
+check_ids(samples, "Laboratory samples", verbose = TRUE)
+practice_record(cfg, "2.3", chromosomes = length(unique(variants$CHROM)),
+  replicate_wells = sum(endsWith(samples$IID, "_R2")))
+```
+
+**Your task.** Which chromosomes are present? How are the repeated wells labelled?
+
 ## 2.4 First overview {#step-2-4}
 
 [Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-4)
@@ -122,6 +138,36 @@ practice_record(cfg, "2.5", guided_path(cfg, "2.5"), flipped = sum(flip), palind
 ```
 
 **Your task.** How many variants were on the wrong strand? How many were removed, and why?
+
+## 2.6 Genome builds GRCh37 and GRCh38 {#step-2-6}
+
+[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-2/step-2-6)
+
+```{r p2-6}
+# 1. Read the separate GRCh37 exercise file and the supplied lift-over chain.
+legacy <- file.path(cfg$data_dir, "grch37_exercise", "legacy_grch37")
+bim37 <- read_ws(paste0(legacy, ".bim"), header = FALSE)
+chain <- file.path(cfg$data_dir, "grch37_exercise", "hg19ToHg38.over.chain.gz")
+require_files(chain)
+# 2. Convert the positions and keep the sites that stay on the same chromosome.
+lifted <- guided_liftover(paste0("chr", bim37[[1]]), bim37[[4]], chain)
+keep <- !is.na(lifted$position) & lifted$chromosome == paste0("chr", bim37[[1]])
+map <- data.frame(ID = bim37[[2]][keep], POS = lifted$position[keep])
+map_file <- guided_path(cfg, "2.6", "update_map.tsv")
+write.table(map, map_file, sep = "\t", quote = FALSE, row.names = FALSE, col.names = FALSE)
+keep_file <- guided_list(map$ID, guided_path(cfg, "2.6", "mapped.txt"))
+args <- c("--bfile", legacy, "--extract", keep_file, "--update-map", map_file)
+reverse <- bim37[[2]][keep & lifted$strand == "-"]
+if (length(reverse)) args <- c(args, "--flip", guided_list(reverse, guided_path(cfg, "2.6", "reverse.txt")))
+run_plink(cfg, c(args, "--make-pgen", "--out", guided_path(cfg, "2.6", "grch38")))
+# 3. Compare the new positions with the GRCh38 positions of the array annotation.
+ann <- guided_table(file.path(cfg$data_dir, "array", "sim2026_array_annotation.tsv"))
+k <- match(map$ID, ann$Name)
+practice_record(cfg, "2.6", guided_path(cfg, "2.6", "grch38"), input_sites = nrow(bim37), mapped = sum(keep),
+  reverse_strand = length(reverse), position_disagreements = sum(map$POS[!is.na(k)] != as.numeric(ann$Position_GRCh38[k[!is.na(k)]])))
+```
+
+**Your task.** How many sites could not be converted, and why can a site be lost or move to another chromosome? What would happen if you merged a GRCh37 file with your GRCh38 data without converting it?
 
 ## 2.7 Add phenotype and covariates {#step-2-7}
 
@@ -284,6 +330,18 @@ practice_record(cfg, "3.7", guided_path(cfg, "3.7"), worst_plate = worst, worst_
 
 **Your task.** Is the worst plate clearly different from the others, or only a little worse? Look also at the mean F of its samples in the table of step 3.5. Would you remove it in a real study? Explain why.
 
+## 3.8 Summary of sample QC {#step-3-8}
+
+[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-3/step-3-8)
+
+```{r p3-8}
+practice_record(cfg, "3.8", guided_path(cfg, "3.7"))
+log <- read.delim(file.path(cfg$out, "practice_log.tsv"), colClasses = "character")
+print(log[log$item == "samples", c("step", "value")], row.names = FALSE)
+```
+
+**Your task.** Make a table of the samples removed at each step of module 3, with the reason.
+
 # Variant quality control (module 4)
 
 ## 4.1 Variant call rate {#step-4-1}
@@ -372,6 +430,16 @@ rm(raw, genotypes); invisible(gc())
 ```
 
 **Your task.** Write down the numbers of samples and variants after the whole QC. Compare them with the start (step 2.2).
+
+## 4.6 Summary of variant QC {#step-4-6}
+
+[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-4/step-4-6)
+
+```{r p4-6}
+practice_record(cfg, "4.6", guided_path(cfg, "4.5"))
+log <- read.delim(file.path(cfg$out, "practice_log.tsv"), colClasses = "character")
+print(log[log$item == "variants", c("step", "value")], row.names = FALSE)
+```
 
 # Population structure (module 5)
 
@@ -534,6 +602,64 @@ guided_write(head(top, 20), guided_path(cfg, "6.5", "top20.tsv"))
 
 **Your task.** On which chromosomes are the smallest p-values? For the best variant, is the tested allele a risk allele or a protective allele?
 
+## 6.1 and 6.2 One variant by hand {#step-6-1}
+
+[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-1)
+
+In the course, this step comes before the scan. Here you use the best variant of your own scan.
+
+```{r p6-1}
+# 1. Export the number of copies of the counted allele at the best variant of 6.4.
+best <- results$ID[which.min(results$P)]
+report <- guided_path(cfg, "6.1", "example")
+run_plink(cfg, c("--pfile", final, "--snp", best, "--export", "A", "--out", report))
+x <- read.table(paste0(report, ".raw"), header = TRUE, check.names = FALSE)
+psam <- guided_table(paste0(final, ".psam"))
+example <- data.frame(case = as.numeric(psam$Disease[match(x$IID, psam$IID)] == "2"), dosage = as.numeric(x[[7]]))
+# 2. Compare the odds of disease in carriers and non-carriers.
+tab <- table(case = example$case == 1, carrier = example$dosage > 0)
+print(tab)
+carrier_or <- tab["TRUE", "TRUE"] * tab["FALSE", "FALSE"] / (tab["FALSE", "TRUE"] * tab["TRUE", "FALSE"])
+# 3. Fit the additive logistic model without covariates.
+fit <- glm(case ~ dosage, data = example, family = binomial())
+print(summary(fit)$coefficients)
+practice_record(cfg, "6.1", variant = best, counted_allele = names(x)[7], carrier_odds_ratio = carrier_or,
+  per_copy_odds_ratio = unname(exp(coef(fit)["dosage"])))
+```
+
+**Your task.** Compare the odds ratio per copy with the one of 6.4. Why do they differ?
+
+## 6.6 Rare variants and Firth correction {#step-6-6}
+
+[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-6)
+
+```{r p6-6}
+minor <- pmin(results$A1_FREQ, 1 - results$A1_FREQ)
+candidates <- which(results$CHROM %in% as.character(1:22) & valid_p(results$P) & minor > 0)
+chosen <- results$ID[candidates[which.min(minor[candidates])]]
+guided_list(chosen, guided_path(cfg, "6.6", "variant.txt"))
+run_plink(cfg, c("--pfile", final, "--snp", chosen, "--covar", guided_path(cfg, "6.3", "covariates.tsv"),
+  "--covar-name", "Age,PC1-PC10", "--covar-variance-standardize", "--glm", "firth", "sex", "hide-covar", "--out", guided_path(cfg, "6.6", "firth")))
+comparison <- guided_association(guided_path(cfg, "6.6", "firth"))
+print(results[results$ID == chosen, c("ID", "A1", "OR", "P")]); print(comparison[, c("ID", "A1", "OR", "P")])
+practice_record(cfg, "6.6", variant = chosen, firth_odds_ratio = comparison$OR[1])
+```
+
+**Your task.** Why can the standard logistic model fail for a rare variant, and what does Firth regression change?
+
+## 6.7 First look at the results {#step-6-7}
+
+[Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-7)
+
+```{r p6-7}
+summary <- data.frame(samples = nrow(psam), finite_tests = sum(valid_p(results$P)),
+  genome_wide = sum(results$P[valid_p(results$P)] < 5e-8),
+  lambda_autosomes = lambda_gc(results$P[results$CHROM %in% as.character(1:22)]))
+guided_write(summary, guided_path(cfg, "6.7", "summary.tsv"))
+print(summary)
+practice_record(cfg, "6.7", genome_wide = summary$genome_wide, lambda_autosomes = summary$lambda_autosomes)
+```
+
 ## 6.8 Summary statistics file {#step-6-8}
 
 [Course page](https://www.manuelgentiluomo.it/teaching/gwas/module-6/step-6-8)
@@ -544,7 +670,9 @@ stats <- guided_standardise_scan(results)
 guided_check_summary(stats, rows = nrow(results))
 guided_write_summary(stats, guided_summary_path(cfg))
 stats <- guided_summary_stats(cfg)
-practice_record(cfg, "6.8", rows = nrow(stats))
+# The check compares the content of your file (variants, alleles, odds ratios and p-values) with the reference.
+content <- paste(stats$variant_id, stats$effect_allele, sprintf("%.3f", stats$odds_ratio), sprintf("%.2e", stats$p_value), collapse = "\n")
+practice_record(cfg, "6.8", rows = nrow(stats), check = list(content = content))
 ```
 
 # Plots and reporting (module 7)
@@ -563,8 +691,11 @@ plot_data$LABEL <- NA_character_
 plot_data$LABEL[leads$index] <- guided_variant_labels(cfg, leads$chromosome, leads$position, stats$variant_id[leads$index])
 save_plot(guided_path(cfg, "7.3", "manhattan.png"), function() plot_manhattan(plot_data, "Practice GWAS: age, sex and ten PCs",
   suggestive = TRUE, label_leads = TRUE, max_labels = 6))
-practice_record(cfg, "7.2", lambda_autosomes = lambda_gc(stats$p_value[autosomal]),
-  `regions_below_5e-8` = nrow(leads))
+practice_record(cfg, "7.1", qq_points = sum(valid_p(stats$p_value[autosomal])),
+  qq_max_minus_log10_p = max(-log10(stats$p_value[autosomal][valid_p(stats$p_value[autosomal])])))
+practice_record(cfg, "7.2", lambda_autosomes = lambda_gc(stats$p_value[autosomal]))
+practice_record(cfg, "7.3", `regions_below_5e-8` = nrow(leads),
+  labels = paste(sort(plot_data$LABEL[leads$index]), collapse = ","))
 ```
 
 **Your task.** Describe the QQ plot and the value of lambda. How many regions pass the genome-wide threshold? Is any region close to the threshold without passing it?
@@ -673,6 +804,8 @@ lead$ci_low <- exp(lead$beta - 1.96 * lead$standard_error)
 lead$ci_high <- exp(lead$beta + 1.96 * lead$standard_error)
 lead$label <- guided_variant_labels(cfg, lead$chromosome, lead$base_pair_location, lead$variant_id)
 guided_write(lead, guided_path(cfg, "7.8", "leads.tsv"))
+practice_record(cfg, "7.8", leads = nrow(lead),
+  check = list(table = paste(lead$variant_id, lead$effect_allele, sprintf("%.3f", lead$odds_ratio), collapse = "\n")))
 print(lead)
 # 2. See which steps match the reference run.
 practice_check_summary(cfg)

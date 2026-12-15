@@ -40,8 +40,8 @@ PACKAGES = {
                  "pinned": {"R/imputation.R": "course/2026-guided-training"}},
 }
 # "Test yourself" practice datasets A, B and C (scripts/author/practice_scenarios.py): one package each, made
-# from a practice-stage-<letter>-* folder. They carry no checkpoints, GRCh37 exercise or imputation files.
-PRACTICE_DIRECTORIES = {"array", "final_report", "lab_export", "pca_reference", "phenotypes"}
+# from a practice-stage-<letter>-* folder. They carry no checkpoints and no imputation files.
+PRACTICE_DIRECTORIES = {"array", "final_report", "grch37_exercise", "lab_export", "pca_reference", "phenotypes"}
 for _letter in "abc":
     PACKAGES[f"practice-{_letter}"] = {
         "directories": PRACTICE_DIRECTORIES, "top_files": {"README_simulated.txt", "practice_key.tsv"}, "files": set(),

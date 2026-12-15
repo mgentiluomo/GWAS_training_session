@@ -4,7 +4,8 @@
 
 Each practice dataset has the size and the difficulty of the course dataset (2,000 people, 2,016 wells,
 1,000 cases and 1,000 controls, the same kinds of planted problems), so the main path of the course works on
-it from step 2.1 to step 7.8. What changes is the answer: other causal loci, another faulty plate, another
+it from step 2.1 to step 7.8, including the GRCh37 exercise of step 2.6. Only the imputation files
+(module A) are left out. What changes is the answer: other causal loci, another faulty plate, another
 mix of ancestry outliers and other numbers of relatives, sex errors, contaminated and low-quality samples.
 The file names are those of the course release, so the course helpers read them unchanged; the sample IDs
 carry the prefix of the dataset (PRA, PRB, PRC), so a dataset can be recognised from any output file.

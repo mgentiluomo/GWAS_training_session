@@ -20,7 +20,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 WORK = Path(os.environ.get("COURSE_RELEASE_WORK") or r"C:\WEB_site\data_sources\codex_work")
-KEEP = ("array", "final_report", "lab_export", "pca_reference", "phenotypes")
+KEEP = ("array", "final_report", "grch37_exercise", "lab_export", "pca_reference", "phenotypes")
+# The official UCSC lift-over chain of step 2.6, as in the course release (not written by the generator)
+CHAIN = WORK / "classroom-stage-2026.1-final" / "grch37_exercise" / "hg19ToHg38.over.chain.gz"
 
 
 def sha256(path: Path) -> str:
@@ -31,7 +33,7 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def stage(data: Path, letter: str, key_file: Path, work: Path = WORK, release: str = "2026.1") -> dict:
+def stage(data: Path, letter: str, key_file: Path, work: Path = WORK, release: str = "2026.1", chain: Path = CHAIN) -> dict:
     key = json.loads((data / "instructor" / "answer_key.json").read_text(encoding="utf-8"))
     scenario = key["dataset"].get("scenario")
     if scenario != f"practice_{letter}":
@@ -50,10 +52,14 @@ def stage(data: Path, letter: str, key_file: Path, work: Path = WORK, release: s
     if head != ["step", "item", "sha256"]:
         raise SystemExit(f"{key_file} is not a practice self-check key")
     shutil.copy2(key_file, target / "practice_key.tsv")
+    if not (student / "grch37_exercise" / "legacy_grch37.bed").exists():
+        raise SystemExit(f"{student} has no GRCh37 exercise: build it again with the current generator")
+    shutil.copy2(chain, target / "grch37_exercise" / chain.name)
     sums = [(sha256(target / p.relative_to(student)), p.relative_to(student).as_posix()) for p in files]
     sums.append((sha256(target / "practice_key.tsv"), "practice_key.tsv"))
+    sums.append((sha256(target / "grch37_exercise" / chain.name), f"grch37_exercise/{chain.name}"))
     (work / f"{target.name}.SHA256SUMS.txt").write_text("".join(f"{h}  {n}\n" for h, n in sums), encoding="ascii")
-    return {"staged": str(target), "files": len(files) + 1, "bytes": sum(p.stat().st_size for p in files)}
+    return {"staged": str(target), "files": len(files) + 2, "bytes": sum(p.stat().st_size for p in files)}
 
 
 def main() -> None:

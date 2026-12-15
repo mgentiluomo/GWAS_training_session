@@ -523,7 +523,7 @@ def test_each_practice_scenario_has_the_course_size_and_its_own_answers():
             "    import importlib; importlib.reload(g); sc = g.apply_scenario(name)\n"
             "    r = g.make_roster(np.random.default_rng([sc['seed'], 2])); f = g.expected_flow(r)\n"
             "    out[name] = dict(wells=len(r.wells), cases=sum(s.status == 2 for s in r.subjects),\n"
-            "                     prefix={w['sample_id'][:4] for w in r.wells}.pop(), extras=g.EXTRAS,\n"
+            "                     prefix={w['sample_id'][:4] for w in r.wells}.pop(), extras=g.EXTRAS, grch37=g.GRCH37,\n"
             "                     flow=[f['counts'][s]['removed'] for s in ('3.1', '3.2', '3.3', '3.5', '3.6', '3.7', '5.6')],\n"
             "                     loci=sorted(v['chrom'] for v in g.LOCI.values()))\n"
             "print(json.dumps(out))") % str(Path(__file__).resolve().parents[1])
@@ -531,6 +531,7 @@ def test_each_practice_scenario_has_the_course_size_and_its_own_answers():
     assert {k: (v["wells"], v["cases"], v["extras"]) for k, v in out.items()} == {
         k: (2016, 1000, False) for k in ("practice_a", "practice_b", "practice_c")}
     assert sorted(v["prefix"] for v in out.values()) == ["PRA_", "PRB_", "PRC_"]
+    assert all(v["grch37"] for v in out.values())                # step 2.6 works; only imputation is left out
     flows = [tuple(v["flow"]) for v in out.values()] + [(3, 42, 8, 13, 30, 76, 33)]
     assert len(set(flows)) == 4                                   # every dataset removes different numbers
     chromosomes = [c for v in out.values() for c in v["loci"]] + ["3", "9", "12", "18"]
