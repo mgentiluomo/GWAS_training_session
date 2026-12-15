@@ -61,7 +61,103 @@ practice_init <- function() {
   cfg
 }
 
-# Record one result in the practice log (results/practice/<set>/practice_log.tsv) and print it.
+# --- self-check -------------------------------------------------------------------------------------------
+# Each dataset package holds practice_key.tsv: SHA-256 fingerprints of the reference run, never the values.
+# A fileset is fingerprinted from its exact sample and variant IDs, so the answer cannot be guessed by trial.
+# Numbers are fingerprinted after rounding (whole numbers as they are, others to three decimals).
+
+practice_key_file <- function(cfg) file.path(cfg$data_dir, "practice_key.tsv")
+
+practice_hash <- function(text) digest::digest(text, algo = "sha256", serialize = FALSE)
+
+practice_value_text <- function(x) {
+  if (is.numeric(x)) {
+    if (isTRUE(all.equal(x, round(x)))) return(format(round(x), scientific = FALSE, trim = TRUE))
+    return(sprintf("%.3f", x))
+  }
+  as.character(x)
+}
+
+practice_state_text <- function(prefix) {
+  samples <- sort(guided_table(paste0(prefix, ".psam"))$IID)
+  variants <- sort(guided_table(paste0(prefix, ".pvar"))$ID)
+  paste(c(samples, "|", variants), collapse = "\n")
+}
+
+practice_fingerprint <- function(set, step, item, text) practice_hash(paste(set, step, item, text, sep = "\t"))
+
+# What to look at again when a step does not match. Short and general: it never gives the answer.
+practice_hints <- c(
+  "2.2" = "Convert the laboratory BED, BIM and FAM files of your dataset, with no other option.",
+  "2.5" = "Compare with the plus-strand alleles of the annotation. Flip complemented sites; remove palindromic and incompatible ones.",
+  "2.7" = "Start from the output of 2.5 and add sex and disease status from the phenotype table.",
+  "3.1" = "Use --mind 0.10 first, then --geno 0.10 on the result.",
+  "3.2" = "Use --mind 0.02 on the output of 3.1.",
+  "3.3" = "Run --split-par b38 before --check-sex and remove every sample whose STATUS is not OK.",
+  "3.4" = "Prune on chromosomes 1 to 22 with --maf 0.05, --geno 0.02, the long-range LD regions excluded and --indep-pairwise 200kb 0.2.",
+  "3.5" = "Use the pruned variants. Remove only samples below mean - 3 SD of F; high F samples are kept.",
+  "3.6" = "Check the order of the rules: labelled repeats (_R2), then unlabelled duplicates (compare sex, age and status), then pairs above 0.177.",
+  "3.7" = "Compare the median call rate of each plate on the output of 3.6 and remove the whole worst plate.",
+  "4.1" = "Use --geno 0.02 on the output of 3.7.",
+  "4.2" = "Test missingness in cases against controls and remove variants with p < 1e-5.",
+  "4.3" = "Use --maf 0.01 on the output of 4.2.",
+  "4.4" = "Test HWE in controls only, on chromosomes 1 to 22, with the sample-size-aware cutoff, then remove the failures from everyone.",
+  "4.5" = "Remove X, Y and MT variants with impossible calls in more than 1% of people, then rename the variants and remove duplicates.",
+  "5.2" = "Intersect the variant IDs of the output of 4.5 with the reference variant IDs.",
+  "5.6" = "Use the European reference samples, the first four PCs and a limit of 6 SD; remove from the output of 4.5.",
+  "5.7" = "Prune the output of 5.6 (chromosomes 1 to 22, MAF 0.05, LD regions excluded) before --pca 10.",
+  "6.3" = "One row per sample of the output of 5.6, with age and PC1 to PC10.",
+  "6.4" = "Test the output of 5.6 with --maf 0.01, age, sex and ten PCs, --covar-variance-standardize and firth-fallback.",
+  "7.2" = "Compute lambda on the autosomal p-values of the summary statistics file.",
+  "7.5" = "Clump with p1 5e-8, p2 1e-5, r2 0.1 and 250 kb on the output of 5.6.",
+  "7.7" = "Without PCs: same model with age only. Without QC: the output of 2.7 with all ages.")
+
+practice_check_values <- function(cfg, step, texts) {
+  key_path <- practice_key_file(cfg)
+  if (Sys.getenv("PRACTICE_WRITE_KEY") == "1") {            # author side only: the reference run writes the key
+    rows <- data.frame(step = step, item = names(texts),
+      sha256 = vapply(names(texts), function(n) practice_fingerprint(cfg$practice_set, step, n, texts[[n]]), character(1)))
+    old <- if (file.exists(key_path)) read.delim(key_path, colClasses = "character") else rows[0, ]
+    key <- rbind(old[!(old$step == step & old$item %in% rows$item), , drop = FALSE], rows)
+    write.table(key, key_path, sep = "\t", quote = FALSE, row.names = FALSE)
+    return(invisible(NULL))
+  }
+  if (!file.exists(key_path)) return(invisible(NULL))
+  key <- read.delim(key_path, colClasses = "character")
+  key <- key[key$step == step & key$item %in% names(texts), , drop = FALSE]
+  if (!nrow(key)) return(invisible(NULL))
+  mine <- vapply(key$item, function(n) practice_fingerprint(cfg$practice_set, step, n, texts[[n]]), character(1))
+  ok <- mine == key$sha256
+  results <- data.frame(step = step, item = key$item, result = ifelse(ok, "OK", "CHECK AGAIN"))
+  path <- file.path(cfg$out, "practice_check.tsv")
+  old <- if (file.exists(path)) read.delim(path, colClasses = "character") else results[0, ]
+  write.table(rbind(old[!(old$step == step & old$item %in% results$item), , drop = FALSE], results), path,
+    sep = "\t", quote = FALSE, row.names = FALSE)
+  if (all(ok)) {
+    cat("Self-check ", step, ": OK. Your result matches the reference run.\n", sep = "")
+  } else {
+    cat("Self-check ", step, ": CHECK AGAIN (", paste(key$item[!ok], collapse = ", "), ").\n", sep = "")
+    hint <- practice_hints[sub("^(\\d+\\.\\d+).*$", "\\1", step)]
+    if (!is.na(hint)) cat("Hint: ", hint, "\n", sep = "")
+    cat("Fix the step, then run its chunk again. Later steps depend on it.\n")
+  }
+  invisible(ok)
+}
+
+# A summary of the self-checks run so far.
+practice_check_summary <- function(cfg) {
+  path <- file.path(cfg$out, "practice_check.tsv")
+  if (!file.exists(path)) { cat("No self-check has run yet.\n"); return(invisible(NULL)) }
+  x <- read.delim(path, colClasses = "character")
+  x <- x[order(numeric_version(sub("^(\\d+\\.\\d+).*$", "\\1", x$step))), ]
+  steps <- tapply(x$result == "OK", factor(x$step, levels = unique(x$step)), all)
+  print(data.frame(step = names(steps), result = ifelse(steps, "OK", "CHECK AGAIN")), row.names = FALSE)
+  cat(sum(steps), " of ", length(steps), " checked steps match the reference run.\n", sep = "")
+  invisible(steps)
+}
+
+# Record one result in the practice log (results/practice/<set>/practice_log.tsv), print it and run the
+# self-check against the fingerprints of the reference run.
 # With a fileset prefix, the numbers of samples and variants are recorded too. A step run again
 # replaces its earlier rows, so the log always shows the latest run.
 practice_record <- function(cfg, step, prefix = NULL, ...) {
@@ -77,5 +173,8 @@ practice_record <- function(cfg, step, prefix = NULL, ...) {
   log <- log[order(as.numeric_version(log$step)), , drop = FALSE]
   write.table(log, path, sep = "\t", quote = FALSE, row.names = FALSE)
   print(rows[, c("step", "item", "value")], row.names = FALSE)
+  texts <- lapply(values, practice_value_text)
+  if (!is.null(prefix)) texts$state <- practice_state_text(prefix)
+  practice_check_values(cfg, step, texts)
   invisible(path)
 }

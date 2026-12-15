@@ -5,7 +5,8 @@
 Copies the student files written by make_sim2026.py --scenario practice_<letter> into a NEW folder
 practice-stage-<letter>-2026.1 under the author work folder, leaving out the checkpoints made by
 verify_sim2026.py (the practice has no restart points) and PLINK logs. Writes SHA256SUMS.txt beside the
-copy. scripts/package_release.py --package practice-<letter> then builds the encrypted ZIP from it.
+copy, together with the self-check key practice_key.tsv written by the reference run of the practice
+notebook (PRACTICE_WRITE_KEY=1). scripts/package_release.py --package practice-<letter> then builds the encrypted ZIP from it.
 """
 from __future__ import annotations
 
@@ -30,7 +31,7 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def stage(data: Path, letter: str, work: Path = WORK, release: str = "2026.1") -> dict:
+def stage(data: Path, letter: str, key_file: Path, work: Path = WORK, release: str = "2026.1") -> dict:
     key = json.loads((data / "instructor" / "answer_key.json").read_text(encoding="utf-8"))
     scenario = key["dataset"].get("scenario")
     if scenario != f"practice_{letter}":
@@ -45,19 +46,26 @@ def stage(data: Path, letter: str, work: Path = WORK, release: str = "2026.1") -
         out = target / p.relative_to(student)
         out.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, out)
+    head = key_file.read_text(encoding="utf-8").splitlines()[0].split("\t")
+    if head != ["step", "item", "sha256"]:
+        raise SystemExit(f"{key_file} is not a practice self-check key")
+    shutil.copy2(key_file, target / "practice_key.tsv")
     sums = [(sha256(target / p.relative_to(student)), p.relative_to(student).as_posix()) for p in files]
+    sums.append((sha256(target / "practice_key.tsv"), "practice_key.tsv"))
     (work / f"{target.name}.SHA256SUMS.txt").write_text("".join(f"{h}  {n}\n" for h, n in sums), encoding="ascii")
-    return {"staged": str(target), "files": len(files), "bytes": sum(p.stat().st_size for p in files)}
+    return {"staged": str(target), "files": len(files) + 1, "bytes": sum(p.stat().st_size for p in files)}
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--letter", choices=("a", "b", "c"), required=True)
     p.add_argument("--data", type=Path, required=True, help="the folder written by make_sim2026.py")
+    p.add_argument("--key", type=Path, required=True,
+                   help="practice_key.tsv from the reference run of practice/test_yourself.qmd")
     a = p.parse_args()
     if REPO in a.data.resolve().parents:
         sys.exit("--data must be outside the repository")
-    print(json.dumps(stage(a.data.resolve(), a.letter), indent=1))
+    print(json.dumps(stage(a.data.resolve(), a.letter, a.key.resolve()), indent=1))
 
 
 if __name__ == "__main__":

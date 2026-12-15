@@ -44,7 +44,7 @@ PACKAGES = {
 PRACTICE_DIRECTORIES = {"array", "final_report", "lab_export", "pca_reference", "phenotypes"}
 for _letter in "abc":
     PACKAGES[f"practice-{_letter}"] = {
-        "directories": PRACTICE_DIRECTORIES, "top_files": {"README_simulated.txt"}, "files": set(),
+        "directories": PRACTICE_DIRECTORIES, "top_files": {"README_simulated.txt", "practice_key.tsv"}, "files": set(),
         "archive": f"practice-{_letter}-2026.1", "stage_prefix": f"practice-stage-{_letter}-",
         "source": f"practice-stage-{_letter}-2026.1", "output": f"release-practice-{_letter}-2026.1"}
 

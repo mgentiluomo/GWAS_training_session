@@ -22,6 +22,7 @@ How to work:
 - Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
 - If you are not sure what a step does, open the course page linked in its title. It explains the idea and the options.
 - Every chunk ends with `practice_record()`. It writes your numbers in `results/practice/<letter>/practice_log.tsv`. Your tutor compares this file with the private register of your dataset.
+- After each step, a self-check compares your result with the reference run of your dataset. It prints "OK" or "CHECK AGAIN" with a hint. It never shows the expected value. The check uses the exact list of samples and variants that you kept, so a matching number alone is not enough. If a step needs checking again, fix it and run its chunk again before you go on, because later steps depend on it.
 - Below each chunk, a short task asks you to write down what you see. Write your answers in your own notes. They are the real test.
 
 All data are simulated. No individual is a real person.
@@ -672,7 +673,9 @@ lead$ci_high <- exp(lead$beta + 1.96 * lead$standard_error)
 lead$label <- guided_variant_labels(cfg, lead$chromosome, lead$base_pair_location, lead$variant_id)
 guided_write(lead, guided_path(cfg, "7.8", "leads.tsv"))
 print(lead)
-cat("Send your tutor this file:", file.path(cfg$out, "practice_log.tsv"), "\n")
+# 2. See which steps match the reference run.
+practice_check_summary(cfg)
+cat("Send your tutor these files:", file.path(cfg$out, "practice_log.tsv"), "and", file.path(cfg$out, "practice_check.tsv"), "\n")
 ```
 
-**Your task.** Write a short report of half a page: the starting data, each QC step with the numbers removed and the reason, the final cohort, the model, the lambda, the significant regions with their lead variant, odds ratio and 95% interval, and what changes without PCs and without QC. Send it to your tutor with `practice_log.tsv`.
+**Your task.** Write a short report of half a page: the starting data, each QC step with the numbers removed and the reason, the final cohort, the model, the lambda, the significant regions with their lead variant, odds ratio and 95% interval, and what changes without PCs and without QC. Send it to your tutor with `practice_log.tsv` and `practice_check.tsv`.
