@@ -49,7 +49,7 @@ def stage(data: Path, letter: str, key_file: Path, work: Path = WORK, release: s
         out.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, out)
     head = key_file.read_text(encoding="utf-8").splitlines()[0].split("\t")
-    if head != ["step", "item", "sha256"]:
+    if head != ["profile", "step", "item", "sha256"]:
         raise SystemExit(f"{key_file} is not a practice self-check key")
     shutil.copy2(key_file, target / "practice_key.tsv")
     if not (student / "grch37_exercise" / "legacy_grch37.bed").exists():

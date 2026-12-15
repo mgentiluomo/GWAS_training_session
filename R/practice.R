@@ -93,20 +93,20 @@ practice_hints <- c(
   "2.6" = "Lift over the GRCh37 exercise file with the supplied chain, keep sites that stay on the same chromosome and flip the reverse-strand ones.",
   "2.5" = "Compare with the plus-strand alleles of the annotation. Flip complemented sites; remove palindromic and incompatible ones.",
   "2.7" = "Start from the output of 2.5 and add sex and disease status from the phenotype table.",
-  "3.1" = "Use --mind 0.10 first, then --geno 0.10 on the result.",
-  "3.2" = "Use --mind 0.02 on the output of 3.1.",
+  "3.1" = "Use --mind cfg$thr$mind_rough first, then --geno cfg$thr$geno_rough on the result.",
+  "3.2" = "Use --mind cfg$thr$mind on the output of 3.1.",
   "3.3" = "Run --split-par b38 before --check-sex and remove every sample whose STATUS is not OK.",
   "3.4" = "Prune on chromosomes 1 to 22 with --maf 0.05, --geno 0.02, the long-range LD regions excluded and --indep-pairwise 200kb 0.2.",
-  "3.5" = "Use the pruned variants. Remove only samples below mean - 3 SD of F; high F samples are kept.",
-  "3.6" = "Check the order of the rules: labelled repeats (_R2), then unlabelled duplicates (compare sex, age and status), then pairs above 0.177.",
+  "3.5" = "Use the pruned variants. Remove only samples below mean - cfg$thr$het_sd SD of F; high F samples are kept.",
+  "3.6" = "Check the order of the rules: labelled repeats (_R2), then unlabelled duplicates (compare sex, age and status), then pairs above cfg$thr$kinship.",
   "3.7" = "Compare the median call rate of each plate on the output of 3.6 and remove the whole worst plate.",
-  "4.1" = "Use --geno 0.02 on the output of 3.7.",
-  "4.2" = "Test missingness in cases against controls and remove variants with p < 1e-5.",
-  "4.3" = "Use --maf 0.01 on the output of 4.2.",
-  "4.4" = "Test HWE in controls only, on chromosomes 1 to 22, with the sample-size-aware cutoff, then remove the failures from everyone.",
+  "4.1" = "Use --geno cfg$thr$geno on the output of 3.7.",
+  "4.2" = "Test missingness in cases against controls and remove variants with p < cfg$thr$missing_p.",
+  "4.3" = "Use --maf cfg$thr$maf on the output of 4.2.",
+  "4.4" = "Test HWE in controls only, on chromosomes 1 to 22, with the sample-size-aware cutoff built on cfg$thr$hwe_p, then remove the failures from everyone.",
   "4.5" = "Remove X, Y and MT variants with impossible calls in more than 1% of people, then rename the variants and remove duplicates.",
   "5.2" = "Intersect the variant IDs of the output of 4.5 with the reference variant IDs.",
-  "5.6" = "Use the European reference samples, the first four PCs and a limit of 6 SD; remove from the output of 4.5.",
+  "5.6" = "Use the European reference samples, the first four PCs and a limit of cfg$thr$outlier_sd SD; remove from the output of 4.5.",
   "5.7" = "Prune the output of 5.6 (chromosomes 1 to 22, MAF 0.05, LD regions excluded) before --pca 10.",
   "6.1" = "Export the lead variant of 6.4 from the output of 5.6 with --export A and count carriers (one or two copies) in cases and controls.",
   "6.2" = "Fit glm(case ~ dosage, family = binomial()) on the exported variant and take exp() of the dosage coefficient.",
@@ -127,14 +127,17 @@ practice_hints <- c(
 practice_check_values <- function(cfg, step, texts) {
   key_path <- practice_key_file(cfg)
   if (Sys.getenv("PRACTICE_WRITE_KEY") == "1") {            # author side only: the reference run writes the key
-    rows <- data.frame(step = step, item = names(texts),
+    profile <- practice_profile_match(cfg)
+    if (!identical(profile$until, Inf)) stop("A reference run must use one threshold profile exactly.", call. = FALSE)
+    rows <- data.frame(profile = profile$profile, step = step, item = names(texts),
       sha256 = vapply(names(texts), function(n) practice_fingerprint(cfg$practice_set, step, n, texts[[n]]), character(1)))
     old <- if (file.exists(key_path)) read.delim(key_path, colClasses = "character") else rows[0, ]
-    key <- rbind(old[!(old$step == step & old$item %in% rows$item), , drop = FALSE], rows)
+    key <- rbind(old[!(old$profile == profile$profile & old$step == step & old$item %in% rows$item), , drop = FALSE], rows)
     write.table(key, key_path, sep = "\t", quote = FALSE, row.names = FALSE)
     return(invisible(NULL))
   }
   if (!file.exists(key_path)) return(invisible(NULL))
+  match <- practice_profile_match(cfg)
   changed <- practice_changed_thresholds(cfg)
   base <- sub("^(\\d+\\.\\d+).*$", "\\1", step)
   active <- changed[numeric_version(changed) <= numeric_version(base)]
@@ -144,12 +147,12 @@ practice_check_values <- function(cfg, step, texts) {
     path <- file.path(cfg$out, "practice_check.tsv")
     old <- if (file.exists(path)) read.delim(path, colClasses = "character") else results[0, ]
     write.table(rbind(old[old$step != step, , drop = FALSE], results), path, sep = "\t", quote = FALSE, row.names = FALSE)
-    cat("Self-check ", step, ": suspended. You use a threshold that differs from the course (", note,
+    cat("Self-check ", step, ": suspended. Your thresholds match no prepared profile from here (", note,
         "), so there is no reference result to compare. Explain your choice in your report.\n", sep = "")
     return(invisible(NULL))
   }
   key <- read.delim(key_path, colClasses = "character")
-  key <- key[key$step == step & key$item %in% names(texts), , drop = FALSE]
+  key <- key[key$profile == match$profile & key$step == step & key$item %in% names(texts), , drop = FALSE]
   if (!nrow(key)) return(invisible(NULL))
   mine <- vapply(key$item, function(n) practice_fingerprint(cfg$practice_set, step, n, texts[[n]]), character(1))
   ok <- mine == key$sha256
@@ -159,32 +162,59 @@ practice_check_values <- function(cfg, step, texts) {
   write.table(rbind(old[!(old$step == step & old$item %in% results$item), , drop = FALSE], results), path,
     sep = "\t", quote = FALSE, row.names = FALSE)
   if (all(ok)) {
-    cat("Self-check ", step, ": OK. Your result matches the reference run.\n", sep = "")
+    cat("Self-check ", step, ": OK. Your result matches the reference run (", match$profile, " thresholds).\n", sep = "")
   } else {
     cat("Self-check ", step, ": CHECK AGAIN (", paste(key$item[!ok], collapse = ", "), ").\n", sep = "")
     hint <- practice_hints[sub("^(\\d+\\.\\d+).*$", "\\1", step)]
     if (!is.na(hint)) cat("Hint: ", hint, "\n", sep = "")
+    cat("Compared with the reference run with the ", match$profile, " thresholds.\n", sep = "")
     cat("Fix the step, then run its chunk again. Later steps depend on it.\n")
   }
   invisible(ok)
 }
 
-# The thresholds of the course, and the first step that each one changes. The self-check compares a
-# student with the reference run only while these values are used; from the first step that uses another
-# value, the check is suspended and the log records the choice for the tutor.
-practice_reference_thresholds <- list(mind_rough = 0.10, geno_rough = 0.10, mind = 0.02, het_sd = 3,
-  kinship = 0.177, geno = 0.02, missing_p = 1e-5, maf = 0.01, hwe_p = 1e-6, outlier_sd = 6)
+# Threshold profiles. "course" holds the values of the course; "strict" and "lenient" are plausible
+# alternatives used in published protocols. Each profile has its own reference run in practice_key.tsv,
+# so a student who uses one of them exactly is checked at every step. A student who mixes values is
+# checked with the profile that matches the longest, up to the first step that uses a value of no profile;
+# from there the check is suspended and the log records the choice for the tutor.
+practice_profiles <- list(
+  course = list(mind_rough = 0.10, geno_rough = 0.10, mind = 0.02, het_sd = 3, kinship = 0.177, geno = 0.02,
+                missing_p = 1e-5, maf = 0.01, hwe_p = 1e-6, outlier_sd = 6),
+  strict = list(mind_rough = 0.10, geno_rough = 0.10, mind = 0.01, het_sd = 3, kinship = 0.0884, geno = 0.01,
+                missing_p = 1e-4, maf = 0.05, hwe_p = 1e-4, outlier_sd = 4),
+  lenient = list(mind_rough = 0.10, geno_rough = 0.10, mind = 0.05, het_sd = 4, kinship = 0.177, geno = 0.05,
+                 missing_p = 1e-6, maf = 0.005, hwe_p = 1e-10, outlier_sd = 8))
 practice_threshold_steps <- c(mind_rough = "3.1", geno_rough = "3.1", mind = "3.2", het_sd = "3.5",
   kinship = "3.6", geno = "4.1", missing_p = "4.2", maf = "4.3", hwe_p = "4.4", outlier_sd = "5.6")
 
-practice_thresholds <- function() practice_reference_thresholds
+practice_thresholds <- function(profile = c("course", "strict", "lenient")) practice_profiles[[match.arg(profile)]]
 
-# The thresholds that differ from the course, with the step where each starts to act.
+# For one profile: the first step that uses a value different from it (Inf when all values match).
+practice_first_difference <- function(thr, profile) {
+  ref <- practice_profiles[[profile]]
+  differs <- names(ref)[!vapply(names(ref), function(n) isTRUE(all.equal(as.numeric(thr[[n]]), ref[[n]])), logical(1))]
+  if (!length(differs)) return(Inf)
+  min(as.numeric_version(practice_threshold_steps[differs]))
+}
+
+# The profile that matches the student's thresholds for the most steps, and the step where it stops matching.
+practice_profile_match <- function(cfg) {
+  thr <- if (is.null(cfg$thr)) practice_profiles$course else cfg$thr
+  limits <- lapply(names(practice_profiles), function(p) practice_first_difference(thr, p))
+  full <- vapply(limits, function(x) identical(x, Inf), logical(1))
+  if (any(full)) return(list(profile = names(practice_profiles)[which(full)[1]], until = Inf))
+  best <- 1L
+  for (i in seq_along(limits)[-1]) if (limits[[i]] > limits[[best]]) best <- i
+  list(profile = names(practice_profiles)[best], until = limits[[best]])
+}
+
+# The thresholds that differ from the matched profile, with the step where each starts to act.
 practice_changed_thresholds <- function(cfg) {
-  thr <- cfg$thr
-  if (is.null(thr)) return(character())
-  changed <- names(practice_reference_thresholds)[!vapply(names(practice_reference_thresholds), function(n)
-    isTRUE(all.equal(as.numeric(thr[[n]]), practice_reference_thresholds[[n]])), logical(1))]
+  m <- practice_profile_match(cfg)
+  ref <- practice_profiles[[m$profile]]
+  thr <- if (is.null(cfg$thr)) ref else cfg$thr
+  changed <- names(ref)[!vapply(names(ref), function(n) isTRUE(all.equal(as.numeric(thr[[n]]), ref[[n]])), logical(1))]
   stats::setNames(practice_threshold_steps[changed], changed)
 }
 
@@ -197,11 +227,16 @@ practice_log_thresholds <- function(cfg) {
   old <- if (file.exists(path)) read.delim(path, colClasses = "character") else rows[0, ]
   log <- rbind(rows, old[old$step != "0.1", , drop = FALSE])
   write.table(log, path, sep = "\t", quote = FALSE, row.names = FALSE)
-  changed <- practice_changed_thresholds(cfg)
-  if (length(changed)) {
-    cat("Thresholds different from the course: ", paste(names(changed), collapse = ", "),
-        ". The self-check stops at step ", as.character(min(numeric_version(changed))), ".\n", sep = "")
-  } else cat("All thresholds are those of the course. The self-check is active for every step.\n")
+  m <- practice_profile_match(cfg)
+  rows2 <- data.frame(dataset = cfg$practice_set, step = "0.1", item = "threshold_profile",
+    value = if (identical(m$until, Inf)) m$profile else paste0(m$profile, " until step ", format(m$until)))
+  write.table(rbind(rows2, read.delim(path, colClasses = "character")), path, sep = "\t", quote = FALSE, row.names = FALSE)
+  if (identical(m$until, Inf)) {
+    cat("Your thresholds are the ", m$profile, " profile. The self-check is active for every step.\n", sep = "")
+  } else {
+    cat("Your thresholds follow the ", m$profile, " profile until step ", format(m$until),
+        ". From there the self-check is suspended.\n", sep = "")
+  }
   invisible(path)
 }
 

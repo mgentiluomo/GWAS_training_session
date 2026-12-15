@@ -22,6 +22,7 @@ How to work:
 - Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
 - If you are not sure what a step does, open the course page linked in its title. It explains the idea and the options.
 - Every chunk ends with `practice_record()`. It writes your numbers in `results/practice/<letter>/practice_log.tsv`. Your tutor compares this file with the private register of your dataset.
+- The thresholds (call rate, allele frequency, HWE and others) are set once, at the start. You can follow the course values or one of two other plausible profiles, "strict" and "lenient". Compare the profiles in the start chunk and choose one before you begin. If you change the profile later, run every step again from 3.1.
 - After each step, a self-check compares your result with the reference run of your dataset. It prints "OK" or "CHECK AGAIN" with a hint. It never shows the expected value. The check uses the exact list of samples and variants that you kept, so a matching number alone is not enough. If a step needs checking again, fix it and run its chunk again before you go on, because later steps depend on it.
 - Below each chunk, a short task asks you to write down what you see. Write your answers in your own notes. They are the real test.
 
@@ -44,10 +45,12 @@ Run this chunk at the start of every session.
 # 1. Load the course helpers and the practice folders of your dataset.
 source("R/practice.R")
 cfg <- practice_init()
-# 2. The thresholds. These are the values of the course. You may change them, but the self-check then
-#    stops at the first step that uses a changed value, and your choice is written in the log for your tutor.
-cfg$thr <- practice_thresholds()
-# For example: cfg$thr$maf <- 0.05
+# 2. The thresholds. Three profiles have a reference run: "course" (the values of the course), "strict"
+#    and "lenient". Choose one, for example practice_thresholds("strict"), and the self-check works at
+#    every step. You may also change single values (for example cfg$thr$maf <- 0.05): the self-check then
+#    stops at the first step that uses a value of no profile, and your choice is written in the log.
+cfg$thr <- practice_thresholds("course")
+print(unlist(cfg$thr))
 practice_log_thresholds(cfg)
 # 3. The final cohort of module 5 (used from module 6 on).
 final <- guided_path(cfg, "5.6")
