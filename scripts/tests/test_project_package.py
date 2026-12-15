@@ -42,7 +42,8 @@ class ProjectPackageTests(unittest.TestCase):
     def test_untracked_experiments_stay_out_of_the_inventory(self):
         files = package.inventory()
         self.assertFalse([k for k in files if k.endswith(".html") or "render_check" in k or "experiment" in k])
-        self.assertFalse([k for k in files if k.endswith(".qmd") and not k.startswith("notebooks/")])
+        self.assertFalse([k for k in files if k.endswith(".qmd") and not k.startswith("notebooks/") and k != "practice/test_yourself.qmd"])
+        self.assertFalse([k for k in files if k.startswith("practice/solution/")])
 
     def test_local_links_and_anchors(self):
         files = {"README.md": b"# Home\n[Guide](docs/setup.md#ready)\n",
