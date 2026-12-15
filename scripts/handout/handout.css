@@ -83,3 +83,12 @@ table:not(.opts) { border-collapse: collapse; font-size: 8.8pt; margin: 1mm 0 2.
 table:not(.opts) th, table:not(.opts) td { border-bottom: 1px solid var(--border); padding: 1mm 2.5mm 1mm 0; text-align: left; vertical-align: top; }
 a[href^="http"] { text-decoration: none; border-bottom: 1px solid var(--border); }
 a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.82em; color: var(--muted); word-break: break-all; }
+
+/* Reading notes printed after the steps of a module (docs/readings/). */
+.reading { page-break-before: always; border-top: 3px solid var(--rule); padding-top: 4mm; }
+.reading .credit { color: var(--muted); font-style: italic; margin-top: -1mm; }
+.reading h2 { margin-top: 5mm; }
+.reading h3 { break-after: avoid; }
+.reading table { border-collapse: collapse; margin: 2mm 0 3mm; font-size: 9pt; break-inside: avoid; }
+.reading th, .reading td { border: 1px solid var(--border); padding: 1mm 2.5mm; text-align: left; }
+.reading th { background: var(--soft); }

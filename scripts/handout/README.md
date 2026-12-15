@@ -9,6 +9,8 @@ The handouts are printable versions of the course for students. They are generat
 
 Each step starts on a new page and keeps the order of the website blocks. Expected results and the boxes that are collapsed on the website are open on paper. The quick check answers are at the end of each module. Every step has a QR code that opens its interactive page. Figure placeholders stay visible until the author adds the images.
 
+A module can also have reading notes in `docs/readings/module_<key>_<name>.md`, for example the lecture notes on principal component analysis of module 5. They are printed after the steps of the module and listed in its table of contents. The first line of the file is a header comment, `<!-- reading: {"module": ..., "title": ..., "credit": ...} -->`. A figure is a comment `<!-- reading_figure: {"asset": ..., "alt_text": ..., "caption": ...} -->` that names a course PNG file.
+
 ## How to build
 
 Requirements: Python 3 with the packages `qrcode` and `pikepdf`, `pandoc` on the PATH, and Node.js with Playwright and Chromium.
