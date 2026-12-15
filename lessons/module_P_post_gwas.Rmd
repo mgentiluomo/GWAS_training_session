@@ -675,7 +675,7 @@ RegulomeDB ranked 4 of 4 variant(s). GTEx returned 104 significant eQTL(s) for 4
 How to read it:
 
 - All four variants have rank 1f: each is an eQTL and lies in open DNA or where a transcription factor binds. This rank is common for common variants, because many of them are eQTLs somewhere.
-- The two L3 variants lie in HNF1A (step P.4), but their eQTL genes are others: C12orf43, SPPL3 and MLEC. The nearest gene and the gene whose expression changes need not be the same.
+- The two L3 variants lie in HNF1A and in HNF1A-AS1 (step P.4), but their eQTL genes are others: C12orf43, SPPL3 and MLEC. The nearest gene and the gene whose expression changes need not be the same.
 - GTEx names each tissue with a short code. `Skin_Sun_Exposed_Lower_leg` is skin from the lower leg, exposed to the sun.
 - `sP-5_gtex.tsv` has one row per eQTL, with the tissue, the effect size and the p-value.
 

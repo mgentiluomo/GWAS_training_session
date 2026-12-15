@@ -6,7 +6,7 @@
   "anchor": "step-1-6",
   "title": "Problems born in the laboratory",
   "source": "lessons/module_01_from_dna_to_array_data.Rmd",
-  "source_sha256": "ff7a2f2da8bc1b01b2e5a05916ad830fb81ccf3cb1c424f1315937040cd3e5d5",
+  "source_sha256": "3b992b38180087db8138c33921b305224815761b4db0dd63d1923d632724f7bb",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Link laboratory problems to the quality-control checks of later modules.",

@@ -6,7 +6,7 @@
   "anchor": "step-p-2",
   "title": "Conditional analysis",
   "source": "lessons/module_P_post_gwas.Rmd",
-  "source_sha256": "5adff6b25b2e3f96fe8a658d171dafd57e9eedb630b000c61fc27a6a8fc19d93",
+  "source_sha256": "92c823dac8b3426668e6c42d784c56dc7f64e2655e01fa61d21ca12ec0326869",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Test every variant of each locus again, with the model of step 6.4 plus one extra factor: the genotype of the lead variant. Then do the same at L3 with a different variant as the extra factor.",

@@ -58,7 +58,7 @@ At an ordinary [autosomal](../docs/glossary.md#autosome) site, a person carries 
 
 ### You need
 
-The checked array annotation file from step 0.5. An [annotation](../docs/glossary.md#annotation) is a table that describes each site on the array.
+The checked array annotation file from step 0.7. An [annotation](../docs/glossary.md#annotation) is a table that describes each site on the array.
 
 ### Command
 
@@ -123,7 +123,7 @@ The signal strength is a measurement. It is not a count of alleles. Weak separat
 
 ### You need
 
-The array annotation from step 1.1. You also need the example final reports supplied at step 0.5. A [final report](../docs/glossary.md#final-report) is a text file from the laboratory that lists the genotype calls.
+The array annotation from step 1.1. You also need the example final reports supplied at step 0.7. A [final report](../docs/glossary.md#final-report) is a text file from the laboratory that lists the genotype calls.
 
 ### Command
 
@@ -252,7 +252,7 @@ A [batch effect](../docs/glossary.md#batch-effect) is a systematic difference ca
 
 ### You need
 
-The sample sheet from step 0.5. The [sample sheet](../docs/glossary.md#sample-sheet) lists every well with its plate, its sample name and any replicate label.
+The sample sheet from step 0.7. The [sample sheet](../docs/glossary.md#sample-sheet) lists every well with its plate, its sample name and any replicate label.
 
 ### Command
 
@@ -449,7 +449,7 @@ These three files belong together as one set. In module 2 we convert them to the
 
 ### You need
 
-The matched laboratory export from step 0.5, and the ideas from steps 1.1 to 1.6.
+The matched laboratory export from step 0.7, and the ideas from steps 1.1 to 1.6.
 
 ### Command
 
