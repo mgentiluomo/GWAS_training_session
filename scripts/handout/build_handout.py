@@ -242,6 +242,33 @@ def load_course() -> tuple[dict, dict]:
     return modules, steps
 
 
+READING_META = re.compile(r"<!--\s*reading:\s*(\{.*?\})\s*-->", re.S)
+READING_FIGURE = re.compile(r"<!--\s*reading_figure:\s*(\{.*?\})\s*-->", re.S)
+
+
+def load_readings(key: str) -> list[dict]:
+    """Optional reading notes of a module, in docs/readings/module_<key>_*.md, printed after its steps."""
+    readings = []
+    for path in sorted((ROOT / "docs" / "readings").glob(f"module_{key.zfill(2) if key.isdigit() else key}_*.md")):
+        text = path.read_text(encoding="utf-8")
+        meta = READING_META.search(text)
+        if not meta:
+            raise ValueError(f"{path.name}: no reading header")
+        info = json.loads(meta.group(1))
+        body = READING_META.sub("", text, count=1)
+        # The reading title is the section heading, so its own headings move one level down.
+        body = re.sub(r"^(#{2,5}) ", lambda m: "#" + m.group(1) + " ", body, flags=re.M)
+        # Figures are course PNG files, embedded like the step figures.
+        body = READING_FIGURE.sub(lambda m: "\n\n" + figure_html(json.loads(m.group(1))) + "\n\n", body)
+        readings.append({"title": info["title"], "credit": info.get("credit", ""), "body": body})
+    return readings
+
+
+def reading_html(reading: dict, r: "Renderer") -> str:
+    credit = f'<p class="credit">{html.escape(reading["credit"])}</p>' if reading["credit"] else ""
+    return f'<section class="reading"><h2>{html.escape(reading["title"])}</h2>{credit}{r.md(reading["body"])}</section>'
+
+
 def toc_html(steps: list[dict]) -> str:
     return "".join(f'<li><span>{s["id"]}</span> {html.escape(s["title"])}</li>' for s in steps)
 
@@ -249,6 +276,9 @@ def toc_html(steps: list[dict]) -> str:
 def module_html(key: str, module: dict, steps: list[dict], r: Renderer, volume: bool) -> str:
     answers: list = []
     body = "".join(render_step(s, r, answers) for s in steps)
+    readings = load_readings(key)
+    body += "".join(reading_html(x, r) for x in readings)
+    reading_toc = "".join(f'<li><span>+</span> {html.escape(x["title"])}</li>' for x in readings)
     recap = r.md(module.get("recap_markdown", ""))
     kind = "Additional module" if key in ADDITIONAL else "Module"
     cover_class = "modcover" if volume else "cover"
@@ -258,7 +288,7 @@ def module_html(key: str, module: dict, steps: list[dict], r: Renderer, volume: 
     parts = [f'<section class="{cover_class}" id="module-{key.lower()}">{eyebrow}',
              f'<div class="modnum">{kind} {key}</div><h1>{html.escape(module["title"])}</h1>',
              f'<div class="overview">{r.md(module.get("overview_markdown", ""))}</div>',
-             f'<div class="tocbox"><h3>Steps in this module</h3><ol class="toc">{toc_html(steps)}</ol></div>',
+             f'<div class="tocbox"><h3>Steps in this module</h3><ol class="toc">{toc_html(steps)}{reading_toc}</ol></div>',
              f'<div class="modqr">{qr_svg(module_url(key))}<span>Module page on the course website</span></div>']
     if not volume:
         parts.append(cover_footer())
