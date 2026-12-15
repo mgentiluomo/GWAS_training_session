@@ -28,3 +28,9 @@ The tutor registers (expected results of every step for the three profiles, plan
 ## Class word
 
 Tutors can give the whole class the same dataset. They choose a word and students run `practice_download(class_word = "...")`. The dataset is derived from the SHA-256 of the normalised word (lower case, trimmed), so no table is published. Before class, `practice_class_word("...")` prints the dataset that a word gives, so tutors can pick a word for A, B or C. The word is stored in `data/practice/class_word.txt`. A student who already has another dataset is moved to the class dataset; earlier work stays in `results/practice/<letter>/`.
+
+## Progress codes
+
+Four milestones (25% at 3.8, 50% at 4.6, 75% at 6.7, 100% at 7.2) give personal codes such as `T25-XXXX-XXXX`. When a step is checked, `practice_check_values()` also writes `practice_proof.tsv`: SHA-256 values of the student's own result texts with the prefix `gwas-practice-proof`, which cannot be derived from `practice_key.tsv`. The fingerprint of a milestone is the SHA-256 of the sorted `step, item, proof` lines of every key item up to the milestone for the matching profile. The code is the SHA-256 of `edition|T<set><milestone>|fingerprint|email`, written with eight Crockford base-32 characters, exactly like `badge_code()`. The email must end in `unipi.it`.
+
+Author side: a reference run with `PRACTICE_WRITE_KEY=1` writes the proofs, and `practice_expected_fingerprints(cfg)` gives the expected fingerprints (dataset, profile, milestone) for the website. They are never committed or published.

@@ -59,6 +59,24 @@ practice_log_thresholds(cfg)
 final <- guided_path(cfg, "5.6")
 ```
 
+## Progress codes and badge {#progress}
+
+The practice has four milestones. Each one gives you a personal code for the "Test yourself" badge:
+
+| Milestone | Reached when every checked step up to | Matches the reference run |
+| --- | --- | --- |
+| 25% | 3.8 | sample QC |
+| 50% | 4.6 | variant QC |
+| 75% | 6.7 | population structure and association |
+| 100% | 7.2 | summary statistics and lambda |
+
+Record your University of Pisa email address once. It stays on this computer and makes your codes personal. Then run `practice_codes(cfg)` whenever you like: it prints the codes you have reached and tells you which step to check again. Paste the codes on the badge page. Each code adds one quarter to your badge. The fourth code gives you the certificate. The practice does not count towards any grade.
+
+```{r progress, eval=FALSE}
+practice_identity("name.surname@studenti.unipi.it")   # 1. Once, with your own address.
+practice_codes(cfg)                                     # 2. Any time after the start chunk.
+```
+
 # Files and formats (module 2)
 
 ## 2.1 The starting files {#step-2-1}
@@ -848,6 +866,8 @@ practice_record(cfg, "7.8", leads = nrow(lead),
 print(lead)
 # 2. See which steps match the reference run.
 practice_check_summary(cfg)
+# 3. Your progress codes for the badge (record your email first, see "Progress codes and badge").
+if (file.exists(file.path(practice_results_root, "identity.txt"))) practice_codes(cfg)
 cat("Send your tutor these files:", file.path(cfg$out, "practice_log.tsv"), "and", file.path(cfg$out, "practice_check.tsv"), "\n")
 ```
 
