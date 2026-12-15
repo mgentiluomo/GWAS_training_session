@@ -67,7 +67,7 @@ def main() -> None:
     p.add_argument("--letter", choices=("a", "b", "c"), required=True)
     p.add_argument("--data", type=Path, required=True, help="the folder written by make_sim2026.py")
     p.add_argument("--key", type=Path, required=True,
-                   help="practice_key.tsv from the reference run of practice/test_yourself.qmd")
+                   help="practice_key.tsv from the reference run of practice/solution/test_yourself_solution.qmd")
     a = p.parse_args()
     if REPO in a.data.resolve().parents:
         sys.exit("--data must be outside the repository")
