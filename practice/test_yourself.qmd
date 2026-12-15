@@ -716,7 +716,7 @@ Stuck? Run `practice_hint("6.7")` in the Console. It prints the code of this ste
 
 
 # Keep this line: it records your result and runs the self-check.
-practice_record(cfg, "6.8", rows = nrow(stats), check = list(content = content))
+practice_record(cfg, "6.8", rows = nrow(stats), check = list(content = practice_summary_content(cfg)))
 ```
 
 Stuck? Run `practice_hint("6.8")` in the Console. It prints the code of this step with the key options and thresholds left as `___`.
