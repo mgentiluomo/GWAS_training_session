@@ -6,7 +6,7 @@
   "anchor": "step-0-5",
   "title": "Install the R packages",
   "source": "lessons/module_00_preparation.Rmd",
-  "source_sha256": "140b64833f4786ad9f8e981716b5be7cd2d3612de49ce95951b640de8db3d8a5",
+  "source_sha256": "6b273d1eee6f3b00ccbfcbc1761e27a07d94df59a9b48bd36433b6019411f4a1",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Install the R packages used by the course. A package is an add-on that gives R more functions. Keep the project from step 0.4 open.",

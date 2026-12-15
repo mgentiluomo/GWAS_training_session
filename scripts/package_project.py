@@ -22,7 +22,7 @@ from urllib.request import Request, urlopen
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDERS = ("lessons", "R", "examples/formats", "notebooks", "third_party/plink2")
+FOLDERS = ("lessons", "R", "examples/formats", "notebooks", "third_party/plink2", "practice")
 # Only the generated student notebooks ship. Experiments and render folders never do.
 ADDITIONAL_MODULE = re.compile(r"(?:lessons/module_[A-Z]_[^/]+\.Rmd|notebooks/module_[A-Z]_[^/]+\.qmd)")
 NOTEBOOK_NAME = re.compile(r"notebooks/(?:module_0[0-7]_[^/]+|gwas_course_complete)\.qmd")
@@ -143,6 +143,9 @@ def inventory(root: Path = ROOT) -> dict[str, bytes]:
         # Additional modules (module A and later) ship with their own data release, not in the main project.
         if ADDITIONAL_MODULE.fullmatch(name):
             continue
+        # The Test yourself exercise ships without its solution, which only tutors use.
+        if name.startswith("practice/solution/"):
+            continue
         if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
             raise ValueError(f"Refusing a linked or escaping project member: {name}")
         if not path.is_file():
@@ -157,6 +160,8 @@ def inventory(root: Path = ROOT) -> dict[str, bytes]:
             raise ValueError(f"Unexpected student notebook: {name}")
         if name.startswith("R/") and not name.endswith(".R"):
             raise ValueError(f"Unexpected student R source: {name}")
+        if name.startswith("practice/") and not re.fullmatch(r"practice/(?:test_yourself\.qmd|hints/step_[0-9]\.[0-9]+\.R)", name):
+            raise ValueError(f"Unexpected practice file: {name}")
         result[name] = path.read_bytes()
     examples = [v for k, v in result.items() if k.startswith("examples/formats/")]
     if sum(map(len, examples)) >= 100_000:
@@ -290,7 +295,7 @@ def url_status(url: str, planned: str) -> dict:
         return {"url": url, "status": "unverified", "reason": str(error)}
 
 
-def build(output: Path, version: str = "2026.4", root: Path = ROOT, plink_cache: Path | None = None,
+def build(output: Path, version: str = "2026.4.1", root: Path = ROOT, plink_cache: Path | None = None,
           download=default_download) -> tuple[Path, dict]:
     if not re.fullmatch(r"2026\.[1-9][0-9]*(?:\.[1-9][0-9]*)?", version):
         raise ValueError("Use an explicit project release version, never latest.")
@@ -334,7 +339,7 @@ def build(output: Path, version: str = "2026.4", root: Path = ROOT, plink_cache:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--version", default="2026.4")
+    parser.add_argument("--version", default="2026.4.1")
     parser.add_argument("--fresh-check", action="store_true")
     parser.add_argument("--check-urls", action="store_true")
     parser.add_argument("--plink-cache", type=Path, help="Outside-Git folder for the pinned PLINK 2 archives. Without it, no program is added.")

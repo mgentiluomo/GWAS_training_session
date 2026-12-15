@@ -3,8 +3,8 @@
 ## Student project releases
 
 The project source package is separate from the encrypted data release.
-Use tag `project-2026.4`, asset `GWAS_course-2026.4.zip` and sidecar
-`GWAS_course-2026.4.zip.sha256`. The earlier project releases, `project-2026.1`, `project-2026.2`, `project-2026.3`, `project-2026.3.1`, `project-2026.3.2` and `project-2026.3.3`, stay published. Never use a `latest` URL. The author publishes
+Use tag `project-2026.4.1`, asset `GWAS_course-2026.4.1.zip` and sidecar
+`GWAS_course-2026.4.1.zip.sha256`. The earlier project releases, `project-2026.1`, `project-2026.2`, `project-2026.3`, `project-2026.3.1`, `project-2026.3.2` and `project-2026.3.3` and `project-2026.4`, stay published. Never use a `latest` URL. The author publishes
 the reviewed assets; the packaging script does not upload or create releases.
 
 The project file is `GWAS_course.Rproj`. The ZIP has one outer folder,
@@ -15,6 +15,7 @@ The exact student allowlist is:
 
 - `lessons/` (tracked student notebook sources).
 - `R/` (tracked student R sources).
+- `practice/test_yourself.qmd` and `practice/hints/` (the Test yourself exercise; `practice/solution/` stays out).
 - `config.R` and `GWAS_course.Rproj`.
 - `scripts/preflight.R`, `scripts/run_main_path.R`, `scripts/check_course.R`
   and `scripts/install_packages.R`.
