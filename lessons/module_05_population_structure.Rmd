@@ -578,7 +578,7 @@ The reference axes describe broad differences between world regions. PCs calcula
 
 An [eigenvalue](../docs/glossary.md#eigenvalue) measures how much variation one PC explains. A [scree plot](../docs/glossary.md#scree-plot) shows the eigenvalues in order, from the largest to the smallest.
 
-The course fixes the number of PCs at ten for the main model. We do not choose the number to get attractive p-values. Too few PCs can leave confounding in the results. Too many PCs can reduce the precision of the estimates. In module 7 we compare other numbers of PCs as a sensitivity check. We do not use that check to search for the most significant result.
+The course fixes the number of PCs at ten for the main model. We do not choose the number to get attractive p-values. Too few PCs can leave confounding in the results. Too many PCs can reduce the precision of the estimates. In module 7 we repeat the analysis without PCs to show what the adjustment changes. We do not use that comparison to search for the most significant result.
 
 ### You need
 

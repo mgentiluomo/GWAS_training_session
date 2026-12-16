@@ -165,7 +165,7 @@ Running phasing first and imputation second is called pre-phasing. It made imput
 | Dosage | 0.02 × 0 + 0.90 × 1 + 0.08 × 2 = 1.06 | The usual input for association tests |
 | Best-guess (hard) call | AG | Only when a tool cannot read dosages |
 
-The [dosage](../docs/glossary.md#dosage) is the expected number of copies of the alternate allele. It runs from 0 to 2. It keeps the uncertainty: a dosage of 1.06 says "almost certainly one copy". A hard call throws that information away. Marchini and Howie ([2010](https://doi.org/10.1038/nrg2796)) advise against testing hard calls: it can cause both false positives and a loss of power.
+The [dosage](../docs/glossary.md#dosage) is the expected number of copies of the alternative allele. It runs from 0 to 2. It keeps the uncertainty: a dosage of 1.06 says "almost certainly one copy". A hard call throws that information away. Marchini and Howie ([2010](https://doi.org/10.1038/nrg2796)) advise against testing hard calls: it can cause both false positives and a loss of power.
 
 ### You need
 
@@ -189,7 +189,7 @@ If phasing is not clear, think of a person who is heterozygous at two nearby sit
 
 ### Quick check
 
-A person has the genotype probabilities P(AA) = 0.10, P(AG) = 0.20 and P(GG) = 0.70, with G as the alternate allele. What is the dosage?
+A person has the genotype probabilities P(AA) = 0.10, P(AG) = 0.20 and P(GG) = 0.70, with G as the alternative allele. What is the dosage?
 
 <details><summary>Show the answer</summary>
 
@@ -203,7 +203,7 @@ None.
 
 ## A.3 Reference panels {#step-a-3}
 
-Reading, about 3 minutes. You can come back to it later.
+Reading, about 4 minutes. You can come back to it later.
 
 <!-- step_meta: {"student_summary": "We compare the reference panels used for imputation: their size, the ancestry of their people and the genome build. The panel decides which variants can be imputed and how well.", "student_kind": "reading"} -->
 
@@ -224,9 +224,9 @@ The [reference panel](../docs/glossary.md#reference-panel) decides what you can 
 | Panel | People | Ancestry | Notes | Reference |
 | --- | --- | --- | --- | --- |
 | HapMap 2 | 60 | European (CEU) | Historical. Do not use it for new studies. | [Frazer et al. 2007](https://doi.org/10.1038/nature06258) |
-| 1000 Genomes Phase 3 (v5) | 2,504 (5,008 haplotypes) | 26 populations on five continents | Small, but diverse and public. hg19. | [1000 Genomes Project Consortium 2015](https://doi.org/10.1038/nature15393) |
+| 1000 Genomes Phase 3 (v5) | 2,504 (5,008 haplotypes) | 26 populations in five super-populations (AFR, AMR, EAS, EUR, SAS) | Small, but diverse and public. hg19. | [1000 Genomes Project Consortium 2015](https://doi.org/10.1038/nature15393) |
 | 1000 Genomes high coverage (30x) | 3,202, including 602 trios | The same populations, plus relatives | Public, sequenced at high depth on GRCh38. Not offered by the servers of step A.4. | [Byrska-Bishop et al. 2022](https://doi.org/10.1016/j.cell.2022.08.004) |
-| Haplotype Reference Consortium (HRC) r1.1 | 32,470 on Michigan; 27,165 on HMIS | Mainly European | Controlled access: only usable through a server. hg19. | [McCarthy et al. 2016](https://doi.org/10.1038/ng.3643) |
+| Haplotype Reference Consortium (HRC) r1.1 | 32,470 on Michigan; 27,165 on HMIS | Mainly European | Controlled access: the full panel only through a server; a subset of 11,227 people from the European Genome-phenome Archive (EGA) after approval. hg19. | [McCarthy et al. 2016](https://doi.org/10.1038/ng.3643) |
 | TOPMed r3 | 133,597 | Many ancestries, many US cohorts | GRCh38. 445,600,184 sites on chromosomes 1 to 22. Only on the TOPMed Imputation Server. | [Taliun et al. 2021](https://doi.org/10.1038/s41586-021-03205-y) |
 
 **Why two numbers for HRC?** The Michigan page gives 32,470 samples, the HMIS page 27,165. The HMIS documentation does not explain the difference. The course gives both numbers with their source.
@@ -236,8 +236,8 @@ The [reference panel](../docs/glossary.md#reference-panel) decides what you can 
 **How to choose.**
 
 - European ancestry: TOPMed or HRC give the best accuracy for rare variants. 1000 Genomes is enough for common variants.
-- Mixed or non-European ancestry: TOPMed, which is very diverse, or 1000 Genomes. Choose a population-specific panel if one exists for your group.
-- You must keep data in the EU: choose among the panels of an EU server (step A.5).
+- Mainly African, Asian or Native American ancestry, or admixed samples: TOPMed, which is very diverse, or 1000 Genomes. Choose a population-specific panel if one exists for your group.
+- You must keep data in the EU: choose among the panels of an EU server, or impute on your own computer with an open panel (step A.5).
 - Always check the terms of the server. Some panels allow only academic use, or require you to acknowledge the consortium.
 
 ### You need
@@ -292,15 +292,15 @@ Imputing with a large panel needs a lot of computing power, and some panels cann
 
 **TOPMed Imputation Server.** Run by the University of Michigan for the US National Heart, Lung, and Blood Institute. Data are processed on Amazon Web Services. One panel: TOPMed r3, 133,597 people, on GRCh38. Input data are deleted when no longer needed. You have 7 days to download the results. The best choice for low-frequency variants and for diverse samples, if your data may legally leave the EU. Documentation: [TOPMed Imputation Server](https://topmedimpute.readthedocs.io/).
 
-**Helmholtz Munich Imputation Server (HMIS).** Run by Helmholtz Munich, Germany, since November 2024 ([Rayner et al. 2024](https://doi.org/10.1038/s41588-024-02012-1)). Data stay on a server in Munich, inside the EU. Panels: HRC r1.1 (27,165 samples on its page), 1000 Genomes Phase 3 and HapMap 2, all on hg19. Input on hg38 is converted to hg19. Results can be downloaded for 7 days. HMIS publishes a Data Processing Agreement under Article 28 of the GDPR: your institution is the data controller and Helmholtz Munich the processor. Documentation: [HMIS](https://imputationserver-doc.readthedocs.io/).
+**Helmholtz Munich Imputation Server (HMIS).** Run by Helmholtz Munich, Germany, since November 2024 ([Rayner et al. 2024](https://doi.org/10.1038/s41588-024-02012-1)). Data stay on a server in Munich, inside the EU. Panels: HRC r1.1 (27,165 samples on its page), 1000 Genomes Phase 3 and HapMap 2, all on hg19. Input on hg38 is converted to hg19. Results can be downloaded for 7 days. HMIS publishes a Data Processing Agreement under Article 28 of the GDPR: it names the user of the server as the data controller and Helmholtz Munich as the processor. Documentation: [HMIS](https://imputationserver-doc.readthedocs.io/).
 
 | Feature | Michigan | TOPMed | HMIS |
 | --- | --- | --- | --- |
-| Location of data | outside the EU | Amazon Web Services | Munich (EU) |
+| Where the data are processed | Michigan, USA | Amazon Web Services cloud; region not stated | Munich area, Germany (EU) |
 | Largest panel | HRC r1.1 | TOPMed r3 | HRC r1.1 |
 | Build of the panels | hg19 (most panels) | GRCh38 | hg19 |
 | GRCh38 input accepted | yes, converted | yes, with the `chr` prefix | yes, converted to hg19 |
-| Data Processing Agreement (Art. 28 GDPR) | not found | not found | yes, published |
+| Data Processing Agreement (Art. 28 GDPR) published in the documentation | no | no | yes |
 | Results kept for | 7 days | 7 days | 7 days |
 
 **Running imputation yourself.** It is possible with public panels, such as 1000 Genomes, and free software (Eagle2, Minimac4, IMPUTE5, Beagle 5). For a whole genome it needs a computer cluster. For two regions of 2.5 Mb, as in this module, a laptop is enough (step A.7).
@@ -331,7 +331,7 @@ You work in Italy with real genotypes that may not leave the EU. Which server ca
 
 <details><summary>Show the answer</summary>
 
-The Helmholtz Munich Imputation Server, whose server is in Munich. It offers HRC r1.1, 1000 Genomes Phase 3 and HapMap 2.
+The Helmholtz Munich Imputation Server, whose server is in Munich. It offers HRC r1.1, 1000 Genomes Phase 3 and HapMap 2. You can also impute on your own computer with an open panel, such as the high-coverage 1000 Genomes data.
 
 </details>
 
@@ -341,7 +341,7 @@ None.
 
 ## A.5 Genetic data and the law {#step-a-5}
 
-Reading, about 2 minutes. You can come back to it later.
+Reading, about 3 minutes. You can come back to it later.
 
 <!-- step_meta: {"student_summary": "We see why genotypes are personal data under the European General Data Protection Regulation, what a transfer outside the EU needs, and what to do before any upload.", "student_kind": "reading"} -->
 
@@ -353,10 +353,10 @@ Learn the main legal points before you upload genetic data. This step is informa
 
 Before you upload real data, speak to the data protection officer of your institution.
 
-- Genotypes are personal data even without names. A genome is unique, and a few hundred SNPs are enough to identify a person.
-- Under the General Data Protection Regulation (GDPR), genetic data are a special category. Processing them needs a specific legal basis, for example research with appropriate safeguards and consent.
+- Genotypes are personal data even without names. A genome is unique, and genotypes alone can lead back to a person.
+- Under the General Data Protection Regulation (GDPR), genetic data are a special category. Processing them needs a specific condition, for example the explicit consent of the person, or research with appropriate safeguards.
 - A transfer of personal data outside the EU needs an additional legal basis: for example an adequacy decision for the destination country, or contractual clauses approved by the European Commission. Whether a given server qualifies is a legal question. The answer can change over time.
-- Consent forms and ethics approvals may also limit where data can go. Many European cohorts do not allow upload to servers outside the EU.
+- Consent forms, ethics approvals and data access agreements may also limit where data can go. Some forbid any upload to servers outside the EU, so read them before you choose a server.
 - An EU server such as HMIS removes the transfer problem. It does not remove your other duties: a legal basis, data minimisation and a contract with the processor.
 
 **Good practice before any upload.**
@@ -366,7 +366,7 @@ Before you upload real data, speak to the data protection officer of your instit
 3. Keep a record of what you uploaded, where and when.
 4. Download the results promptly and keep the password safe.
 
-**In this course** the data are simulated. They describe no real person. You may upload them to any server to practise, with no legal risk. The course examples do not do so, for a scientific reason (see the module overview): the server panels contain the donors of the simulation.
+**In this course** the data are simulated. No simulated person corresponds to a real one, but the genomes are mosaics of haplotype segments from 1000 Genomes participants, who consented to open public release of their data. If you upload them to a server to practise, read and accept the terms of use of the server first, and do not leave the results on the server. The course examples do not do so, for a scientific reason (see the module overview): the server panels contain the donors of the simulation.
 
 Reference: [Rayner et al. 2024](https://doi.org/10.1038/s41588-024-02012-1).
 
@@ -396,7 +396,7 @@ A colleague removes the names from a file of genotypes and says that the file is
 
 <details><summary>Show the answer</summary>
 
-No. A genome is unique, and a few hundred SNPs can identify a person. Genotypes remain personal data without names.
+No. A genome is unique, and genotypes alone can lead back to a person. Genotypes remain personal data without names.
 
 </details>
 
@@ -630,9 +630,9 @@ Each imputed variant comes with a quality score. Minimac4 reports R2 (also writt
 
 **Measured sites get a second check.** For sites that were on the array, Minimac4 hides each genotype in turn, imputes it and compares it with the measured value. This gives the empirical R2 (ER2). It tells you how well imputation works in your data.
 
-**Common filters.** Keep variants with an R2 of at least 0.3 (permissive) or 0.8 (strict). The MaCH documentation recommends 0.3: it removes more than 70% of the poorly imputed variants and less than 0.5% of the well imputed ones. Neither threshold is perfect. A strict threshold also throws away true associations; a permissive one keeps more false ones ([Stahl et al. 2025](https://doi.org/10.1093/g3journal/jkaf043)). Choose the threshold before you look at the results, and report it.
+**Common filters.** Keep variants with an R2 of at least 0.3 (permissive) or 0.8 (strict). The authors of MaCH used 0.3 in a type 2 diabetes GWAS ([Li et al. 2010](https://doi.org/10.1002/gepi.20533)). They expected it to remove 70% of the poorly imputed variants (r² below 0.2 with measured genotypes) and only 0.5% of the well imputed ones (r² above 0.5). Neither threshold is perfect. A strict threshold also throws away true associations; a permissive one keeps more false ones ([Stahl et al. 2025](https://doi.org/10.1093/g3journal/jkaf043)). Choose the threshold before you look at the results, and report it.
 
-**The true quality.** Because the data are simulated, we know the true genotypes. The true r² is the squared correlation between the dosage and the true number of alternate alleles. We compare it with the reported R2 in groups of variants by their [minor allele count](../docs/glossary.md#maf) (MAC) and frequency. We leave out the array sites and the variants that do not vary in the samples.
+**The true quality.** Because the data are simulated, we know the true genotypes. The true r² is the squared correlation between the dosage and the true number of alternative alleles. We compare it with the reported R2 in groups of variants by their [minor allele count](../docs/glossary.md#maf) (MAC) and frequency. We leave out the array sites and the variants that do not vary in the samples.
 
 **The limits of these numbers.** The course panel is small and the study is simulated, so the numbers show the direction, not the size you would get with HRC or TOPMed. The panel has 1,521 people, against about 32,000 in HRC and about 134,000 in TOPMed. Only 313 people of the panel are European, and only 106 are southern European. About 60% of the study is southern European. Each study genome is a mosaic of donor segments, so the LD across a junction is not that of a real genome. Almost no variant has a MAC of 1, because each donor haplotype was copied into several study genomes. So read the table for its pattern, not for its values.
 
@@ -728,7 +728,7 @@ No. In the table, R2 is too optimistic for rare variants: below 1%, the median t
 
 ## A.9 Test imputed variants for association {#step-a-9}
 
-<!-- step_meta: {"success_line": "The L4 variant chr18:38042715:G:A: imputation R2 0.95, odds ratio 1.47, p-value 1.7e-06.", "student_summary": "We test the imputed variants of the region around locus L4 for association with disease, with the same model as the main analysis. We compare the result of the simulated risk variant, which is not on the array, with the best variant of the region.", "student_plink_options": [{"label": "test the imputed dosages", "options": [{"name": "--vcf", "explanation": "Reads the imputed output of chromosome 18 from the module A data.", "modifiers": [{"name": "dosage", "explanation": "With DS, reads the dosage field: the expected number of copies of the alternate allele, from 0 to 2."}]}, {"name": "--double-id", "explanation": "Uses the sample name of the VCF file as both family ID and individual ID, so that the rows match the covariate file."}, {"name": "--extract-if-info", "explanation": "Keeps the variants whose imputation quality R2, in the INFO column, is at least 0.3."}, {"name": "--update-sex", "explanation": "Takes the recorded sex of each sample from s5-7_state.psam, because a VCF file has no sex.", "modifiers": [{"name": "col-num", "explanation": "With 3, reads the sex from column 3 of that file."}]}, {"name": "--pheno", "explanation": "Reads the case and control status from s5-7_state.psam, because a VCF file has no phenotype."}, {"name": "--pheno-name", "explanation": "Selects the column Disease of that file."}, {"name": "--maf", "explanation": "Keeps variants whose less common allele (DNA version) has a frequency of at least 1% in the study group."}, {"name": "--covar", "explanation": "Reads s6-3_covariates.tsv, matching age and genetic component scores to samples by their IDs."}, {"name": "--covar-name", "explanation": "Selects Age and PC1 to PC10 as extra factors to adjust the disease comparison; each PC describes one pattern of genetic variation."}, {"name": "--covar-variance-standardize", "explanation": "Rescales the numerical adjustment factors to mean zero and variance one, a common scale that helps the model calculation remain stable."}, {"name": "--glm", "explanation": "Fits a logistic model at each variant to estimate how each extra copy of the tested DNA version changes the odds of disease.", "modifiers": [{"name": "sex", "explanation": "Adds the recorded sex as an adjustment factor in the model."}, {"name": "hide-covar", "explanation": "Reports the genetic tests without separate rows for the effects of age, sex and genetic component scores."}, {"name": "firth-fallback", "explanation": "Uses Firth correction, which gives usable estimates when very few people carry the allele, when the ordinary model calculation fails."}, {"name": "cols", "explanation": "With +a1freq,+machr2, adds the allele frequency and the imputation quality that PLINK computes from the dosages."}]}, {"name": "--out", "explanation": "Starts output file names with sA-9_chr18_assoc, including sA-9_chr18_assoc.Disease.glm.logistic.hybrid."}]}]} -->
+<!-- step_meta: {"success_line": "The L4 variant chr18:38042715:G:A: imputation R2 0.95, odds ratio 1.47, p-value 1.7e-06.", "student_summary": "We test the imputed variants of the region around locus L4 for association with disease, with the same model as the main analysis. We compare the result of the simulated risk variant, which is not on the array, with the best variant of the region.", "student_plink_options": [{"label": "test the imputed dosages", "options": [{"name": "--vcf", "explanation": "Reads the imputed output of chromosome 18 from the module A data.", "modifiers": [{"name": "dosage", "explanation": "With DS, reads the dosage field: the expected number of copies of the alternative allele, from 0 to 2."}]}, {"name": "--double-id", "explanation": "Uses the sample name of the VCF file as both family ID and individual ID, so that the rows match the covariate file."}, {"name": "--extract-if-info", "explanation": "Keeps the variants whose imputation quality R2, in the INFO column, is at least 0.3."}, {"name": "--update-sex", "explanation": "Takes the recorded sex of each sample from s5-7_state.psam, because a VCF file has no sex.", "modifiers": [{"name": "col-num", "explanation": "With 3, reads the sex from column 3 of that file."}]}, {"name": "--pheno", "explanation": "Reads the case and control status from s5-7_state.psam, because a VCF file has no phenotype."}, {"name": "--pheno-name", "explanation": "Selects the column Disease of that file."}, {"name": "--maf", "explanation": "Keeps variants whose less common allele (DNA version) has a frequency of at least 1% in the study group."}, {"name": "--covar", "explanation": "Reads s6-3_covariates.tsv, matching age and genetic component scores to samples by their IDs."}, {"name": "--covar-name", "explanation": "Selects Age and PC1 to PC10 as extra factors to adjust the disease comparison; each PC describes one pattern of genetic variation."}, {"name": "--covar-variance-standardize", "explanation": "Rescales the numerical adjustment factors to mean zero and variance one, a common scale that helps the model calculation remain stable."}, {"name": "--glm", "explanation": "Fits a logistic model at each variant to estimate how each extra copy of the tested DNA version changes the odds of disease.", "modifiers": [{"name": "sex", "explanation": "Adds the recorded sex as an adjustment factor in the model."}, {"name": "hide-covar", "explanation": "Reports the genetic tests without separate rows for the effects of age, sex and genetic component scores."}, {"name": "firth-fallback", "explanation": "Uses Firth correction, which gives usable estimates when very few people carry the allele, when the ordinary model calculation fails."}, {"name": "cols", "explanation": "With +a1freq,+machr2, adds the allele frequency and the imputation quality that PLINK computes from the dosages."}]}, {"name": "--out", "explanation": "Starts output file names with sA-9_chr18_assoc, including sA-9_chr18_assoc.Disease.glm.logistic.hybrid."}]}]} -->
 
 ### What we do
 

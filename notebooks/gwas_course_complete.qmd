@@ -338,7 +338,7 @@ source("scripts/preflight.R")  # <4>
 | `--thin-count` | Selects 20 DNA positions at random for this small test. |
 | `--seed` | Uses 20261111 as the starting number for the random selection so it can be repeated. |
 | `--freq` | Writes a report showing how common each version of a DNA letter is at the selected positions. |
-| `--out` | Starts the report file names with results/guided/s0-8_probe in the standard project layout; the helper also tests a folder name with spaces and non-English letters. |
+| `--out` | Sets the start of the report file names. The setup check writes the report in a test folder whose name has a space and non-English letters. |
 
 Every command also uses `--threads 2` (PLINK runs at most two tasks at the same time) and `--memory 2048` (PLINK uses at most about 2 GB of memory).
 
@@ -2281,7 +2281,7 @@ The expected result of the trials:
 
 How to read it. At 1e-3 the number removed is 700, and at 1e-4 it is 273. At 1e-6 it is 167, and at 1e-10 it is 127. The number falls slowly after 1e-6. The variants that fail even at 1e-10 show the strongest departures. The variants removed only at the looser cutoffs are less clear, and some of them may be sound.
 
-Expected plot. For `HWE p-value cutoff`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. A red diamond marks the course value (course rule), where 167 variants are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
+Expected plot. For `HWE p-value cutoff`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. The plot shows the fixed cutoffs only, so no red diamond is drawn: the course rule has no single fixed cutoff. With 920 controls the course rule equals the point at 1e-6, where 167 variants are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
 
 :::
 

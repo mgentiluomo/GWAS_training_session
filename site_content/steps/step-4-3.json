@@ -6,7 +6,7 @@
   "anchor": "step-4-3",
   "title": "Allele frequency",
   "source": "lessons/module_04_variant_quality_control.Rmd",
-  "source_sha256": "61cf212284c6dc64b4cb8d0652656cf0ee47971b139d3bd3d41e9dff1a478be6",
+  "source_sha256": "9129517aace71a51efc6d338eb72a5060309ceb4f780b8dde45e652a09343adc",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "We keep variants with a minor allele frequency of at least 1%. We use this rule for the main array scan.",

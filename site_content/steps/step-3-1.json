@@ -6,7 +6,7 @@
   "anchor": "step-3-1",
   "title": "Rough cleaning",
   "source": "lessons/module_03_sample_quality_control.Rmd",
-  "source_sha256": "9858bf9c7fdd1f6249d835ff6f01705752d42cd802966baf08811cdb3e795a1b",
+  "source_sha256": "6b4b1e297d4cb950195656073958e46ce8d0b5a2e5e9a0f7174d24adbafbff34",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "First we remove [wells](docs/glossary.md#well) that were read very badly. A well is a small hole in a plate that holds the DNA of one sample. Then we remove [variants](docs/glossary.md#variant) (also called sites) that were read very badly. A variant is a place in the DNA where people differ.",

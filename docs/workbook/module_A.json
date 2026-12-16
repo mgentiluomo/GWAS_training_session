@@ -1,0 +1,320 @@
+{
+  "session_plan": {
+    "time": "About 2 hours. Steps A.1 to A.6 and A.10 are reading; the slowest code step is A.8, about two minutes.",
+    "you_produce": "Two checked VCF files ready for imputation (step A.7), a table of reported and true imputation quality on chromosome 22 with its figure (step A.8), an association test of the imputed region around L4 (step A.9), and a results sheet for a one-page lab report.",
+    "before_you_start": [
+      "Open the course project, `GWAS_course.Rproj`, in RStudio.",
+      "Finish the main path up to step 6.3. The final cohort of step 5.7 (`results/guided/s5-7_state.pgen`, `.pvar` and `.psam`) and the covariates of step 6.3 (`results/guided/s6-3_covariates.tsv`) must be in your results folder.",
+      "Have the email with the passwords at hand. Module A has its own password, different from the password of the course data.",
+      "Check that you have a stable connection for the download of step A.1. If it stops, the same command can simply be run again.",
+      "Have a pen ready. You write your results in the boxes of this workbook."
+    ]
+  },
+  "steps": {
+    "A.1": {
+      "record": [
+        {
+          "label": "Files verified by the download command",
+          "expected": "22",
+          "unit": "files"
+        },
+        {
+          "label": "Folders inside `data/course/module_a`",
+          "expected": "imputed, reference_panel, genetic_map, true_genotypes, R",
+          "unit": "names"
+        }
+      ],
+      "look_at": "The last line that the Console prints: `Course data are ready: 22 files verified.` Then open the folder `data/course/module_a` in the Files pane of RStudio and check the five folders. Do not open the ZIP file.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "The module A data contain the true genotypes of chromosome 22. Why could a real study never have such a file, and what does the course use it for?",
+          "answer": "In a real study the genotypes at untyped sites are unknown; that is why they are imputed. The simulation knows them, so step A.8 can measure the true quality of the imputation (true r²) and compare it with the quality that Minimac4 reports."
+        },
+        {
+          "kind": "predict",
+          "question": "The course imputes with its own panel of 1,521 people instead of the 1000 Genomes panel of a server. Before you read the module overview again, predict what would happen to the quality of the imputation if the panel contained the donors of the simulation.",
+          "answer": "It would look far better than it can be with real data. Each study genome is a mosaic of donor segments, so a panel with the donors would contain the study haplotypes themselves, and almost every imputed allele would be copied from an exact match."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`The password is wrong. Check it for typing errors.`",
+          "cause": "You entered the course data password. The window still says \"Course data password:\".",
+          "fix": "Run the command again and enter the module A password from the same email."
+        },
+        {
+          "symptom": "`The download stopped before the end.`",
+          "cause": "The connection was slow or broken.",
+          "fix": "Run the same command again."
+        },
+        {
+          "symptom": "`Existing course data at data/course/module_a could not be verified.`",
+          "cause": "An earlier attempt left the folder incomplete.",
+          "fix": "Run the command again with `overwrite = TRUE` after `destination = \"data/course/module_a\"`. The old folder is kept as a dated backup."
+        },
+        {
+          "symptom": "`A course download failed its SHA-256 check.`",
+          "cause": "The file arrived damaged.",
+          "fix": "Run the command again. Ask the instructor if it still fails."
+        }
+      ]
+    },
+    "A.2": {
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "Two people have dosages of 1.06 and 1.17 at the same imputed variant. Both best-guess genotypes are heterozygous. Which person would you trust more as a heterozygote, and why does the association test on dosages keep this difference?",
+          "answer": "The person with 1.06, whose genotype probabilities were 0.02, 0.90 and 0.08: the heterozygote has a probability of 0.90. The person with 1.17 (probabilities 0.17, 0.50 and 0.33) may carry no copy, one or two. The test on dosages uses 1.06 and 1.17 as they are, so the uncertain person contributes less clear information; a test on best guesses would count both as exactly 1."
+        }
+      ]
+    },
+    "A.3": {
+      "exercises": [
+        {
+          "kind": "predict",
+          "question": "The course panel has 1,521 people, of whom 313 are European and 106 southern European. About 60% of the study is southern European. Before you open the table of step A.8, predict which frequency classes will show the largest gap between reported R2 and true r².",
+          "answer": "The rare classes (below 1%). A rare allele lies on few panel haplotypes, and few of them come from the ancestry of the study, so study haplotypes find poor matches. Step A.8 confirms it: below 1% the median R2 is 0.37 to 0.47 while the median true r² is close to 0."
+        }
+      ]
+    },
+    "A.5": {
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "Fill in a pre-upload checklist for an invented Italian cohort whose consent form allows research use but forbids transfer outside the EU. Write one line for each item: the controller, the lawful basis (Art. 6), the condition for genetic data (Art. 9), what the consent says about transfers, the server chosen and its country, the contract with the processor (Art. 28), the record of processing (Art. 30), the impact assessment (Art. 35), the fields uploaded and the date by which the results leave the server.",
+          "answer": "Controller: the institution that runs the cohort. Lawful basis and Art. 9 condition: as set by the institution (for example explicit consent, Art. 9(2)(a)). Transfers: none outside the EU, so only an EU server or local imputation. Server: for example HMIS, Munich area, Germany, or a local computer with an open panel. Art. 28: the HMIS agreement, accepted by a person entitled to act for the institution after the DPO has seen it. Art. 30 and Art. 35: entered and done by the institution. Fields: genotypes and coded sample IDs only. Results: downloaded and removed from the server within the 7 days."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "The server asks you to accept a data processing agreement before the upload.",
+          "cause": "The agreement binds the controller, usually your institution.",
+          "fix": "For real data, stop and ask the data protection officer. Do not accept it yourself on behalf of the institution."
+        }
+      ]
+    },
+    "A.7": {
+      "record": [
+        {
+          "label": "Sites in `sA-7_chr18.vcf.gz`",
+          "expected": "161",
+          "unit": "sites"
+        },
+        {
+          "label": "Sites in `sA-7_chr22.vcf.gz`",
+          "expected": "277",
+          "unit": "sites"
+        },
+        {
+          "label": "Samples in each file",
+          "expected": "1,811",
+          "unit": "samples"
+        },
+        {
+          "label": "PR flags removed (chr18, chr22)",
+          "expected": "161 and 277",
+          "unit": "flags"
+        },
+        {
+          "label": "Lines with a Windows line end (chr18, chr22)",
+          "expected": "168 and 284 on Windows; 0 on macOS and Linux",
+          "unit": "lines"
+        },
+        {
+          "label": "Chromosome name written in the files",
+          "expected": "chr18 and chr22",
+          "unit": "name"
+        }
+      ],
+      "look_at": "The table that R prints: one row per region with `chr`, `sites`, `samples`, `crlf_lines` and `pr_flags`. The PLINK messages are in the console text files next to `results/guided/sA-7_chr22.vcf.gz`; look for the line `--ref-allele: No variants changed`. The two VCF files are compressed, so do not open them in the RStudio editor.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "PLINK reported `--ref-allele: No variants changed`, yet the helper still removed 161 and 277 PR flags. Explain the two numbers.",
+          "answer": "The REF alleles of the course data were already the GRCh38 plus-strand alleles, so PLINK changed none. PLINK still marks every REF as provisional (PR), because it cannot know the reference genome. The helper removed the flag from every site only after it had checked each REF against the array annotation."
+        },
+        {
+          "kind": "predict",
+          "question": "You want to send the same files to a server whose panel is on GRCh37 and which expects chromosome names without prefix. Which two properties of the files of this step would be wrong?",
+          "answer": "The positions are on GRCh38, and the chromosome names carry the `chr` prefix (`--output-chr chrM`). The positions must be converted, or the server must convert them, and the names must match what the server asks for. The TOPMed server, for example, asks for `20` on GRCh37 and `chr20` on GRCh38."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code shown at the top of the card (it starts with `source(\"R/guided.R\")`), then the step again."
+        },
+        {
+          "symptom": "`A REF allele differs from the GRCh38 plus-strand allele in chr22. Do not upload this file.`",
+          "cause": "A site is on the wrong strand or has the wrong alleles in your input.",
+          "fix": "Do not upload the file. Check the alleles at step 2.5 and the annotation, then run the step again."
+        },
+        {
+          "symptom": "`Some saved files from step 6.3 are missing:`",
+          "cause": "The main path is not finished in this results folder.",
+          "fix": "Finish the main path up to step 6.3, or restore the checkpoint as the first chunk of the module explains."
+        },
+        {
+          "symptom": "A server or bcftools rejects a VCF file that you wrote with the terminal command.",
+          "cause": "The terminal command keeps the PR flags and, on Windows, the Windows line ends.",
+          "fix": "Use the files written by the R helper for any upload."
+        }
+      ]
+    },
+    "A.8": {
+      "record": [
+        {
+          "label": "Variants in the dosage file of chromosome 22",
+          "expected": "60,224",
+          "unit": "variants"
+        },
+        {
+          "label": "Of which measured on the array",
+          "expected": "277",
+          "unit": "sites"
+        },
+        {
+          "label": "Median ER2 of the measured sites",
+          "expected": "0.59",
+          "unit": ""
+        },
+        {
+          "label": "Variants in the comparison with the truth",
+          "expected": "19,832",
+          "unit": "variants"
+        },
+        {
+          "label": "Median R2 and median true r², all classes",
+          "expected": "0.62 and 0.35",
+          "unit": ""
+        },
+        {
+          "label": "Median R2 and median true r², at least 5%",
+          "expected": "0.79 and 0.70",
+          "unit": ""
+        },
+        {
+          "label": "Median R2 and median true r², below 0.5%",
+          "expected": "0.37 and 0.00",
+          "unit": ""
+        },
+        {
+          "label": "Threshold for R2 that you chose before looking at the results",
+          "expected": "0.3 or 0.8 (your choice, stated in advance)",
+          "unit": ""
+        }
+      ],
+      "look_at": "The small data frame with `variants`, `measured_sites` and `median_ER2`, then the table with one row per frequency class. Open the figure `results/guided/sA-8_r2_chr22.png` from the Files pane: one panel per frequency class, with the orange diagonal where R2 equals the true r². The table of every variant is `results/guided/sA-8_quality_chr22.tsv`.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `mean(info$R2[!info$TYPED] >= 0.3, na.rm = TRUE)` in the Console. What share of the imputed variants of the whole output passes the permissive threshold? Why does the number differ from the column `R2 below 0.3` of the table?",
+          "answer": "Write down the share that R prints. The table counts only the 19,832 variants that vary in the study samples and are not array sites, whereas `info` holds every variant of the output, including those that do not vary in the study. The two shares therefore describe different sets of variants."
+        },
+        {
+          "kind": "interpret",
+          "question": "For the class `0.5 to 1%`, the table gives a median R2 of 0.47 and a median true r² of 0.06. Write one sentence on what you would report for a variant of this class with an R2 of 0.5.",
+          "answer": "Its reported R2 is probably too optimistic: in this class the true r² is close to 0 for most variants, so an association at such a variant needs its R2, a check of its typed neighbours and confirmation by direct genotyping before it is reported."
+        },
+        {
+          "kind": "predict",
+          "question": "The median ER2 of the measured sites is 0.59. Would you expect ER2 to predict the quality of the rare untyped variants? Answer before you compare with the table.",
+          "answer": "No. The measured sites are mostly common and helped to build the phased haplotypes. The table shows a median true r² close to 0 below 1%, much lower than the median ER2."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`The module A data were not found in ...`, or `Some module A data are missing.`",
+          "cause": "The download of step A.1 was not run, or the ZIP file was extracted by hand.",
+          "fix": "Run the download command of step A.1 in the Console. Do not extract the ZIP file by hand."
+        },
+        {
+          "symptom": "`... samples of the dosage file are not in the truth file.`",
+          "cause": "The dosage and truth files come from different releases.",
+          "fix": "Use the files of one module A release."
+        },
+        {
+          "symptom": "R stops with a memory error, or the step takes much longer than two minutes.",
+          "cause": "The comparison needs about 1 GB of memory.",
+          "fix": "Close other programs and run the step again."
+        }
+      ]
+    },
+    "A.9": {
+      "record": [
+        {
+          "label": "Imputed variants tested",
+          "expected": "8,334",
+          "unit": "variants"
+        },
+        {
+          "label": "L4 variant `chr18:38042715:G:A`: R2",
+          "expected": "0.95",
+          "unit": ""
+        },
+        {
+          "label": "L4 variant: odds ratio and p-value",
+          "expected": "1.47 and 1.7e-06",
+          "unit": ""
+        },
+        {
+          "label": "Best imputed variant: ID",
+          "expected": "chr18:38106879:G:C",
+          "unit": ""
+        },
+        {
+          "label": "Best imputed variant: R2 and p-value",
+          "expected": "0.81 and 4.2e-08",
+          "unit": ""
+        }
+      ],
+      "look_at": "The two rows printed by `imputation_l4()`: the L4 variant and the best variant of the region, with `A1_FREQ`, `MACH_R2`, `OR` and `P`. The full result is `results/guided/sA-9_chr18_assoc.Disease.glm.logistic.hybrid`; open it from the Files pane with View File.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `assoc[!is.na(assoc$P) & as.numeric(assoc$P) < 5e-8, c(\"ID\", \"MACH_R2\", \"OR\", \"P\")]` in the Console. The column `P` is read as text, and without `as.numeric()` R would compare text, not numbers, and print thousands of wrong rows. How many imputed variants cross the genome-wide threshold, and what is their imputation quality?",
+          "answer": "Two variants: `chr18:38106879:G:C` (R² 0.814, OR 1.544, p 4.2e-08) and `chr18:38092561:A:T` (R² 0.810, OR 1.542, p 4.8e-08). Both are imputed well. With the true genotypes no variant of the region goes below 1.6e-07, so these crossings come partly from noise in the dosages."
+        },
+        {
+          "kind": "interpret",
+          "question": "Write the sentence that would report the best imputed variant in a paper. Include its R2, the panel, the typed neighbour about 1 kb away and what is still needed.",
+          "answer": "For example: \"The imputed variant chr18:38106879:G:C (imputation R2 0.81, course panel of 1,521 people) reached p = 4.2 × 10⁻⁸, whereas the nearby array variant 18:38107932:C:A reached p = 6.6 × 10⁻⁷; the signal requires confirmation by direct genotyping or in an independent study.\""
+        },
+        {
+          "kind": "interpret",
+          "question": "You try to find the array variant `18:38107932:C:A` in the imputed result by its ID and find nothing. Why?",
+          "answer": "The imputed IDs carry the `chr` prefix of the GRCh38 panel (`chr18:...`), while the array IDs do not. Join the two results by chromosome, position and alleles, or add or remove the prefix first."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`The L4 variant chr18:38042715:G:A is not in the result. Check the R2 filter.`",
+          "cause": "The R2 filter or the frequency filter removed it.",
+          "fix": "Run the chunk unchanged; the filters are R2 at least 0.3 and frequency at least 1%."
+        },
+        {
+          "symptom": "A different number of tested variants with the terminal command.",
+          "cause": "The quotes around `\"R2 >= 0.3\"` were lost, so the terminal split the expression.",
+          "fix": "Keep the quotes exactly as in the command."
+        },
+        {
+          "symptom": "Many samples with missing phenotypes.",
+          "cause": "The dosage file and your cohort come from different data releases.",
+          "fix": "Use the module A data of the same release as your course data."
+        }
+      ]
+    },
+    "A.10": {
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "A colleague uploads a GRCh37 data set with chromosome names `chr1` to `chr22` to a server that asks for names without prefix. What will the QC report probably show, and what should she do?",
+          "answer": "Few or no sites will be matched, so sites or whole chunks are excluded and the job may fail. She should write the VCF files again with the names that the server documentation asks for, then check the build and the strand before the next upload."
+        }
+      ]
+    }
+  },
+  "lab_report": "Write a lab report of one page on module A. Use your results sheet.\n\n1. State the input: the cohort (1,811 samples of step 5.7), the two regions, and the numbers of typed sites in each VCF file.\n2. State the panel and software that produced the imputed output (course panel of 1,521 people, Eagle2 and Minimac4), and give the threshold on R2 that you fixed before looking at the results.\n3. Summarise in two sentences the comparison of reported R2 and true r² for common and rare variants, with the medians of step A.8.\n4. Report the L4 variant and the best imputed variant of step A.9 with frequency, R2, odds ratio and p-value, and say whether you would call the best variant a discovery.\n5. Write two sentences on what you would check before uploading real genotypes to a server: the legal basis and consent, and the location of the server."
+}

@@ -1,0 +1,473 @@
+{
+  "session_plan": {
+    "time": "About 75 minutes. The slowest step is 7.7, because PLINK runs two new association scans.",
+    "you_produce": "A QQ plot, a Manhattan plot and three regional plots of the main analysis, a comparison with two weaker analyses, and a final report (`s7-8_summary.md`) with a table of the three lead variants (`s7-8_leads.tsv`). The results sheet of this workbook holds the numbers of your own run.",
+    "before_you_start": [
+      "Open the course project, `GWAS_course.Rproj`, in RStudio.",
+      "Finish module 6. The summary statistics file of step 6.8 (`results/guided/s6-8_gwas_summary_statistics.tsv`) and the association report of step 6.4 must be in your results folder. If they are missing, run `restore_checkpoint(\"7.1\")` in an empty work folder.",
+      "Check that the files of step 5.7 (`results/guided/s5-7_state.pgen`, `.pvar` and `.psam`) are present. Steps 7.5, 7.6 and 7.7 read them.",
+      "Read the module 7 study guide sections on the QQ plot and on multiple testing, or have them at hand.",
+      "Have a pen ready. You write your results in the boxes of this workbook."
+    ]
+  },
+  "steps": {
+    "7.1": {
+      "record": [
+        {
+          "label": "Lambda printed in the top left corner of the QQ plot",
+          "expected": "1.016",
+          "unit": ""
+        },
+        {
+          "label": "Highest observed −log10(p) on the plot (read from the vertical axis)",
+          "expected": "about 16",
+          "unit": ""
+        }
+      ],
+      "look_at": "R prints one line, `The plot was saved to ...`, with the path of `results/guided/s7-1_qq.png`. Open this file from the Files pane of RStudio: click the file name, then View File. Look first at the lower left part of the plot, where most points lie, and then at the upper right end.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Count the tests that the plot uses, and compute the expected −log10(p) of the smallest p-value, which sets the right-hand end of the horizontal axis:\n\n```r\nsum(autosomal)\n-log10(0.5 / sum(autosomal))\n```\n\nWhy is the first number smaller than 236,815?",
+          "answer": "The plot uses only the 225,355 autosomal tests, while the 236,815 finite tests of the scan also include chromosome X, Y and MT. The second number is 5.65: the expected −log10(p) of the smallest of 225,355 p-values, which is the right-hand end of the horizontal axis of your plot."
+        },
+        {
+          "kind": "interpret",
+          "question": "Up to which expected value do the points follow the diagonal? Describe in one sentence what happens beyond it, and say whether this looks like panel B or panel C of Figure 1 of the study guide.",
+          "answer": "The points follow the diagonal up to an expected value of about 3. Beyond it they bend upwards gradually, and beyond about 3.9 they rise steeply to about 16. This is the shape of panel B: a few associations at the upper end, without broad inflation."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`The summary statistics file is missing. Run step 6.8 first: ...`",
+          "cause": "The file `results/guided/s6-8_gwas_summary_statistics.tsv` of step 6.8 is not in your results folder.",
+          "fix": "Run step 6.8 again. Or restart module 7 with `restore_checkpoint(\"7.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "`The summary statistics file has unexpected columns. Run step 6.8 again.`",
+          "cause": "The file of step 6.8 was changed after it was written, for example opened and saved again in a spreadsheet program.",
+          "fix": "Never save the file from a spreadsheet. Run step 6.8 again to write it from R."
+        },
+        {
+          "symptom": "Nothing appears in the Plots pane after the step.",
+          "cause": "This is expected. The course writes every plot straight into a PNG file.",
+          "fix": "Open the file named in the line `The plot was saved to ...` from the Files pane (click the file name, then View File)."
+        },
+        {
+          "symptom": "The Plots pane stays empty, a PNG file has 0 bytes, or a later plot ends up in the wrong file.",
+          "cause": "An error stopped a plot while its PNG file was still open in R.",
+          "fix": "Type `graphics.off()` in the Console, then run the step again."
+        }
+      ]
+    },
+    "7.2": {
+      "record": [
+        {
+          "label": "Lambda printed by `print(lambda)`",
+          "expected": "approximately 1.016",
+          "unit": ""
+        }
+      ],
+      "look_at": "The number printed by `print(lambda)`. The line `stopifnot(...)` prints nothing when lambda is within 0.001 of 1.016. The value is also saved in `results/guided/s7-2_lambda.tsv`; open it from the Files pane.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "The course cohort has 900 cases and 911 controls. Rescale lambda to a study of 1,000 cases and 1,000 controls with the formula of the study guide:\n\n```r\n1 + (lambda - 1) * (1/900 + 1/911) / (1/1000 + 1/1000)\n```\n\nIs the result larger or smaller than lambda, and why?",
+          "answer": "About 1.018, slightly larger than lambda. The course cohort has slightly fewer than 1,000 cases and 1,000 controls, so the rescaling to a larger study increases the excess above 1."
+        },
+        {
+          "kind": "predict",
+          "question": "Without running anything: if the step had used the mean of the chi-square statistics instead of the median, would the result be larger or smaller than 1.016?",
+          "answer": "Larger. The few very large statistics of the three true regions pull the mean upwards, while the median is not affected by them. This is why lambda uses the median."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`The summary statistics file is missing. Run step 6.8 first: ...`",
+          "cause": "The file `results/guided/s6-8_gwas_summary_statistics.tsv` of step 6.8 is not in your results folder.",
+          "fix": "Run step 6.8 again. Or restart module 7 with `restore_checkpoint(\"7.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "`Error: abs(lambda - 1.016) < 0.001 is not TRUE`",
+          "cause": "The summary statistics file does not come from the main analysis of step 6.4, for example because the PCs were not read as covariates.",
+          "fix": "Print `lambda`. A value near 1.55 means that the scan ran without PCs: check step 6.3 and run steps 6.4 to 6.8 again."
+        }
+      ]
+    },
+    "7.3": {
+      "record": [
+        {
+          "label": "Variants below 5e-8",
+          "expected": "8",
+          "unit": "variants"
+        },
+        {
+          "label": "Regions above the dashed line, and their chromosomes",
+          "expected": "3 regions, on chromosomes 3, 9 and 12",
+          "unit": ""
+        },
+        {
+          "label": "Labels of the lead variants",
+          "expected": "rs1994750 (chromosome 3), rs10820598 (chromosome 9), rs7953249 (chromosome 12)",
+          "unit": ""
+        }
+      ],
+      "look_at": "R prints the paths of two pictures. Open `results/guided/s7-3_manhattan.png` from the Files pane, then `results/guided/s7-3_manhattan_suggestive.png`, which adds the dotted line at 5e-5. The line `stopifnot(...)` prints nothing when eight variants lie below 5e-8. To see the lead of each region as a table, type `leads` in the Console.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `leads` in the Console. How many rows does it have, and what do the columns `chromosome`, `position` and `p` hold?",
+          "answer": "Three rows, one for each region with p-values below 5e-8, ordered from the smallest p-value. The columns give the chromosome, the GRCh38 position and the p-value of the lead variant of each region. The first row is the lead on chromosome 9."
+        },
+        {
+          "kind": "interpret",
+          "question": "Look at the plot with the suggestive line. Name one chromosome with points between the dotted and the dashed line that is not one of the three labelled regions. What can you conclude about this peak?",
+          "answer": "Chromosome 18 has a peak at a height of about 6.2. It is a candidate for follow-up, not a finding. Module A shows that a simulated region of moderate effect, L4, lies on chromosome 18, but the scan alone cannot tell a true weak effect from chance."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`The summary statistics file is missing. Run step 6.8 first: ...`",
+          "cause": "The file `results/guided/s6-8_gwas_summary_statistics.tsv` of step 6.8 is not in your results folder.",
+          "fix": "Run step 6.8 again. Or restart module 7 with `restore_checkpoint(\"7.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "`Error: sum(...) == 8L is not TRUE`",
+          "cause": "The summary statistics file does not come from the main analysis of this data release.",
+          "fix": "Check lambda at step 7.2. Run steps 6.4 to 6.8 again in order, without changes."
+        },
+        {
+          "symptom": "`No rs number was found for: ...`",
+          "cause": "A lead variant has no rs number in the array annotation file of the course data.",
+          "fix": "Nothing to fix. The plot uses the course variant name as the label instead."
+        },
+        {
+          "symptom": "Nothing appears in the Plots pane after the step.",
+          "cause": "This is expected. The course writes every plot straight into a PNG file.",
+          "fix": "Open the file named in the line `The plot was saved to ...` from the Files pane (click the file name, then View File)."
+        }
+      ]
+    },
+    "7.4": {
+      "record": [
+        {
+          "label": "Finite tests",
+          "expected": "236,815",
+          "unit": "tests"
+        },
+        {
+          "label": "Bonferroni threshold for this scan",
+          "expected": "approximately 2.11e-7",
+          "unit": ""
+        },
+        {
+          "label": "Discoveries at 5e-8",
+          "expected": "8",
+          "unit": "variants"
+        },
+        {
+          "label": "Discoveries at the Bonferroni threshold",
+          "expected": "not stated in the lesson: write your value",
+          "unit": "variants"
+        },
+        {
+          "label": "Discoveries with BH adjusted p below 0.05",
+          "expected": "not stated in the lesson: write your value (it can be more than 8)",
+          "unit": "variants"
+        }
+      ],
+      "look_at": "The table printed by `print(threshold)`: one row for each rule, with the threshold and the number of discoveries. The same table is saved in `results/guided/s7-4_thresholds.tsv`.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "If no variant were associated, how many p-values would you expect below 5e-8 by chance? Compute it from the number of tests:\n\n```r\nlength(p) * 5e-8\n```",
+          "answer": "About 0.012. Eight discoveries are therefore far more than chance alone would give, although each discovery must still be checked."
+        },
+        {
+          "kind": "interpret",
+          "question": "Compare the Bonferroni count with the count at 5e-8. Which threshold is stricter, and why does the course report both?",
+          "answer": "5e-8 is stricter than 2.11e-7, so it can never give more discoveries than the Bonferroni threshold of this scan. The Bonferroni threshold controls the error rate for the tests actually performed. The conventional threshold refers to about one million independent common-variant tests and lets studies with different arrays share one rule."
+        },
+        {
+          "kind": "interpret",
+          "question": "A classmate proposes to apply Bonferroni only to the variants of the chromosome 9 region, because that is where the signal is. What is wrong with this?",
+          "answer": "The family of tests must be decided before the results are seen. Choosing a region after seeing its p-values makes the threshold much less strict without any justification, and the error rate is no longer controlled."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`The summary statistics file is missing. Run step 6.8 first: ...`",
+          "cause": "The file `results/guided/s6-8_gwas_summary_statistics.tsv` of step 6.8 is not in your results folder.",
+          "fix": "Run step 6.8 again. Or restart module 7 with `restore_checkpoint(\"7.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "7.5": {
+      "record": [
+        {
+          "label": "Clumps",
+          "expected": "3",
+          "unit": "clumps"
+        },
+        {
+          "label": "Index variants",
+          "expected": "3:163224115:T:C, 9:96426973:A:G and 12:120965921:G:A",
+          "unit": ""
+        }
+      ],
+      "look_at": "The table printed by `print(clumps)`: one row for each clump, with the ID and the p-value of its index variant. The full report is `results/guided/s7-5_clump.clumps`, and the PLINK messages are in `results/guided/s7-5_clump.console.txt`. Open them from the Files pane.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "Eight variants pass 5e-8 but there are only three clumps. Where are the other five variants in the clump report?",
+          "answer": "They are members of the clumps of their index variants: they lie within 250 kb of an index variant, have p-values of at most 1e-5 and an r² above 0.1 with it. Each clump therefore represents one signal, not one variant."
+        },
+        {
+          "kind": "predict",
+          "question": "Suppose the step were run again with `--clump-r2 0.5` instead of 0.1. Could the number of clumps change? In which direction?",
+          "answer": "Yes. A stricter r² threshold assigns fewer weakly correlated variants to a clump, so a variant that passes 5e-8 but has r² between 0.1 and 0.5 with its index could start a new clump. The number of clumps can only stay the same or increase. The clumps depend on the settings, not only on the scan."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file.",
+          "fix": "Open the `.console.txt` file named in the message and read the first error line. Check that the previous step finished."
+        },
+        {
+          "symptom": "`Error: nrow(clumps) == 3L is not TRUE`",
+          "cause": "The association report of step 6.4 or the genotype files of step 5.7 are not the ones of this data release, or an option of the command was changed.",
+          "fix": "Run the command again without changes. Check that `results/guided/s6-4_association.Disease.glm.logistic.hybrid` comes from step 6.4."
+        },
+        {
+          "symptom": "PLINK cannot find `s6-4_association.Disease.glm.logistic`",
+          "cause": "With `firth-fallback` the file of step 6.4 ends in `.glm.logistic.hybrid`.",
+          "fix": "Use the file name in the command of the step, which ends in `.hybrid`."
+        }
+      ]
+    },
+    "7.6": {
+      "record": [
+        {
+          "label": "Genome-wide significant variants in L1 (chromosome 3)",
+          "expected": "1",
+          "unit": "variants"
+        },
+        {
+          "label": "Genome-wide significant variants in L2 (chromosome 9)",
+          "expected": "4",
+          "unit": "variants"
+        },
+        {
+          "label": "Genome-wide significant variants in L3 (chromosome 12)",
+          "expected": "3",
+          "unit": "variants"
+        }
+      ],
+      "look_at": "R prints three lines, `The plot was saved to ...`. Open `results/guided/s7-6_regional.png` (L2) first, then `s7-6_regional_chr3.png` (L1) and `s7-6_regional_chr12.png` (L3) from the Files pane. In each plot, find the black diamond (the lead variant) and the colour of the points near it on the scale on the right.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Print the table of the three regions with the rs number of each lead:\n\n```r\nregions[, c(\"label\", \"chromosome\", \"lead\", \"rs\", \"expected\")]\n```\n\nCheck the `rs` column against your Manhattan plot of step 7.3.",
+          "answer": "L1: 3:163224115:T:C, rs1994750, 1. L2: 9:96426973:A:G, rs10820598, 4. L3: 12:120965921:G:A, rs7953249, 3. The rs numbers are the labels of the Manhattan plot."
+        },
+        {
+          "kind": "interpret",
+          "question": "In the L2 plot, what colour are the three other variants above the dashed line, and what colour are the variants below a height of 3? What does this tell you about the number of signals in L2?",
+          "answer": "The three other significant variants are dark blue (high r² with the lead), and the variants below a height of 3 are yellow or light green (low r²). The four significant variants are strongly correlated with the lead, so they form one signal, not four."
+        },
+        {
+          "kind": "predict",
+          "question": "Mark on your L3 plot the variant 12:120987058:A:G (rs7310409), the second variant of the region. Before you reach module P, predict: could it be the causal variant rather than the lead?",
+          "answer": "Yes. The two variants are in strong LD, so the order of their p-values depends partly on chance; without quality control rs7310409 becomes the lead (step 7.7). Step P.3 of module P puts both variants in the 95% credible set of L3."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`The summary statistics file is missing. Run step 6.8 first: ...`",
+          "cause": "The file `results/guided/s6-8_gwas_summary_statistics.tsv` of step 6.8 is not in your results folder.",
+          "fix": "Run step 6.8 again. Or restart module 7 with `restore_checkpoint(\"7.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file.",
+          "fix": "Open the `.console.txt` file named in the message and read the first error line. Check that the previous step finished."
+        },
+        {
+          "symptom": "The Plots pane stays empty, a PNG file has 0 bytes, or a later plot ends up in the wrong file.",
+          "cause": "An error stopped a plot while its PNG file was still open in R.",
+          "fix": "Type `graphics.off()` in the Console, then run the step again."
+        },
+        {
+          "symptom": "`Error: sum(region$p_value < 5e-08) == regions$expected[i] is not TRUE`",
+          "cause": "The summary statistics file does not match the main analysis of this data release.",
+          "fix": "Check steps 7.2 and 7.3 first. If they pass, run step 6.8 again."
+        },
+        {
+          "symptom": "Grey crosses and the legend entry `LD unavailable`",
+          "cause": "PLINK gave no LD value for those variants. The plot shows them instead of setting r² to zero.",
+          "fix": "Nothing to fix. Read them as variants without LD information."
+        }
+      ]
+    },
+    "7.7": {
+      "record": [
+        {
+          "label": "Main analysis: finite tests, hits below 5e-8, lambda",
+          "expected": "236,815; 8; about 1.016",
+          "unit": ""
+        },
+        {
+          "label": "QC, no PCs: finite tests, hits, lambda",
+          "expected": "236,815; 15; about 1.546",
+          "unit": ""
+        },
+        {
+          "label": "No sample or variant QC, no PCs: finite tests, hits, lambda",
+          "expected": "239,647; 19; about 1.655",
+          "unit": ""
+        },
+        {
+          "label": "Lead variant on chromosome 12 without any QC",
+          "expected": "rs7310409",
+          "unit": ""
+        }
+      ],
+      "look_at": "The table printed by `print(comparison)`: one row for each analysis, with `finite_tests`, `hits` and `lambda`. Then open `results/guided/s7-7_qq_comparison.png` and `results/guided/s7-7_manhattan_comparison.png` from the Files pane. In the Manhattan plots, the analysis without QC is at the top and the main analysis at the bottom.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Compute how many hits each weaker analysis adds to the main analysis:\n\n```r\ncomparison[, \"hits\"] - comparison[\"main\", \"hits\"]\n```",
+          "answer": "0 for the main analysis, 7 without PCs and 11 without QC and PCs (15 − 8 and 19 − 8)."
+        },
+        {
+          "kind": "interpret",
+          "question": "In the Manhattan comparison, do the seven extra hits without PCs form new peaks? Write one sentence on what the comparison without PCs can show, and one on what the comparison without QC cannot show.",
+          "answer": "No. Without PCs the same three peaks stay and some points reach a little higher, so the extra hits lie in the three peaks. That comparison keeps the same samples and the same number of samples per variant, so its differences come from the PCs alone. The comparison without QC changes samples, variants and adjustment together, so its differences cannot be given to one single cause."
+        },
+        {
+          "kind": "interpret",
+          "question": "Without QC, peaks on chromosomes 2 and 15 appear just above the line. Would you report them as discoveries?",
+          "answer": "No. A lead variant that appears only in the weaker analyses is a warning sign, not a discovery. These peaks are absent from the main analysis, which uses QC and ten PCs planned in advance."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`The summary statistics file is missing. Run step 6.8 first: ...`",
+          "cause": "The file `results/guided/s6-8_gwas_summary_statistics.tsv` of step 6.8 is not in your results folder.",
+          "fix": "Run step 6.8 again. Or restart module 7 with `restore_checkpoint(\"7.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file.",
+          "fix": "Open the `.console.txt` file named in the message and read the first error line. Check that the previous step finished."
+        },
+        {
+          "symptom": "`Expected one association output for prefix: ...`",
+          "cause": "The results folder holds no association report, or more than one, for that analysis, for example after an interrupted run.",
+          "fix": "Delete the files that start with `s7-7_no_pcs` or `s7-7_no_qc_no_pcs` in `results/guided/`, then run the step again."
+        },
+        {
+          "symptom": "`Error: all(main$n == a$n[k]) is not TRUE` or `Error: !anyNA(k) is not TRUE`",
+          "cause": "The analysis without PCs did not use the same samples and variants as the main analysis, for example because the files of step 5.7 changed.",
+          "fix": "Run the step again without changes. Check that `results/guided/s5-7_state.pgen` and `results/guided/s6-3_covariates.tsv` come from modules 5 and 6."
+        },
+        {
+          "symptom": "`Error: comparison[2, \"hits\"] == 15L is not TRUE` (or the same with `comparison[3, \"hits\"] == 19L`)",
+          "cause": "One of the two new scans differs from the reference run.",
+          "fix": "Print `comparison` and compare it with the record table. Restart from step 7.1 with the checkpoint if a value differs."
+        }
+      ]
+    },
+    "7.8": {
+      "record": [
+        {
+          "label": "Rows in `s7-8_leads.tsv`",
+          "expected": "3",
+          "unit": "lead variants"
+        },
+        {
+          "label": "Final cohort printed in the report",
+          "expected": "1811 samples (the 1,811 samples of step 5.6)",
+          "unit": "samples"
+        },
+        {
+          "label": "Effect allele, odds ratio and 95% interval of the lead on chromosome 9",
+          "expected": "not stated in the lesson: write your value",
+          "unit": ""
+        }
+      ],
+      "look_at": "R prints the final report at the end of the step. Open `results/guided/s7-8_summary.md` and `results/guided/s7-8_leads.tsv` from the Files pane. The result of `check_step(\"7.8\")` appears above the report.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Print the effect allele, the odds ratio and its interval of the three leads:\n\n```r\nlead[, c(\"variant_id\", \"effect_allele\", \"odds_ratio\", \"ci_low\", \"ci_high\", \"p_value\")]\n```\n\nIs any odds ratio below 1? What does that mean?",
+          "answer": "Three rows. An odds ratio below 1 means that each copy of the effect allele lowers the odds of disease. Counting the other allele gives 1 divided by that odds ratio, with the interval inverted. A result is only meaningful together with its effect allele."
+        },
+        {
+          "kind": "interpret",
+          "question": "Check one interval by hand for one lead: compute exp(beta − 1.96 × standard_error) and exp(beta + 1.96 × standard_error) from the two columns of `s7-8_leads.tsv`. Why is the interval not symmetric around the odds ratio?",
+          "answer": "The values agree with `ci_low` and `ci_high`. The interval is symmetric on the log scale, where beta has an approximately normal distribution; after the exponential it is wider above the odds ratio than below it."
+        },
+        {
+          "kind": "interpret",
+          "question": "The leads table has no column for the other allele or the effect allele frequency. Where can you find them, and why does a published table need them?",
+          "answer": "In the summary statistics file of step 6.8 (`other_allele` and `effect_allele_frequency`). Without the other allele a reader cannot align the result with another study, and the frequency helps to detect allele or strand errors."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "An error that names a missing file from step 7.5, 7.6 or 7.7",
+          "cause": "Step 7.8 reads the clumps, the comparison table and the figures of the earlier steps.",
+          "fix": "Run steps 7.1 to 7.7 in order, then step 7.8 again."
+        },
+        {
+          "symptom": "`check_step(\"7.8\")` reports that some files differ",
+          "cause": "A file of your run differs from the reference run, for example after a changed command or a different PLINK version.",
+          "fix": "Read which file differs and keep your files for diagnosis. Compare your record table with the expected values of this workbook."
+        }
+      ]
+    }
+  },
+  "lab_report": "Write a lab report of one page on the results of module 7. Use your results sheet and the files of step 7.8.\n\n1. Write a methods paragraph of at most 150 words: genome build, software and versions (from `software_versions.txt`), number of samples and variants analysed, the association model and its covariates, the significance threshold and the clumping settings.\n2. Give lambda and describe the QQ plot in two sentences.\n3. Make a results table with one row for each lead variant: chromosome, position, variant ID and rs number, effect allele and other allele, effect allele frequency, odds ratio with 95% interval, p-value and number of samples. Take the missing columns from the summary statistics file of step 6.8.\n4. Summarise the comparison of step 7.7 in two sentences: what the analysis without PCs shows, and why the analysis without QC is harder to interpret.\n5. Write two sentences on the limits: the data are simulated, no causal gene is established, and the effects of the leads are probably overestimated (winner's curse)."
+}

@@ -6,7 +6,7 @@
   "anchor": "step-1-2",
   "title": "How an array measures DNA",
   "source": "lessons/module_01_from_dna_to_array_data.Rmd",
-  "source_sha256": "3b992b38180087db8138c33921b305224815761b4db0dd63d1923d632724f7bb",
+  "source_sha256": "b5eff82a13dbf636e73eb603c0f54980cf9db9f2c6ac1f94fc2303ab01d33abe",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Learn why a fluorescence measurement is not the same as a genotype call.",
@@ -38,9 +38,9 @@
       "asset_path": "Figures/schematics/s1-2_genotype_clusters.png",
       "asset": "Figures/schematics/s1-2_genotype_clusters.png",
       "placement": "what_we_do",
-      "alt_text": "Scatter plot with allele A signal on the horizontal axis and allele B signal on the vertical axis. Circles labelled AA form a cluster near the horizontal axis, squares labelled AB form a cluster on the diagonal and triangles labelled BB form a cluster near the vertical axis. A few grey crosses between the clusters are labelled no call (ambiguous). A note says schematic, not course data.",
-      "caption": "Each point is one sample at one variant. The two signal intensities place it in one of three genotype clusters. Points between clusters are left uncalled. Schematic, not course data.",
-      "made_by": "Google Gemini image generation (University of Pisa account), December 2026, from the course prompt for step 1.2",
+      "alt_text": "Scatter plot with the normalised intensity of allele A on the horizontal axis and of allele B on the vertical axis. Open circles labelled AA form a cluster near the horizontal axis, open squares labelled AB form a cluster on the diagonal and open triangles labelled BB form a cluster near the vertical axis. Three black crosses are no-calls: two lie between clusters and one near the origin has little total signal.",
+      "caption": "Each point is one sample at one variant. The two normalised intensities place it in one of three genotype clusters. A point between clusters, or with little total signal, is left as a no-call. Simulated schematic, not course data.",
+      "made_by": "Drawn with Python (matplotlib) from simulated points with a fixed seed, December 2026",
       "reviewed": false
     }
   ],

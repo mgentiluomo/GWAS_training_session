@@ -1,0 +1,497 @@
+{
+  "session_plan": {
+    "time": "About 70 minutes. Step 3.6 is the slowest.",
+    "you_produce": "A clean set of 1,844 samples and 296,360 variants, saved as the checkpoint of step 3.8, and a results sheet with the number of samples removed at each step and the reason.",
+    "before_you_start": [
+      "Open the course project, `GWAS_course.Rproj`, in RStudio.",
+      "Finish module 2. The files of step 2.8 (`results/guided/s2-8_state.pgen`, `.pvar` and `.psam`) must be in your results folder. If they are missing, run `restore_checkpoint(\"3.1\")` in an empty work folder.",
+      "Check that the course data of step 0.7 are in place. Steps 3.3, 3.6 and 3.7 read the sample sheet and the phenotype file.",
+      "Have a pen ready. You write your results in the boxes of this workbook."
+    ]
+  },
+  "steps": {
+    "3.1": {
+      "record": [
+        {
+          "label": "Wells removed by `--mind 0.10`",
+          "expected": "3",
+          "unit": "wells"
+        },
+        {
+          "label": "Variants removed by `--geno 0.10`",
+          "expected": "150",
+          "unit": "variants"
+        },
+        {
+          "label": "Samples that remain",
+          "expected": "2,013",
+          "unit": "samples"
+        },
+        {
+          "label": "Variants that remain",
+          "expected": "296,360",
+          "unit": "variants"
+        }
+      ],
+      "look_at": "The Console shows each PLINK command, then the last lines of its messages. The last lines that R prints give two numbers: `samples` and `variants`. The full PLINK messages are in `results/guided/s3-1_samples.console.txt` (first command) and `results/guided/s3-1_state.console.txt` (second command). Open them from the Files pane of RStudio.",
+      "exercises": [
+        {
+          "kind": "predict",
+          "question": "Suppose that we removed the poor variants first and the poor wells second. Would more or fewer variants be removed? Write your guess before you read the answer.",
+          "answer": "More variants. A poor well adds missing calls at almost every site. With the poor wells still in the data, some good sites would pass the 10% limit of missing calls. This is why the step removes the wells first and then recalculates the missingness of each variant."
+        },
+        {
+          "kind": "interpret",
+          "question": "The same three wells are removed with any `--mind` limit from 0.05 to 0.20. What does this tell you about these wells?",
+          "answer": "They failed badly: each has more than 20% missing calls. No limit in this range keeps them. A rough clean with a generous limit removes only wells like these."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`Some saved files from step 2.8 are missing`, or PLINK cannot open `s2-8_state`",
+          "cause": "Module 2 is not finished in this results folder.",
+          "fix": "Finish module 2, or run `restore_checkpoint(\"3.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "`Unexpected counts at step 3.1`",
+          "cause": "The input is not the state of step 2.8 of this data release, or an earlier step ran with a changed command.",
+          "fix": "Run the earlier steps again in order, without changes. Or restart the module with `restore_checkpoint(\"3.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "3.2": {
+      "record": [
+        {
+          "label": "Wells removed by the 98% call-rate rule",
+          "expected": "42",
+          "unit": "wells"
+        },
+        {
+          "label": "Samples that remain",
+          "expected": "1,971",
+          "unit": "samples"
+        }
+      ],
+      "look_at": "The last lines that R prints: `samples` and `variants`. Compare them with the numbers of step 3.1. The difference in samples is the number of wells removed at this step. The number of variants does not change.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "A well has exactly 2% missing calls. Does `--mind 0.02` remove it?",
+          "answer": "No. `--mind 0.02` removes wells with more than 2% missing calls. A well with exactly 2% missing calls has a call rate of exactly 98%, and it passes."
+        },
+        {
+          "kind": "predict",
+          "question": "How many wells would `--mind 0.05` remove from the same input? And `--mind 0.01`?",
+          "answer": "None at 0.05, and 118 at 0.01. All 42 wells removed by the course rule have between 2% and 5% missing calls. A stricter limit of 0.01 removes another 76 wells."
+        },
+        {
+          "kind": "interpret",
+          "question": "After step 3.1, 296,360 variants remain. What is the largest number of missing calls that a sample may have and still pass the 98% rule? A sample has 7,000 missing calls: does it pass?",
+          "answer": "2% of 296,360 is 5,927 missing calls (rounded down). With 7,000 missing calls the call rate is (296,360 - 7,000) / 296,360 = 97.6%, so the sample is removed."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file.",
+          "fix": "Open the `.console.txt` file named in the message and read the first error line. Check that the previous step finished."
+        },
+        {
+          "symptom": "`Unexpected counts at step 3.2: 2013, 296360`",
+          "cause": "The command was changed to `--mind 0.98`. PLINK reads the number as the largest share of missing calls, so no sample is removed.",
+          "fix": "Use `--mind 0.02`, exactly as in the step. A call rate of 98% is a missingness of 2%."
+        },
+        {
+          "symptom": "`Unexpected counts at step 3.2`",
+          "cause": "The input is not the state of step 3.1 of this data release, or an earlier step ran with a changed command.",
+          "fix": "Run the earlier steps again in order, without changes. Or restart the module with `restore_checkpoint(\"3.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "3.3": {
+      "record": [
+        {
+          "label": "Sites labelled PAR1 or PAR2",
+          "expected": "520",
+          "unit": "sites"
+        },
+        {
+          "label": "Flagged wells removed by the sex check",
+          "expected": "8",
+          "unit": "wells"
+        },
+        {
+          "label": "Samples that remain",
+          "expected": "1,963",
+          "unit": "samples"
+        }
+      ],
+      "look_at": "The sex-check report, `results/guided/s3-3_sexcheck.sexcheck`. Each row is one sample. `PEDSEX` is the recorded sex (1 male, 2 female) and `SNPSEX` is the sex suggested by the DNA. `STATUS` is `OK` or `PROBLEM`. `F` is the X chromosome F value and `YCOUNT` is the number of observed Y calls. To see only the flagged rows, type in the Console:\n\n```r\nsexcheck[sexcheck$STATUS != \"OK\", ]\n```",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Count the flagged rows with `sum(sexcheck$STATUS != \"OK\")`. Does the number match the wells removed at this step?",
+          "answer": "Yes: 8. The step removes every well whose status is not `OK`."
+        },
+        {
+          "kind": "interpret",
+          "question": "Print the flagged rows with `sexcheck[sexcheck$STATUS != \"OK\", c(\"IID\", \"PEDSEX\", \"SNPSEX\", \"F\", \"YCOUNT\")]`. For each of the eight wells, write whether the pattern looks like a sample swap or recording error (the DNA looks like the other sex), an unusual karyotype, or poor quality (an F between 0.2 and 0.8).",
+          "answer": "A recorded sex that disagrees with both X F and Y count points to a swap or a recording error. A female-like X F (near 0) with many Y calls is the XXY-like profile of the course. An F between 0.2 and 0.8 is inconclusive and can come from poor DNA. Write your classification in the results sheet; a flag is not a diagnosis."
+        },
+        {
+          "kind": "predict",
+          "question": "A recorded male has an X chromosome F of 0.05 and 40 Y calls. Name two explanations and the record that you would check first.",
+          "answer": "The DNA looks female: two X chromosomes and no Y. Either the sample belongs to another person (a swap), or the recorded sex is wrong. A rarer biological explanation is a 46,XX male. Check the source records of the sample first, then look for another sample of the same person."
+        },
+        {
+          "kind": "interpret",
+          "question": "A flagged sample is recorded as female. Its X chromosome F is close to 1 and it has many Y calls. What is the most likely explanation? What would you do in a real study?",
+          "answer": "The DNA looks male: one X chromosome (F near 1) and a Y chromosome (many Y calls). A sample swap or a recording error is likely. In a real study, check the identity of the sample, the genotype quality and the source records. Never correct the recorded sex automatically."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file.",
+          "fix": "Open the `.console.txt` file named in the message and read the first error line. Check that the previous step finished."
+        },
+        {
+          "symptom": "Many more than eight wells are flagged, most of them recorded males",
+          "cause": "The check was run without `--split-par b38`, for example on `s3-2_state` instead of `s3-3_par`. Males then look heterozygous at the PAR sites of X.",
+          "fix": "Run the step again from its first command. The log of the first command must report the 520 PAR sites."
+        },
+        {
+          "symptom": "`Unexpected counts at step 3.3`",
+          "cause": "The input is not the state of step 3.2 of this data release, or an earlier step ran with a changed command.",
+          "fix": "Run the earlier steps again in order, without changes. Or restart the module with `restore_checkpoint(\"3.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "3.4": {
+      "record": [
+        {
+          "label": "Sites in the `.prune.in` file",
+          "expected": "69,539",
+          "unit": "sites"
+        },
+        {
+          "label": "Variants in the complete analysis state",
+          "expected": "296,360",
+          "unit": "variants"
+        }
+      ],
+      "look_at": "The Console line `69539 variants kept by LD pruning`. The list of kept sites is `results/guided/s3-4_prune.prune.in` and the list of dropped sites is `results/guided/s3-4_prune.prune.out`. The genotype files themselves are not changed.",
+      "exercises": [
+        {
+          "kind": "predict",
+          "question": "With an r² limit of 0.5 instead of 0.2, would `.prune.in` list more or fewer sites?",
+          "answer": "More sites. A looser limit drops a site only when the correlation is stronger, so more sites are kept."
+        },
+        {
+          "kind": "interpret",
+          "question": "Why does the step leave out the long-range LD regions before pruning?",
+          "answer": "In some regions, such as the HLA region on chromosome 6, the correlation reaches over very long distances. Pruning thins these regions but does not remove their weight. They would then dominate the checks that use the pruned set and the principal components of module 5."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`length(pruned) == 69539L is not TRUE`",
+          "cause": "The input state differs from the course state of step 3.3, for example because a step was skipped or run twice with changes.",
+          "fix": "Run step 3.3 again, then step 3.4. If the count still differs, restart with `restore_checkpoint(\"3.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "3.5": {
+      "record": [
+        {
+          "label": "Low-F wells removed",
+          "expected": "13",
+          "unit": "wells"
+        },
+        {
+          "label": "High-F wells flagged and kept",
+          "expected": "8",
+          "unit": "wells"
+        },
+        {
+          "label": "Mean F (`mean_F`)",
+          "expected": "about 0.0078",
+          "unit": ""
+        },
+        {
+          "label": "Population SD of F (`SD_F`)",
+          "expected": "about 0.0298",
+          "unit": ""
+        },
+        {
+          "label": "Lower limit of F (mean - 3 SD)",
+          "expected": "about -0.082",
+          "unit": ""
+        },
+        {
+          "label": "Upper limit of F (mean + 3 SD)",
+          "expected": "about +0.097",
+          "unit": ""
+        },
+        {
+          "label": "Samples that remain",
+          "expected": "1,950",
+          "unit": "samples"
+        }
+      ],
+      "look_at": "R prints two short lines: first `mean_F` and `SD_F`, then `low_removed` and `high_flagged`. The wells flagged for review are listed in `results/guided/s3-5_flag_high.txt`. The removed wells are listed in `results/guided/s3-5_remove.txt`.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Calculate the two limits of the rule in the Console: `mean_f - 3 * sd_f` and `mean_f + 3 * sd_f`.",
+          "answer": "About -0.082 and +0.097. Wells with F below -0.082 are removed. Wells with F above +0.097 are flagged and kept."
+        },
+        {
+          "kind": "interpret",
+          "question": "A removed well has F = -0.15. Does it have too many or too few heterozygous calls? Name two possible causes, and say how the call rate of the well helps to tell them apart.",
+          "answer": "Too many. Contamination with DNA from another person is one cause; it often also raises the number of missing calls. Mixed ancestry is the other: an admixed person looks too heterozygous when the expected values come from the frequencies of the whole cohort, and the call rate stays normal. In the course data the 13 low-F wells include both kinds."
+        },
+        {
+          "kind": "predict",
+          "question": "With a rule of 2 standard deviations instead of 3, how many wells would be removed, and how many flagged?",
+          "answer": "13 removed, the same wells as at 3 SD, and 13 flagged instead of 8. The removed group is clearly separate from the rest. The number of flagged wells depends more on the rule than on the data."
+        },
+        {
+          "kind": "run",
+          "question": "The mean and SD include the outliers that the rule looks for. Compute robust limits with the median and the median absolute deviation: `median(f) - 3 * mad(f)` and `median(f) + 3 * mad(f)`. Then count the wells outside them: `sum(f < median(f) - 3 * mad(f))` and `sum(f > median(f) + 3 * mad(f))`. Compare with 13 and 8.",
+          "answer": "The robust limits are narrower than -0.082 and +0.097, because a few extreme wells barely move the median and the MAD. More wells therefore fall outside them. (R's `mad()` multiplies the median absolute deviation by 1.4826, so that it matches the SD for normal data.) Write both pairs of counts in your results sheet; the course rule stays the mean and SD."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "PLINK cannot open `s3-4_prune.prune.in`",
+          "cause": "Step 3.4 has not run in this results folder.",
+          "fix": "Run step 3.4 first. The heterozygosity check uses its pruned list."
+        },
+        {
+          "symptom": "`Unexpected counts at step 3.5`",
+          "cause": "The input is not the state of step 3.4 of this data release, or an earlier step ran with a changed command.",
+          "fix": "Run the earlier steps again in order, without changes. Or restart the module with `restore_checkpoint(\"3.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "3.6": {
+      "record": [
+        {
+          "label": "Duplicate-class pairs (kinship above 0.354)",
+          "expected": "19",
+          "unit": "pairs"
+        },
+        {
+          "label": "First-degree pairs (kinship above 0.177)",
+          "expected": "10",
+          "unit": "pairs"
+        },
+        {
+          "label": "Records removed",
+          "expected": "30",
+          "unit": "records"
+        },
+        {
+          "label": "Samples that remain",
+          "expected": "1,920",
+          "unit": "samples"
+        }
+      ],
+      "look_at": "The KING report, `results/guided/s3-6_king.kin0`. Each row is one pair of samples: `IID1`, `IID2` and their `KINSHIP`. In the Console, `head(kin)` shows the closest pairs first, because the step sorted the table. The removal list is `results/guided/s3-6_remove.txt`.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Count the duplicate-class pairs with `sum(as.numeric(kin$KINSHIP) > 0.354)`. Then count the first-degree pairs with `sum(as.numeric(kin$KINSHIP) > 0.177 & as.numeric(kin$KINSHIP) <= 0.354)`.",
+          "answer": "19 duplicate-class pairs and 10 first-degree pairs."
+        },
+        {
+          "kind": "interpret",
+          "question": "There are 19 + 10 = 29 pairs, but 30 records are removed. How can this happen?",
+          "answer": "A pair of unlabelled duplicates with conflicting metadata loses both records, so the 19 duplicate-class pairs give 20 removals. The ten first-degree pairs give ten more, for 30 in total. In general pair counts are not counts of people: one person can be in several pairs, and a pair whose member is already removed removes nobody."
+        },
+        {
+          "kind": "run",
+          "question": "Print the first-degree pairs with their IBS0 value: `kin[as.numeric(kin$KINSHIP) > 0.177 & as.numeric(kin$KINSHIP) <= 0.354, c(\"IID1\", \"IID2\", \"IBS0\", \"KINSHIP\")]`. Which pairs are probably a parent and child, and which full siblings?",
+          "answer": "A parent and child always share one allele identical by descent, so they almost never carry opposite homozygous genotypes: their IBS0 is close to 0. Full siblings share no allele at about a quarter of positions, so their IBS0 is clearly above 0. Record how many of the ten pairs fall in each group."
+        },
+        {
+          "kind": "interpret",
+          "question": "Why does the rule choose the person to keep from a first-degree pair by ID, and never by disease status?",
+          "answer": "A choice by disease status would change the balance of cases and controls in a way that depends on the outcome, and could bias the association. A rule based on the ID is reproducible and ignores the phenotype."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`Error: object 'kin' not found` when you try an exercise",
+          "cause": "The exercise uses the table that the step read, and the step did not finish in this R session.",
+          "fix": "Run the whole step again, then the exercise."
+        },
+        {
+          "symptom": "The `.kin0` table is empty, or it lists thousands of pairs",
+          "cause": "The filter was typed wrongly (for example `0.442` or `0.00442`), or `--extract` names a missing or wrong `.prune.in` file.",
+          "fix": "Copy the command again: `--king-table-filter 0.0442` and the pruning list `s3-4_prune.prune.in` from step 3.4."
+        },
+        {
+          "symptom": "`Unexpected counts at step 3.6`",
+          "cause": "The input is not the state of step 3.5 of this data release, or an earlier step ran with a changed command.",
+          "fix": "Run the earlier steps again in order, without changes. Or restart the module with `restore_checkpoint(\"3.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "3.7": {
+      "record": [
+        {
+          "label": "Median call rate of plate P14",
+          "expected": "about 98.56",
+          "unit": "%"
+        },
+        {
+          "label": "Median call rate of the other plates",
+          "expected": "about 99.84",
+          "unit": "%"
+        },
+        {
+          "label": "Wells of plate P14 removed",
+          "expected": "76",
+          "unit": "wells"
+        },
+        {
+          "label": "Samples that remain",
+          "expected": "1,844",
+          "unit": "samples"
+        }
+      ],
+      "look_at": "R prints the median call rate of each plate as a proportion, sorted from the lowest to the highest. Plate P14 comes first. Multiply by 100 to read it as a percentage. The step compares plates by the median call rate only; it does not compare their heterozygosity. The list of removed wells is `results/guided/s3-7_remove.txt`.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Before the removal, how many wells of plate P14 were still in the data? Type `sum(plate == \"P14\")`. A plate has 96 wells: how many wells of P14 had earlier steps already removed?",
+          "answer": "76 wells were still in the data, so earlier steps had already removed 96 - 76 = 20 wells of plate P14."
+        },
+        {
+          "kind": "run",
+          "question": "How many cases and controls were on plate P14 when it was removed? Type `table(metadata$Disease[match(missing$IID[plate == \"P14\"], metadata$IID)])`. Then compare with the whole cohort before the removal: `table(metadata$Disease[match(missing$IID, metadata$IID)])`. In the `Disease` column, 1 is a control and 2 a case.",
+          "answer": "The first table gives the controls (1) and cases (2) among the 76 wells of P14; the two numbers add up to 76. The second gives the 1,920 samples of state 3.6. Write both in your results sheet and say whether the removal changed the share of cases. The plate is removed for its call rate, never for its phenotype, but the balance must still be checked and reported."
+        },
+        {
+          "kind": "interpret",
+          "question": "The median call rate of P14 (about 98.56%) is above the 98% rule of step 3.2. Give two reasons for removing the whole plate, and one alternative that a real study would often prefer.",
+          "answer": "First, a typical well of P14 has about nine times as many missing calls as a typical well elsewhere, a sign of a shared technical fault; the same weak signals also cause wrong calls that no call-rate rule detects. Second, 20 of its 96 wells had already failed earlier checks, five times the share of a typical plate. A real study would often genotype the plate again or call all samples again together."
+        },
+        {
+          "kind": "predict",
+          "question": "The course removes the plate with the lowest median call rate. Would this rule also remove a plate from a study in which every plate worked well? What kind of rule should a real study fix in advance?",
+          "answer": "Yes: some plate always has the lowest median, so the rule alone would remove a good plate. A real study fixes in advance how far a plate must lie from the others, for example a distance from the median of all plates, and looks at more than one measure, such as heterozygosity, before it removes a plate."
+        },
+        {
+          "kind": "interpret",
+          "question": "Suppose that plate P14 also held many cases. Would that alone be a reason to remove it?",
+          "answer": "No. A plate must never be removed because of the number of cases on it. Here P14 is removed because its technical measurements, the call rates, are poor. After you remove a batch, check again how cases and controls are spread across the data."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`worst == \"P14\" is not TRUE`",
+          "cause": "The samples of your state 3.6 differ from the course state, so another plate has the lowest call rate.",
+          "fix": "Do not change the check. Run steps 3.1 to 3.6 again in order, or restart with `restore_checkpoint(\"3.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "`print(sort(1 - median_missing))` shows fewer than 21 plates, or `plate` contains `NA`",
+          "cause": "Some sample IDs of state 3.6 were not found in the sample sheet, for example because the sample sheet comes from another data release.",
+          "fix": "Type `sum(is.na(plate))`; the answer must be 0. Use the sample sheet of the verified course data (step 0.7) and run the step again."
+        },
+        {
+          "symptom": "`Unexpected counts at step 3.7`",
+          "cause": "The input is not the state of step 3.6 of this data release, or an earlier step ran with a changed command.",
+          "fix": "Run the earlier steps again in order, without changes. Or restart the module with `restore_checkpoint(\"3.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "3.8": {
+      "record": [
+        {
+          "label": "Samples at the end of module 3",
+          "expected": "1,844",
+          "unit": "samples"
+        },
+        {
+          "label": "Variants at the end of module 3",
+          "expected": "296,360",
+          "unit": "variants"
+        },
+        {
+          "label": "Wells removed in module 3 (2,016 minus the samples that remain)",
+          "expected": "172",
+          "unit": "wells"
+        }
+      ],
+      "look_at": "The table of `step_counts.tsv`, printed by R: one row for each step, with its samples and variants. Read the samples column from 3.1 to 3.8. Then read the result of `check_step(\"3.8\")`.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "Add up the wells removed at steps 3.1, 3.2, 3.3, 3.5, 3.6 and 3.7. Is the total equal to 2,016 minus 1,844? Why are the eight high-F wells of step 3.5 not in the sum?",
+          "answer": "3 + 42 + 8 + 13 + 30 + 76 = 172, and 2,016 - 1,844 = 172. The removals happen one after another, so they add up. The eight high-F wells were flagged for review and kept, so they are not removals."
+        },
+        {
+          "kind": "interpret",
+          "question": "Twenty wells of plate P14 were removed before step 3.7. Under which reasons do they appear in your flow of samples? What would change if the plate comparison were made first, on all 2,016 wells?",
+          "answer": "They appear under the earlier checks that removed them, not under the plate. If plates were compared first, the 20 worst wells would still be in the data: the median of P14 would be lower and the fault clearer, and the 96 wells of P14 would be removed in one step. The flow describes one order of decisions, not how often each problem occurs."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`Snapshot copy failed.`",
+          "cause": "R could not copy the files of step 3.7, for example because the disk is full or the files are missing.",
+          "fix": "Check the free space and that `results/guided/s3-7_state.pgen`, `.pvar` and `.psam` exist. Then run the step again."
+        },
+        {
+          "symptom": "`check_step(\"3.8\")` reports different contents",
+          "cause": "A file of the checkpoint differs from the course files.",
+          "fix": "Read which file differs. Run module 3 again from step 3.1 in an empty work folder, or ask the instructor."
+        }
+      ]
+    }
+  },
+  "lab_report": "Write a lab report of one page on the sample quality control of module 3. Use your results sheet.\n\n1. Draw a flow of the samples, from the 2,016 measured wells to the 1,844 samples that remain. Give one box for each step that removes samples, with the number removed and the number that remain.\n2. For each step, give the rule in one sentence and the threshold that you used (for example, call rate of at least 98%).\n3. Explain the difference between a removed sample and a flagged sample, with the high-F wells of step 3.5 as the example.\n4. Give the cases and controls among the wells of plate P14 (exercise of step 3.7), and say whether the removal changed the balance of the study.\n5. Name two causes of a strongly negative F, and say how you would tell them apart in a real study before removing a sample.\n6. Write one sentence on what this module does not check yet (variant quality control follows in module 4)."
+}

@@ -6,7 +6,7 @@
 # Interactive installation/download chunks are omitted; no password is stored here.
 
 # Source: lessons/module_00_preparation.Rmd
-# SHA-256: 828023ae9251f2badfbbb2236a55d45cef1d4b73f126664ee62877869a1cce82
+# SHA-256: 13c230b03d250459fabe6ccbcd7bb5944db399286c5065bb7f526e21b43f8d07
 
 # Chunk: s0-4_project
 # 1. Show the folder where R looks for files.
@@ -38,7 +38,7 @@ cfg <- guided_init()
 where_am_i(data_dir = cfg$data_dir, work_dir = cfg$out)
 
 # Source: lessons/module_01_from_dna_to_array_data.Rmd
-# SHA-256: 3b992b38180087db8138c33921b305224815761b4db0dd63d1923d632724f7bb
+# SHA-256: b5eff82a13dbf636e73eb603c0f54980cf9db9f2c6ac1f94fc2303ab01d33abe
 
 # Chunk: setup
 source("R/guided.R")
@@ -104,7 +104,7 @@ print(initial)
 stopifnot(initial$samples == 2016L, initial$variants == 299523L)
 
 # Source: lessons/module_02_files_and_formats.Rmd
-# SHA-256: 22e61b2de30b562dfdc664dc3052ce53497d1c2876c1be2e00c6418136c94992
+# SHA-256: bc0725e26824b76a392059c399c69ba99be5308810526ef3d1ac78e451705bde
 
 # Chunk: setup
 source("R/guided.R")
@@ -240,7 +240,7 @@ guided_snapshot(cfg, "2.8", guided_path(cfg, "2.7"), 2016, 296510)
 check_step("2.8", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_03_sample_quality_control.Rmd
-# SHA-256: 9858bf9c7fdd1f6249d835ff6f01705752d42cd802966baf08811cdb3e795a1b
+# SHA-256: 6b4b1e297d4cb950195656073958e46ce8d0b5a2e5e9a0f7174d24adbafbff34
 
 # Chunk: setup
 source("R/guided.R")
@@ -400,7 +400,7 @@ print(read.delim(file.path(cfg$out, "step_counts.tsv")))
 check_step("3.8", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_04_variant_quality_control.Rmd
-# SHA-256: 61cf212284c6dc64b4cb8d0652656cf0ee47971b139d3bd3d41e9dff1a478be6
+# SHA-256: 9129517aace71a51efc6d338eb72a5060309ceb4f780b8dde45e652a09343adc
 
 # Chunk: setup
 source("R/guided.R")
@@ -503,7 +503,7 @@ guided_snapshot(cfg, "4.6", guided_path(cfg, "4.5"), 1844, 238513, parent = "4.5
 check_step("4.6", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_05_population_structure.Rmd
-# SHA-256: d05bfb7c1da0c242947b857b66826fa0fba2f4854cad8444c210c7be353341d8
+# SHA-256: 6cb8e9d95bc0873f29f185dbfbfe42073c3a712746d81e13cca25a0457bd87c5
 
 # Chunk: setup
 source("R/guided.R")
@@ -672,7 +672,7 @@ if (requireNamespace("knitr", quietly = TRUE) && knitr::is_html_output()) {
 }
 
 # Source: lessons/module_06_association.Rmd
-# SHA-256: 86bdb612c2915895bfc4226bd1893ca3bda3dccd704a3b520e895a64f9bea2a8
+# SHA-256: 4974845d18210bbc6e9b5e73d7f493c2831c7ed55741d6994a3898b706a1a710
 
 # Chunk: setup
 source("R/guided.R")
@@ -823,7 +823,7 @@ guided_artifact_checkpoint(cfg, "6.8", c(stats_file, dictionary_file), parent = 
 check_step("6.8", data_dir = cfg$out, work_dir = cfg$out)
 
 # Source: lessons/module_07_plots_and_reporting.Rmd
-# SHA-256: 003b9eda1823ff68084805ab9fc5893a4f936ab39637be71e12b750262fbec2b
+# SHA-256: a1446d36d339090a5f10c1ec5a057ff8d6052e823d5736279c5cf0722187dc0f
 
 # Chunk: setup
 source("R/guided.R")

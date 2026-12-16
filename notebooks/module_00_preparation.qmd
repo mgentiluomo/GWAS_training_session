@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "828023ae9251f2badfbbb2236a55d45cef1d4b73f126664ee62877869a1cce82"
+course_source_sha256: "13c230b03d250459fabe6ccbcd7bb5944db399286c5065bb7f526e21b43f8d07"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -260,7 +260,7 @@ source("scripts/preflight.R")  # <4>
 | `--thin-count` | Selects 20 DNA positions at random for this small test. |
 | `--seed` | Uses 20261111 as the starting number for the random selection so it can be repeated. |
 | `--freq` | Writes a report showing how common each version of a DNA letter is at the selected positions. |
-| `--out` | Starts the report file names with results/guided/s0-8_probe in the standard project layout; the helper also tests a folder name with spaces and non-English letters. |
+| `--out` | Sets the start of the report file names. The setup check writes the report in a test folder whose name has a space and non-English letters. |
 
 Every command also uses `--threads 2` (PLINK runs at most two tasks at the same time) and `--memory 2048` (PLINK uses at most about 2 GB of memory).
 

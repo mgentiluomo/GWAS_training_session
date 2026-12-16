@@ -6,7 +6,7 @@
   "anchor": "step-7-5",
   "title": "Clump correlated results",
   "source": "lessons/module_07_plots_and_reporting.Rmd",
-  "source_sha256": "003b9eda1823ff68084805ab9fc5893a4f936ab39637be71e12b750262fbec2b",
+  "source_sha256": "a1446d36d339090a5f10c1ec5a057ff8d6052e823d5736279c5cf0722187dc0f",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Group significant variants that are correlated into clumps. Each clump has one top variant. We measure the correlation in our own cohort.",

@@ -1,0 +1,359 @@
+{
+  "session_plan": {
+    "time": "About 60 minutes. Step 5.4 is the slowest, because it runs PLINK three times.",
+    "you_produce": "An ancestry-matched cohort of 1,811 samples and 238,513 variants, saved as the checkpoint of step 5.7 with ten cohort PCs, the plots of steps 5.5 and 5.7, and a results sheet with the reference size, the shared sites, the outliers removed and the first eigenvalue.",
+    "before_you_start": [
+      "Open the course project, `GWAS_course.Rproj`, in RStudio.",
+      "Finish module 4. The files of step 4.6 (`results/guided/s4-6_state.pgen`, `.pvar` and `.psam`) must be in your results folder. If they are missing, run `restore_checkpoint(\"5.1\")` in an empty work folder.",
+      "Check that the course data of step 0.7 are in place. The reference subset is in the folder `pca_reference` of the course data.",
+      "Read the study guide of module 5 up to the worked example, or at least its first two sections.",
+      "Have a pen ready. You write your results in the boxes of this workbook."
+    ]
+  },
+  "steps": {
+    "5.1": {
+      "record": [
+        {
+          "label": "Reference samples in the supplied subset",
+          "expected": "1,062",
+          "unit": "samples"
+        },
+        {
+          "label": "Reference groups (labels) in the table",
+          "expected": "EUR, AFR, EAS and SAS",
+          "unit": "labels"
+        }
+      ],
+      "look_at": "The Console. R prints a small table: one column for each reference group and the number of samples in it. Add up the four numbers: the sum is the size of the reference subset.",
+      "exercises": [
+        {
+          "kind": "predict",
+          "question": "Before you run the step, write which of the five 1000 Genomes super-populations (AFR, AMR, EAS, EUR, SAS) you expect to see. After the run, name the group that is missing. Where would a person with Native American ancestry be placed on the reference plot of step 5.5?",
+          "answer": "AMR is missing: the subset has EUR, AFR, EAS and SAS only. A person with Native American ancestry has no matching reference group, so the person would be placed near the closest group that was sampled, often between EUR and EAS (study guide, module 5)."
+        },
+        {
+          "kind": "interpret",
+          "question": "A classmate says that a study sample which falls on the SAS cluster at step 5.5 must have been born in South Asia. Give two reasons why this does not follow from the plot.",
+          "answer": "The labels describe where the reference samples were collected, not where a study participant was born or lives. The plot summarises genetic similarity to the groups that were sampled, so a person can be placed near a group without belonging to it. A technical problem can also move a sample on the plot."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`Some saved files from step 4.6 are missing: ...`",
+          "cause": "Module 4 is not finished in this results folder.",
+          "fix": "Finish module 4, or run `restore_checkpoint(\"5.1\")` in an empty work folder, as the message says."
+        },
+        {
+          "symptom": "`Course metadata are missing. Complete step 0.7 before module 5. Missing: ...`",
+          "cause": "The course data, including the folder `pca_reference`, were not downloaded or extracted.",
+          "fix": "Run step 0.7 again (`download_course_data()`), then start module 5 again."
+        }
+      ]
+    },
+    "5.2": {
+      "record": [
+        {
+          "label": "Shared autosomal sites kept",
+          "expected": "48,614",
+          "unit": "sites"
+        }
+      ],
+      "look_at": "The last line in the Console: `48614 shared autosomal sites kept`. The list of site names is saved in `results/guided/s5-2_common.txt`. Open it from the Files pane: one variant ID per line.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `nrow(reference_sites)` and `nrow(study_sites)` in the Console. Write both numbers. Why is the number of shared sites smaller than both?",
+          "answer": "The reference table holds at most 50,000 pruned sites (lesson, step 5.2), and the study table holds all the variants that passed module 4. Only the sites present in both are kept. Reference sites that are not on the array, or that failed QC in the study, are dropped."
+        },
+        {
+          "kind": "predict",
+          "question": "A stricter variant QC in module 4 would remove more variants. Would the number of shared sites go up, go down or stay the same? Is it acceptable to add back reference sites that failed the study QC?",
+          "answer": "It would go down or stay the same, never up. Failed sites are not added back: the comparison uses only study sites that passed QC, because a poorly called site would move samples on the plot for technical reasons."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`Some saved files from step 4.6 are missing: ...`",
+          "cause": "Module 4 is not finished in this results folder.",
+          "fix": "Finish module 4, or run `restore_checkpoint(\"5.1\")` in an empty work folder, as the message says."
+        },
+        {
+          "symptom": "`Error: length(common) == 48614L is not TRUE`",
+          "cause": "The study table is not the state of step 4.6 of this data release, or module 4 was run with changed settings.",
+          "fix": "Run `check_step(\"4.6\")`. If it does not report `matches counts`, run module 4 again without changes, or restart with `restore_checkpoint(\"5.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "5.3": {
+      "record": [
+        {
+          "label": "Shared sites that agree on chromosome, position and allele pair",
+          "expected": "48,614",
+          "unit": "sites"
+        }
+      ],
+      "look_at": "The Console line `All 48614 shared sites agree on chromosome, position and alleles`. If any site disagrees, R stops with an error before this line.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "A site is listed as REF A, ALT G in the study and REF G, ALT A in the reference. Does the check of this step accept it? Would it accept a site listed as A and T in one file and A and C in the other?",
+          "answer": "The first site is accepted: the allele pair is the same, only the order differs, and the projection uses the named allele, not the order. The second site is rejected, because the allele pairs differ."
+        },
+        {
+          "kind": "interpret",
+          "question": "Why is a site with the alleles A and T (or C and G) a particular risk for this check, even when both files list the same pair?",
+          "answer": "Its two alleles are complementary, so a strand flip keeps the same pair and the same name but swaps the meaning of the alleles. The sign of its contribution to a PC is then reversed without any error message. This is why strand was resolved earlier in the course (step 2.5)."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`Error: ... are not all TRUE` after the `stopifnot(...)` line",
+          "cause": "At least one shared ID has a different chromosome, position or allele pair in the two files, usually because a file from another data release or build was used.",
+          "fix": "Do not continue to step 5.4. Check that the study input is the state of step 4.6 and that the reference is the one supplied with this data release. Then run steps 5.2 and 5.3 again."
+        },
+        {
+          "symptom": "`cannot open file ... s5-2_common.txt`",
+          "cause": "Step 5.2 was not run in this results folder.",
+          "fix": "Run step 5.2, then this step."
+        }
+      ]
+    },
+    "5.4": {
+      "record": [
+        {
+          "label": "Study samples in the projection",
+          "expected": "1,844",
+          "unit": "samples"
+        },
+        {
+          "label": "Score columns in each `.sscore` file",
+          "expected": "PC1_AVG to PC10_AVG",
+          "unit": "columns"
+        }
+      ],
+      "look_at": "The Console shows the three PLINK commands and the last lines of their messages. Open `results/guided/s5-4_study_scores.sscore` from the Files pane (choose \"View File\"): one row per study sample, with the columns PC1_AVG to PC10_AVG. The full PLINK messages of each command are in the `.console.txt` files of step 5.4.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "The worked example of the study guide gives P1 a PC1 score of 1.93, but the values in the PC1_AVG column are much closer to 0. Does this mean that the course samples are close to the centre of the reference?",
+          "answer": "No. The `_AVG` columns are averages of weight times standardised genotype over the shared alleles, not sums, so their scale differs from the worked example and from the `.eigenvec` file. Only positions on the same scale can be compared."
+        },
+        {
+          "kind": "predict",
+          "question": "Study samples are projected, while the reference samples built the axes. Before you open the plot of step 5.5, predict whether the study samples will lie a little closer to the origin than the European reference samples, and on which PCs the effect is largest.",
+          "answer": "Yes, slightly. Projected samples shrink towards the origin, and the effect grows on later PCs, from PC5 onwards in 1000 Genomes data (study guide, module 5). It is not a difference in ancestry."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file or a file from another step.",
+          "fix": "Open the `.console.txt` file named in the message and read the first error line. Check that the previous step finished."
+        },
+        {
+          "symptom": "The study scores look shifted against the reference, or nearly all are close to 0, although the commands ran without an error",
+          "cause": "A command was edited: `--read-freq` was left out, so each group was standardised with its own frequencies, or `--extract` was left out.",
+          "fix": "Copy the full command of the step again. Check in the `.console.txt` files that both `--score` runs report the same number of variants."
+        },
+        {
+          "symptom": "`cannot open file ... s5-2_common.txt` or PLINK cannot open the `--extract` file",
+          "cause": "Step 5.2 was not run in this results folder.",
+          "fix": "Run steps 5.2 and 5.3, then this step."
+        }
+      ]
+    },
+    "5.5": {
+      "record": [
+        {
+          "label": "Reference group on which most study samples fall",
+          "expected": "EUR",
+          "unit": "group"
+        },
+        {
+          "label": "Pictures saved by the step",
+          "expected": "3",
+          "unit": "PNG files"
+        }
+      ],
+      "look_at": "R does not show the plots in the Console. In the Files pane open `results/guided`, click `s5-5_reference_projection.png` and choose \"View File\". Then open the two other pictures, `s5-5_reference_projection_pc1_pc3.png` and `s5-5_reference_projection_pc2_pc3.png`. Look for the study points (small dark dots) that lie outside the European cluster.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "In the PC1 and PC2 picture, the AFR reference samples do not form one compact cluster but a line towards EUR. What explains this line?",
+          "answer": "The AFR label of 1000 Genomes includes two samples from the Americas, ASW and ACB, whose genomes combine African and European ancestry. Admixed people lie between their source clusters. A super-population label is a sampling category, not one homogeneous ancestry."
+        },
+        {
+          "kind": "interpret",
+          "question": "Your plot is a mirror image of the expected figure: the European cluster is on the left instead of the right. Did something go wrong?",
+          "answer": "No. The sign of a PC is arbitrary, so another computer or another run can flip an axis. Compare the relative positions of the clusters, not the signs. The outlier rule of step 5.6 uses distances, so it gives the same result."
+        },
+        {
+          "kind": "predict",
+          "question": "Before step 5.6, count roughly how many study points lie outside the European cluster in the three pictures. Then compare your estimate with the number of records that step 5.6 removes.",
+          "answer": "Step 5.6 removes 33 records. Some outliers are visible only on PC3 or on PC4, which no picture shows against PC1 and PC2 alone, so an estimate from one picture is usually lower."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "Nothing appears in the Plots pane after the step",
+          "cause": "This is expected: R saves the pictures as PNG files and prints their paths instead of drawing them.",
+          "fix": "Open the pictures from the Files pane, as described under Look at."
+        },
+        {
+          "symptom": "Windows asks which program should open the PNG file",
+          "cause": "No default image viewer is set.",
+          "fix": "Choose Photos or any image viewer. Or open the file in RStudio with \"View File\"."
+        }
+      ]
+    },
+    "5.6": {
+      "record": [
+        {
+          "label": "Outlier records excluded",
+          "expected": "33",
+          "unit": "records"
+        },
+        {
+          "label": "Samples that remain",
+          "expected": "1,811",
+          "unit": "samples"
+        },
+        {
+          "label": "Variants that remain",
+          "expected": "238,513",
+          "unit": "variants"
+        }
+      ],
+      "look_at": "The list of excluded IDs, `results/guided/s5-6_remove.txt`: one sample per line. The object `z` in the R session holds, for each study sample, its distance from the European reference mean on PC1 to PC4, in standard deviations. To see the largest distances, type `head(sort(apply(abs(z), 1, max), decreasing = TRUE), 10)`.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Count how many records a limit of 4 and a limit of 8 standard deviations would flag, with the same `z`: `sum(apply(abs(z), 1, max) > 4)` and `sum(apply(abs(z), 1, max) > 8)`. Write both numbers next to 33. Do not change the course rule.",
+          "answer": "The limit of 4 flags at least 33 records and the limit of 8 at most 33. Write your two numbers. If they are close to 33, the outliers are far from the European cluster and the result hardly depends on the limit. The limit must still be fixed before any association result is seen, so that it cannot be tuned."
+        },
+        {
+          "kind": "run",
+          "question": "Anchor the same rule on the South Asian reference instead of the European one:\n\n```r\nsas <- metadata$SuperPop[match(ref$IID, metadata$IID)] == \"SAS\"\nr2 <- sapply(ref[sas, columns, drop = FALSE], as.numeric)\nm2 <- colMeans(r2); sd2 <- sqrt(colMeans(sweep(r2, 2, m2, \"-\")^2))\nsum(apply(abs(sweep(sweep(s, 2, m2, \"-\"), 2, sd2, \"/\")), 1, max) > 6)\n```\n\nHow many of the 1,844 study samples would be flagged? What does this tell you about the rule?",
+          "answer": "Nearly all of them, because almost all course samples resemble the European reference. The rule measures distance from one chosen reference group. For a cohort with mainly South Asian ancestry, the SAS group would be the anchor. The rule defines the cohort of this study; it does not classify people."
+        },
+        {
+          "kind": "interpret",
+          "question": "Why should a report give the number of cases and the number of controls among the 33 excluded records, and not only the total?",
+          "answer": "An exclusion that removes more cases than controls, or the opposite, changes the composition of the study and can change the results. The planted ancestry outliers of the course are unbalanced between cases and controls, so the split is worth checking."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file or a file from another step.",
+          "fix": "Open the `.console.txt` file named in the message and read the first error line. Check that the previous step finished."
+        },
+        {
+          "symptom": "A number other than 33 is flagged",
+          "cause": "The scores were taken from the wrong file (for example the `.eigenvec` file instead of the `_AVG` columns of the `.sscore` files), the reference group was mistyped, or the standard deviation was computed with `sd()`, which divides by N − 1.",
+          "fix": "Run steps 5.4 and 5.6 again with the unchanged code. The rule uses the divisor N, as in the code."
+        },
+        {
+          "symptom": "`Unexpected counts at step 5.6: ...`",
+          "cause": "The input is not the state of step 4.6 of this data release, or the removal list differs.",
+          "fix": "Run `check_step(\"4.6\")`. Then run steps 5.4 to 5.6 again without changes, or restart with `restore_checkpoint(\"5.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "5.7": {
+      "record": [
+        {
+          "label": "First cohort eigenvalue",
+          "expected": "about 14",
+          "unit": ""
+        },
+        {
+          "label": "Eigenvalues of PC2 to PC10",
+          "expected": "about 1.4",
+          "unit": ""
+        },
+        {
+          "label": "Samples in the checkpoint of step 5.7",
+          "expected": "1,811",
+          "unit": "samples"
+        },
+        {
+          "label": "Variants in the checkpoint of step 5.7",
+          "expected": "238,513",
+          "unit": "variants"
+        }
+      ],
+      "look_at": "Type `round(eigenvalues, 2)` in the Console to see the ten eigenvalues. Open `results/guided/s5-7_scree.png` from the Files pane. Then read the result of `check_step(\"5.7\")` at the end of the step: it should report `matches counts`. Do not double-click `.eigenvec` or `.eigenval` files; to look at the PCs, type `head(read.table(\"results/guided/s5-7_pca.eigenvec\", header = TRUE, comment.char = \"\"))`.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `eigenvalues[1] / sum(eigenvalues)`. Is the result the share of the total variation explained by PC1? Why or why not?",
+          "answer": "No. PLINK writes only the top ten eigenvalues, and their sum is not the total variance of the data. The ratio overstates the share of PC1, so it must not be reported as a percentage of variation explained."
+        },
+        {
+          "kind": "interpret",
+          "question": "The scree plot shows one strong component, yet the course keeps ten PCs in the association model. Give two reasons.",
+          "answer": "The number was fixed before any association result was seen, so it cannot be tuned to give attractive p-values. In a cohort of 1,811 people nine extra covariates cost little power, and they protect against weaker structure that the scree plot does not show."
+        },
+        {
+          "kind": "predict",
+          "question": "Module 7 (step 7.7) repeats the association without PCs. Predict whether lambda will be close to 1 or clearly above it, and explain your prediction with the scree plot.",
+          "answer": "Clearly above 1: lambda is about 1.546 without PCs, against about 1.016 with them. The strong PC1 shows structure in the cohort; when it is unbalanced between cases and controls, leaving the PCs out inflates many test statistics."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file or a file from another step.",
+          "fix": "Open the `.console.txt` file named in the message and read the first error line. Check that the previous step finished."
+        },
+        {
+          "symptom": "The first eigenvalue is not exactly the value in the expected figure, or the PC signs are opposite",
+          "cause": "Eigenvectors have an arbitrary sign, and the last digits of eigenvalues can differ between computers and maths libraries.",
+          "fix": "Nothing to fix if the first eigenvalue is about 14 and `check_step(\"5.7\")` reports `matches counts` or `matches counts, last digits differ`. The adjustment of the association does not change."
+        },
+        {
+          "symptom": "`check_step(\"5.7\")` reports `different counts` or `missing`",
+          "cause": "Step 5.6 did not finish, or it was run on a different input.",
+          "fix": "Read the message: `Check the inputs, removal lists and command options; keep the current files for diagnosis.` Run steps 5.6 and 5.7 again, or restart with `restore_checkpoint(\"5.1\")` in an empty work folder."
+        }
+      ]
+    }
+  },
+  "lab_report": "Write a lab report of one page on the population structure analysis of module 5. Use your results sheet.\n\n1. Describe the reference: its size, its four groups and the group that is missing. Give the number of shared sites and say how they were checked.\n2. State the outlier rule in one sentence (reference group, number of PCs, limit) and the number of records excluded. Say why the rule was fixed before any association result.\n3. Describe the plot of step 5.5 in two sentences, without using nationality or ethnicity.\n4. Give the first eigenvalue of step 5.7 and explain why ten PCs enter the association model.\n5. Together, points 1 to 4 form the ancestry methods statement of your study. Finish with one sentence on a limit of the reference that a reader should know."
+}

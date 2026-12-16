@@ -6,7 +6,7 @@
   "anchor": "step-5-2",
   "title": "Prepare variants for reference PCA",
   "source": "lessons/module_05_population_structure.Rmd",
-  "source_sha256": "d05bfb7c1da0c242947b857b66826fa0fba2f4854cad8444c210c7be353341d8",
+  "source_sha256": "6cb8e9d95bc0873f29f185dbfbfe42073c3a712746d81e13cca25a0457bd87c5",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Find the sites that are present in both the reference subset and the cleaned study. Only common sites on the [autosomes](docs/glossary.md#autosome) (chromosomes 1 to 22) are used.",

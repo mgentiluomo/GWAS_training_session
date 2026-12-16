@@ -1,0 +1,347 @@
+{
+  "session_plan": {
+    "time": "About 3 hours for the full route (steps P.1 to P.9), and about 1 hour and 30 minutes for the annotation route (steps P.4 to P.7). Steps P.4 to P.7 and P.9 need an internet connection.",
+    "you_produce": "Three loci with their conditional analysis and 95% credible sets, annotation tables from Ensembl VEP, RegulomeDB, GTEx, ENCODE-rE2G, the GWAS Catalog and the Open Targets Platform, each with its release file, and a locus table of one row per locus, `results/guided/sP-9_locus_table.tsv`.",
+    "before_you_start": [
+      "Open the course project, `GWAS_course.Rproj`, in RStudio.",
+      "Full route: finish module 7. The files of steps 5.7, 6.3, 6.8 and 7.5 must be in `results/guided/`. If they are missing, run `restore_checkpoint(\"7.1\")` and run module 7 again.",
+      "Annotation route: have a text file with your variants, one per line, as rsIDs or as GRCh38 chromosome:position:reference:alternative. You do not need the course data.",
+      "Install the packages of module P once: `install.packages(c(\"httr2\", \"jsonlite\"))`. The optional SuSiE block of step P.3 also needs `install.packages(\"susieR\")`.",
+      "Check that the internet connection works. Public services answer with the release of the day, so write down the release files as you go."
+    ]
+  },
+  "steps": {
+    "P.1": {
+      "record": [
+        {"label": "Number of loci", "expected": "3", "unit": "loci"},
+        {"label": "Variants in all three loci", "expected": "202", "unit": "variants"},
+        {"label": "Variants of L1, L2 and L3", "expected": "42, 66 and 94", "unit": "variants"},
+        {"label": "Variants below 5e-8 in L1, L2 and L3", "expected": "1, 4 and 3", "unit": "variants"},
+        {"label": "Odds ratio of the L3 lead, with its effect allele", "expected": "0.624 (A)", "unit": ""}
+      ],
+      "look_at": "The table that R prints, one row per locus. Read the columns `variants`, `below_5e8` and `below_1e5`. Then open `results/guided/sP-1_loci.tsv` from the Files pane: it holds the same table. The PLINK message \"202 variants remaining after main filters\" is in the Console.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `loci$end - loci$start` in the Console. What width does each locus have, and why?",
+          "answer": "`[1] 1e+06 1e+06 1e+06`: 1,000,000 base pairs, that is 500 kb on each side of the lead variant. R writes 1,000,000 as `1e+06`."
+        },
+        {
+          "kind": "interpret",
+          "question": "L1 has one variant below 5e-8 but six below 1e-5. Write down, before step P.2, what you expect conditional analysis to show at L1.",
+          "answer": "Most probably one signal. The six variants lie within 500 kb of the same lead, and variants in LD with the lead reach small p-values only because they travel with it. Step P.2 confirms it: after conditioning on the lead, the smallest p-value at L1 is 0.0326."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`The summary statistics file is missing. Run step 6.8 first`",
+          "cause": "Step 6.8 was not run in this results folder.",
+          "fix": "Run step 6.8, or restart with `restore_checkpoint(\"7.1\")` and run module 7 again."
+        },
+        {
+          "symptom": "`Error: nrow(loci) == 3L is not TRUE` or `sum(loci$below_5e8) == 8L is not TRUE`",
+          "cause": "The clumps of step 7.5 were made with other settings, or the summary statistics come from another run.",
+          "fix": "Run step 7.5 again with the course settings, then this step."
+        }
+      ]
+    },
+    "P.2": {
+      "record": [
+        {"label": "Smallest p-value after conditioning, L1", "expected": "0.0326", "unit": ""},
+        {"label": "Smallest p-value after conditioning, L2", "expected": "0.0328", "unit": ""},
+        {"label": "Smallest p-value after conditioning, L3", "expected": "0.000205", "unit": ""},
+        {"label": "Variants below 5e-8 after conditioning, all loci", "expected": "0", "unit": "variants"},
+        {"label": "p-value of the L3 lead when adjusted for 12:120987058:A:G", "expected": "0.00892", "unit": ""}
+      ],
+      "look_at": "The table that R prints, one row per locus: compare `smallest_p_other_variants` with `smallest_p_after_conditioning`. The last line of the Console gives the contrast at L3. Open `results/guided/sP-2_conditional_chr12.Disease.glm.logistic.hybrid` from the Files pane: the row of the lead has `NA` and `CORR_TOO_HIGH` in the last columns.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "How surprising is the smallest p-value left at L3 if there is no second signal? Type `1 - (1 - 0.000205)^200`, with 200 as the approximate number of tests.",
+          "answer": "About 0.040: a value this small arises by chance in about one analysis in 25. It is uncommon, but more than three orders of magnitude above 5e-8, so it is not evidence of a second signal. The tests are correlated through LD, so 0.040 is an upper limit."
+        },
+        {
+          "kind": "interpret",
+          "question": "In the contrast, adjusting for 12:120987058:A:G leaves the L3 lead with p = 0.00892. Adjusting for the lead leaves no variant below 5e-8. What do the two results say together?",
+          "answer": "Each of the two variants removes most of the signal of the other, so they describe the same signal. Conditional analysis cannot say which of them is the better candidate for the cause. Step P.3 gives each one a probability."
+        },
+        {
+          "kind": "predict",
+          "question": "Suppose that a variant at a locus kept p = 3e-9 after conditioning on the lead. What would you do next in a real study?",
+          "answer": "Report a possible second signal, check its LD with the lead (strong LD makes the estimates unstable), add it to the model and test again until no variant passes 5e-8. Confirm it in a joint model or in independent data."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "PLINK stops with an error that mentions `--condition`",
+          "cause": "The lead variant is not in `sP-1_loci.pvar`.",
+          "fix": "Run step P.1 again, then this step."
+        },
+        {
+          "symptom": "A row with `NA` and `CORR_TOO_HIGH` in the output",
+          "cause": "This is the variant you conditioned on. It cannot be tested in its own conditional model.",
+          "fix": "Nothing to fix: this is the expected result."
+        },
+        {
+          "symptom": "`cannot open file` for `s6-3_covariates.tsv`",
+          "cause": "Step 6.3 was not run in this results folder.",
+          "fix": "Run step 6.3, or restart with `restore_checkpoint(\"7.1\")`."
+        }
+      ]
+    },
+    "P.3": {
+      "record": [
+        {"label": "Size of the 95% credible set, L1, L2 and L3", "expected": "1, 1 and 2", "unit": "variants"},
+        {"label": "Posterior probability of the L3 lead", "expected": "0.904", "unit": ""},
+        {"label": "Second variant of the L3 set, with its posterior probability", "expected": "12:120987058:A:G (0.063)", "unit": ""},
+        {"label": "Variants written to `sP-3_variants_to_annotate.txt`", "expected": "4", "unit": "variants"},
+        {"label": "Optional SuSiE block: largest PIP at L1, L2 and L3", "expected": "1, 0.998 and 0.919", "unit": ""}
+      ],
+      "look_at": "The table that R prints: one row per variant of each credible set, with `posterior` and `cumulative`. Open `results/guided/sP-3_variants_to_annotate.txt` from the Files pane: one comment line and four variants.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `1 - sum(credible$posterior[credible$locus == \"L3\"])`. What does the number mean?",
+          "answer": "0.033: the probability, under the assumptions of the method, that the causal variant of L3 is one of the other tested variants of the locus. It does not include the chance that the cause was not tested at all."
+        },
+        {
+          "kind": "interpret",
+          "question": "The credible sets of L1 and L2 hold one variant each, chosen among 42 and 66 array variants without imputation. Does this show that each lead is the causal variant?",
+          "answer": "No. Variants in strong LD with the lead that the array does not measure could not enter the set. After imputation the same loci would probably give larger sets, each variant with a smaller probability. A credible set describes the tested variants only."
+        },
+        {
+          "kind": "predict",
+          "question": "The L3 lead has p 6.53e-11 and 12:120987058:A:G has p 1.45e-09. Why is the second posterior probability (0.063) so much smaller than the first (0.904), when the p-values differ by a factor of about 20?",
+          "answer": "The Bayes factor grows with the square of the Z score, in an exponent. A small difference in Z therefore becomes a large difference in Bayes factor, and in posterior probability."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`undefined columns selected`, or a column not found",
+          "cause": "The summary statistics file is not the one of step 6.8.",
+          "fix": "Run step 6.8 again, then steps P.1 and P.3."
+        },
+        {
+          "symptom": "A credible set with many variants at every locus",
+          "cause": "`prior_sd` was changed, or the odds ratio was used instead of `beta` and `standard_error`.",
+          "fix": "Check that `prior_sd` is 0.2 and that `log_abf` reads `region$beta` and `region$standard_error`."
+        },
+        {
+          "symptom": "SuSiE block: `there is no package called 'susieR'`",
+          "cause": "The optional package is not installed.",
+          "fix": "Run `install.packages(\"susieR\")` once. The block is optional: the later steps do not need it."
+        }
+      ]
+    },
+    "P.4": {
+      "record": [
+        {"label": "Ensembl release", "expected": "116", "unit": ""},
+        {"label": "Variants annotated", "expected": "4", "unit": "variants"},
+        {"label": "Impact of all four course variants", "expected": "MODIFIER", "unit": ""},
+        {"label": "Gene and consequence of 12:120987058:A:G", "expected": "HNF1A, intron_variant", "unit": ""},
+        {"label": "Highest CADD score of the four course variants", "expected": "1.685", "unit": ""},
+        {"label": "rs429358: CADD, AlphaMissense, REVEL", "expected": "16.6; likely_benign (0.0365); 0.229", "unit": ""}
+      ],
+      "look_at": "The Console prints \"Read 4 variant(s)\", the check of the reference alleles and \"Annotated 4 variant(s) with Ensembl release 116.\", then one row per variant. Open `results/guided/sP-4_vep.tsv` from the Files pane for all columns, and `results/guided/sP-4_vep_release.txt` for the release and the date. Gene symbols are written in italics in reports (*HNF1A*), protein names in roman.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "The GWAS effect allele of the L1 lead, 3:163224115:T:C, is T. gnomAD gives the frequency of the alternative allele C. Type `1 - vep$af_gnomad_genomes[vep$input == \"3:163224115:T:C\"]`. Which allele does the result describe?",
+          "answer": "About 0.3175 (with Ensembl release 116): the frequency of T, the GWAS effect allele, which is the reference allele at this variant. Before comparing a GWAS effect with any public resource, check which allele each source describes."
+        },
+        {
+          "kind": "interpret",
+          "question": "ClinVar lists rs429358 (*APOE*) as pathogenic among ten classes, yet AlphaMissense calls it likely benign. Write two sentences that reconcile the two.",
+          "answer": "The ε4 allele of *APOE* is a common risk allele, a haplotype of rs429358 and rs7412, studied in populations; ClinVar holds records from several submitters for several conditions, each with its own review status. AlphaMissense predicts the effect of an amino acid change and was built mainly for rare variants; a prediction score neither proves nor disproves a population association."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Module P needs the package(s) httr2`",
+          "cause": "The package is not installed.",
+          "fix": "Run `install.packages(c('httr2'))` as the message says, then the chunk again."
+        },
+        {
+          "symptom": "`The reference allele of N variant(s) does not match the GRCh38 genome`",
+          "cause": "The positions are on GRCh37, or the alleles are in the wrong order.",
+          "fix": "Convert the positions to GRCh38 (step 2.6), or write the reference allele first. You can also use rsIDs."
+        },
+        {
+          "symptom": "An error that mentions `HTTP 429` or `HTTP 503`",
+          "cause": "Ensembl is busy or limits the rate of requests.",
+          "fix": "Wait one minute and run the chunk again, or read the supplied copy with `read_vep_table(\"data/course/module_p/sP-4_vep.tsv\")`."
+        },
+        {
+          "symptom": "Your CADD score or frequency differs from the expected table",
+          "cause": "A later Ensembl release.",
+          "fix": "Compare `sP-4_vep_release.txt` with release 116. Check that the gene and the consequence agree; record both releases."
+        }
+      ]
+    },
+    "P.5": {
+      "record": [
+        {"label": "Variants ranked by RegulomeDB, and their rank", "expected": "4 of 4, all 1f", "unit": ""},
+        {"label": "Significant GTEx eQTLs, all variants", "expected": "104", "unit": "eQTLs"},
+        {"label": "Strongest eQTL of the L3 lead (gene, tissue, p)", "expected": "MLEC in Skin_Sun_Exposed_Lower_leg (p 9e-13)", "unit": ""},
+        {"label": "Strongest eQTL of the L2 lead (gene, tissue, p)", "expected": "HABP4 in Testis (p 4.6e-37)", "unit": ""},
+        {"label": "ENCODE-rE2G links of the course variants", "expected": "1 for 1 of 4 variant(s)", "unit": ""},
+        {"label": "GTEx release", "expected": "GTEx Analysis v10", "unit": ""}
+      ],
+      "look_at": "The two tables that R prints: one line per variant for RegulomeDB and GTEx, then one line per variant for ENCODE-rE2G. Open `results/guided/sP-5_gtex.tsv` from the Files pane: one row per eQTL, with the gene, the tissue, the NES and the p-value. The NES refers to the alternative allele.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `table(gtex$input)`. How many eQTLs does each course variant have?",
+          "answer": "`12:120965921:G:A` 44, `12:120987058:A:G` 34, `3:163224115:T:C` 2 and `9:96426973:A:G` 24 (GTEx Analysis v10), 104 in all."
+        },
+        {
+          "kind": "interpret",
+          "question": "In `sP-5_gtex.tsv`, find an eQTL of the L1 lead, 3:163224115:T:C, and its NES. The GWAS effect allele is T. Does each copy of T go with higher or lower expression of that gene?",
+          "answer": "Reverse the sign of the NES. GTEx reports the effect of the alternative allele C; T is the reference allele. A positive NES means lower expression with each copy of T, and a negative NES means higher expression."
+        },
+        {
+          "kind": "interpret",
+          "question": "The strongest eQTLs of the L1 and L2 leads are in testis. Would you have chosen testis before seeing the results, for a disease of your choice?",
+          "answer": "Probably not. The tissue with the smallest p-value reflects sample size and how many genes have eQTLs in that tissue. An eQTL supports a gene only in a tissue that is plausible for the disease, chosen before the results are seen."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`RegulomeDB did not answer as expected` or `GTEx did not answer as expected`",
+          "cause": "The service is busy or down.",
+          "fix": "Wait a few minutes and run the chunk again, or read the saved tables from `data/course/module_p/`."
+        },
+        {
+          "symptom": "`GTEx is queried for single-letter variants (SNVs) only`",
+          "cause": "An insertion or deletion is in your list.",
+          "fix": "Look it up by hand on the GTEx Portal."
+        },
+        {
+          "symptom": "`The download of ... is incomplete`",
+          "cause": "An ENCODE file did not match its checksum and was deleted.",
+          "fix": "Run the chunk again. Files already saved in `sP-5_encode_e2g_files` are not downloaded again."
+        },
+        {
+          "symptom": "GTEx returns no eQTL for a variant that the GTEx Portal shows",
+          "cause": "The variant is written on GRCh37 or with the alleles swapped.",
+          "fix": "Check the reference allele against GRCh38 with step P.4, and record the variant as chromosome:position:reference:alternative."
+        }
+      ]
+    },
+    "P.6": {
+      "record": [
+        {"label": "GWAS Catalog associations, all variants", "expected": "52 at 2 of 4 variant(s)", "unit": ""},
+        {"label": "Open Targets credible sets of rs7310409 and rs7953249", "expected": "875 and 406", "unit": "credible sets"},
+        {"label": "Most frequent L2G gene at L3", "expected": "HNF1A", "unit": ""},
+        {"label": "GWAS Catalog data release and Open Targets Platform release", "expected": "8 December 2026; 26.12", "unit": ""}
+      ],
+      "look_at": "The table that R prints, one line per variant. Open `results/guided/sP-6_gwas_catalog.tsv` from the Files pane: one row per published association, with the trait, the p-value and the PubMed ID. `results/guided/sP-6_open_targets.tsv` has one row per credible set.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "rs7310409 lies in 875 published credible sets. Is this strong evidence that *HNF1A* causes the course disease?",
+          "answer": "No. The count shows how often the region has been studied, mostly for other traits, and several sets can describe the same signal in overlapping cohorts. The course disease is simulated, so no public record can support it."
+        },
+        {
+          "kind": "interpret",
+          "question": "Open `sP-6_gwas_catalog.tsv` and find the association with the smallest p-value. Which trait is it, and from which study?",
+          "answer": "C-reactive protein, p 3e-299, at rs7310409, from a GWAS of chronic inflammation (Ligthart et al. 2018). A later catalogue release may add other studies."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`the GWAS Catalog did not answer as expected`",
+          "cause": "The service is busy, or the requests were too fast.",
+          "fix": "Wait one minute and run the chunk again, or read the saved tables from `data/course/module_p/`."
+        },
+        {
+          "symptom": "`the Open Targets Platform rejected the query`",
+          "cause": "The API of the Platform changed.",
+          "fix": "Read the saved tables and tell the course author."
+        },
+        {
+          "symptom": "The counts of credible sets differ from 875, 406 and 116",
+          "cause": "A new release of the Platform.",
+          "fix": "Compare `sP-6_open_targets_release.txt` with release 26.12. Check the gene, not the count."
+        }
+      ]
+    },
+    "P.7": {
+      "record": [
+        {"label": "Variants written to `sP-7_variants_for_upload.vcf`", "expected": "4", "unit": "variants"},
+        {"label": "Columns after INFO in the file", "expected": "0", "unit": "columns"},
+        {"label": "Platform used, its release and the date", "expected": "your platform", "unit": ""}
+      ],
+      "look_at": "The file that R prints: two header lines that start with `##`, the column line and four variant lines. Open `results/guided/sP-7_variants_for_upload.vcf` from the Files pane before you upload it, and check that it has no sample columns.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "Why must the file have no columns after INFO before you upload it to a web platform?",
+          "answer": "Columns after INFO hold the genotypes of people. They are personal data and must never be sent to a third party. A list of variants without samples can be uploaded."
+        },
+        {
+          "kind": "interpret",
+          "question": "SNPnexus gives a gnomAD frequency of 0.62 for rs7310409, and step P.4 gave 0.6139. Which value do you report?",
+          "answer": "Both, each with its release and subset. The difference probably comes from another gnomAD release, or from the exomes instead of the genomes."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`The annotation table was not found`",
+          "cause": "Step P.4 was not run in this results folder.",
+          "fix": "Run step P.4 first."
+        },
+        {
+          "symptom": "The platform rejects the file",
+          "cause": "The genome build chosen on the site is not GRCh38, or the file name does not end in `.vcf`.",
+          "fix": "Choose GRCh38 and upload `sP-7_variants_for_upload.vcf` again."
+        }
+      ]
+    },
+    "P.9": {
+      "record": [
+        {"label": "Loci written to `sP-9_locus_table.tsv`", "expected": "3", "unit": "loci"},
+        {"label": "Odds ratio (95% CI) of L1", "expected": "1.75 (1.50 to 2.03)", "unit": ""},
+        {"label": "Odds ratio (95% CI) of L2", "expected": "2.14 (1.79 to 2.57)", "unit": ""},
+        {"label": "Odds ratio (95% CI) of L3", "expected": "0.624 (0.542 to 0.719)", "unit": ""},
+        {"label": "Nearest protein-coding gene of L1, L2 and L3", "expected": "none within 500,000 bp; ZNF367 (8,503 bp); HNF1A (12,622 bp)", "unit": ""}
+      ],
+      "look_at": "The Console prints \"Found a protein-coding gene within 500,000 bp for 3 of 4 variant(s).\", the first columns of the table and \"3 loci written to sP-9_locus_table.tsv.\". Open `results/guided/sP-9_locus_table.tsv` from the Files pane for every column.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "A colleague writes: \"The L3 signal acts through *HNF1A*.\" List, from your files of steps P.4 to P.6, what agrees and what does not.",
+          "answer": "Agrees: *HNF1A* is the nearest protein-coding gene and the most frequent L2G gene of published credible sets. Does not agree: the eQTL genes of step P.5 are others (*MLEC*, *C12orf43*, *SPPL3*), and the lead lies in *HNF1A-AS1*. Most of all, the signal is simulated, so no gene can be causal."
+        },
+        {
+          "kind": "interpret",
+          "question": "Write the footnote of the locus table in two or three sentences.",
+          "answer": "It gives the genome build (GRCh38), the model and its covariates (logistic regression with sex, age and ten principal components, step 6.4), the threshold (5e-8), the locus window (500 kb on each side), the fine-mapping prior (standard deviation 0.2) and the release and date of every public resource."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`File not found` or `The annotation table was not found`",
+          "cause": "A step from P.4 to P.6 was not run.",
+          "fix": "Run the step that makes the file, or read the saved copies of steps P.5 and P.6."
+        },
+        {
+          "symptom": "`The lead variant ... is not in the summary statistics`",
+          "cause": "The loci of step P.1 come from another run.",
+          "fix": "Run steps P.1 to P.6 again from your own step 6.8."
+        },
+        {
+          "symptom": "`Ensembl did not answer as expected`",
+          "cause": "The service is busy or down.",
+          "fix": "Wait a few minutes and run the chunk again, or read `data/course/module_p/sP-9_nearest_genes.tsv`."
+        }
+      ]
+    }
+  },
+  "lab_report": "Write a lab report of one page on the post-GWAS analysis of module P. Use your results sheet and the files of steps P.1 to P.9.\n\n1. Give the locus table of step P.9 for the three loci, with the effect allele, the odds ratio and its 95% confidence interval, the p-value and the size of the credible set.\n2. Say in two sentences how many signals each locus holds and how you know (step P.2). Give the residual p-value of L3 and how often a value this small arises by chance.\n3. Explain why the credible sets of L1 and L2 hold one variant, and what imputation could change.\n4. For L3, list the lines of evidence of steps P.4 to P.6 and the gene each points to. Align the alleles before you compare a GWAS effect with an eQTL.\n5. Write the footnote of the table: genome build, model and covariates, threshold, locus window, prior, and the release and date of every public resource.\n6. End with one sentence on what the public records can and cannot say about a simulated signal."
+}

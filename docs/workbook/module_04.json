@@ -1,0 +1,395 @@
+{
+  "session_plan": {
+    "time": "About 45 minutes for the commands, plus 30 minutes for the exercises. Step 4.5 is the slowest, because it reads a large table.",
+    "you_produce": "The checkpoint of step 4.6, with 1,844 samples and 238,513 variants, and a results sheet with the number of variants removed at each step and the reason.",
+    "before_you_start": [
+      "Open the course project, `GWAS_course.Rproj`, in RStudio.",
+      "Finish module 3. The files of step 3.8 (`results/guided/s3-8_state.pgen`, `.pvar` and `.psam`) must be in your results folder. If they are missing, run `restore_checkpoint(\"4.1\")` in an empty work folder.",
+      "Remember the phenotype code of the course: in the Disease column, 1 means a control and 2 means a case. Steps 4.2 and 4.4 depend on it.",
+      "Read sections 3 and 4 of the module 4 study guide before steps 4.1 and 4.2, and sections 6 and 7 before step 4.4.",
+      "Have a pen ready. Counts in this workbook use a comma for thousands (295,559); R prints the same number as 295559."
+    ]
+  },
+  "steps": {
+    "4.1": {
+      "record": [
+        {
+          "label": "Variants removed by `--geno 0.02`",
+          "expected": "801",
+          "unit": "variants"
+        },
+        {
+          "label": "Variants that remain",
+          "expected": "295,559",
+          "unit": "variants"
+        },
+        {
+          "label": "Samples that remain",
+          "expected": "1,844",
+          "unit": "samples"
+        }
+      ],
+      "look_at": "The Console shows the PLINK command and the last lines of its messages. Find the line that ends with `variants removed due to missing genotype data (--geno).` The full messages are in `results/guided/s4-1_state.console.txt`; open it from the Files pane of RStudio.",
+      "exercises": [
+        {
+          "kind": "predict",
+          "question": "The simulation planted 800 low-call variants, and the filter removes 801. Before you look at the trial table of this step, guess how many variants `--geno 0.10` would remove. Why?",
+          "answer": "None. Step 3.1 already removed every variant with more than 10% missing calls (`--geno 0.10` at 3.1), so no variant above that limit is left. The trial table of the lesson confirms 0 at 0.10 and at 0.20."
+        },
+        {
+          "kind": "interpret",
+          "question": "A variant is called in 1,808 of the 1,844 samples. Does it pass step 4.1? Show the calculation.",
+          "answer": "Its missing rate is 36 / 1,844 = 0.0195, or 1.95%. This is not more than 2%, so the variant passes. One more missing call (37 / 1,844 = 2.01%) would remove it."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`Some saved files from step 3.8 are missing: ...`",
+          "cause": "Module 3 is not finished in this results folder, or the working folder is not the course project.",
+          "fix": "Check with `getwd()` that R works in the project folder (the folder with `config.R`). Finish module 3, or run `restore_checkpoint(\"4.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "`PLINK stopped. Read results/guided/s4-1_state.console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file or a file from another step.",
+          "fix": "Open `results/guided/s4-1_state.console.txt` in the Files pane and read the first line that starts with `Error`. Check that step 3.8 finished without errors, then run this step again."
+        },
+        {
+          "symptom": "`Unexpected counts at step 4.1: ...` followed by two numbers that differ from the expected samples and variants",
+          "cause": "The input is not the state of step 3.8 of this data release, or an earlier step ran with a changed command or threshold.",
+          "fix": "Run `check_step(\"3.8\")` to see which earlier state differs. Run the earlier steps of module 4 again in order, without changes, or restart the module with `restore_checkpoint(\"4.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "The Console shows `+` at the start of the line and nothing happens",
+          "cause": "Part of the chunk was pasted, so R waits for a closing bracket or quote.",
+          "fix": "Press Esc in the Console. Copy the whole chunk again, from the first line to the last, and paste it once."
+        }
+      ]
+    },
+    "4.2": {
+      "record": [
+        {
+          "label": "Variants with a missingness-test p-value below 1 × 10⁻⁵",
+          "expected": "120",
+          "unit": "variants"
+        },
+        {
+          "label": "Variants that remain",
+          "expected": "295,439",
+          "unit": "variants"
+        }
+      ],
+      "look_at": "Open `results/guided/s4-2_missing.missing` in the Files pane. Each row is one variant: the share of missing calls in cases and in controls, and the p-value of the test in the column `P`. The list of removed variants is `results/guided/s4-2_exclude.txt`, one ID per line. In the Console, `head(x)` shows the first rows of the test table that R read.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Count the variants below the cutoff in the table that R read: `sum(p < 1e-5, na.rm = TRUE)`. Does the number match the variants removed at this step?",
+          "answer": "Yes: 120. The exclusion list holds exactly these variants, and the second PLINK command removes them."
+        },
+        {
+          "kind": "run",
+          "question": "Reproduce the worked example of the study guide (27 missing calls in 1,000 cases, none in 1,000 controls): `fisher.test(matrix(c(27, 973, 0, 1000), nrow = 2))$p.value`. Would this variant be removed at step 4.2?",
+          "answer": "R prints about 1.2e-08, the value in the study guide. This is below 1 × 10⁻⁵, so the variant would be removed, although its overall call rate (98.65%) passes step 4.1."
+        },
+        {
+          "kind": "interpret",
+          "question": "A variant has 1% missing calls in cases and 1% in controls. Can it fail this test? Can it still bias the association?",
+          "answer": "It cannot fail: the missingness is the same in both groups. It can still bias the association if the missing calls fall mainly in one genotype and that genotype is harder to call in one group. The test detects unequal amounts of missing calls, not every form of genotype-dependent missingness."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`PLINK stopped. Read results/guided/s4-2_missing.console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file or a file from another step.",
+          "fix": "Open `results/guided/s4-2_missing.console.txt` in the Files pane and read the first line that starts with `Error`. Check that step 4.1 finished without errors, then run this step again."
+        },
+        {
+          "symptom": "PLINK reports that no case/control phenotype is loaded, or the test table is empty",
+          "cause": "The Disease column is missing from the PSAM file, so PLINK cannot form two groups. This happens when step 2.7 was skipped or an old copy of the data is used.",
+          "fix": "Open `results/guided/s4-1_state.psam` and check that it has a Disease column with the values 1 and 2. If it does not, run `restore_checkpoint(\"4.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "`Unexpected counts at step 4.2: ...` followed by two numbers that differ from the expected samples and variants",
+          "cause": "The input is not the state of step 4.1 of this data release, or an earlier step ran with a changed command or threshold.",
+          "fix": "Run `check_step(\"4.1\")` to see which earlier state differs. Run the earlier steps of module 4 again in order, without changes, or restart the module with `restore_checkpoint(\"4.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "The Console shows `+` at the start of the line and nothing happens",
+          "cause": "Part of the chunk was pasted, so R waits for a closing bracket or quote.",
+          "fix": "Press Esc in the Console. Copy the whole chunk again, from the first line to the last, and paste it once."
+        }
+      ]
+    },
+    "4.3": {
+      "record": [
+        {
+          "label": "Variants removed by `--maf 0.01`",
+          "expected": "56,420",
+          "unit": "variants"
+        },
+        {
+          "label": "Variants that remain",
+          "expected": "239,019",
+          "unit": "variants"
+        }
+      ],
+      "look_at": "The Console line that ends with `variants removed due to allele frequency threshold(s)`. The full messages are in `results/guided/s4-3_state.console.txt`.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "Use the trial table of this step. How many variants have a MAF between 0.1% and 1%? How many copies of the minor allele does a variant with a MAF of 0.5% carry in 1,844 people?",
+          "answer": "56,420 − 33,951 = 22,469 variants. A MAF of 0.5% gives 2 × 1,844 × 0.005 = 18.4, about 18 copies, almost all in heterozygotes."
+        },
+        {
+          "kind": "predict",
+          "question": "Module 5 removes 33 ancestry outliers. Would a MAF filter run after module 5 remove exactly 56,420 variants? Explain.",
+          "answer": "Not necessarily. The MAF is computed in the samples analysed. Removing samples changes the allele counts, so variants close to 1% can move above or below the limit."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`PLINK stopped. Read results/guided/s4-3_state.console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file or a file from another step.",
+          "fix": "Open `results/guided/s4-3_state.console.txt` in the Files pane and read the first line that starts with `Error`. Check that step 4.2 finished without errors, then run this step again."
+        },
+        {
+          "symptom": "Far more variants are removed than 56,420, for example about 156,000",
+          "cause": "A different limit was typed, such as `0.05` instead of `0.01`.",
+          "fix": "Compare your number with the trial table of this step to find the limit you used. Run the step again with the exact command of the lesson."
+        },
+        {
+          "symptom": "`Unexpected counts at step 4.3: ...` followed by two numbers that differ from the expected samples and variants",
+          "cause": "The input is not the state of step 4.2 of this data release, or an earlier step ran with a changed command or threshold.",
+          "fix": "Run `check_step(\"4.2\")` to see which earlier state differs. Run the earlier steps of module 4 again in order, without changes, or restart the module with `restore_checkpoint(\"4.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "The Console shows `+` at the start of the line and nothing happens",
+          "cause": "Part of the chunk was pasted, so R waits for a closing bracket or quote.",
+          "fix": "Press Esc in the Console. Copy the whole chunk again, from the first line to the last, and paste it once."
+        }
+      ]
+    },
+    "4.4": {
+      "record": [
+        {
+          "label": "Controls used for the test (value 1 in Disease)",
+          "expected": "920",
+          "unit": "people"
+        },
+        {
+          "label": "Cutoff applied by the course rule",
+          "expected": "1e-6 (0.000001)",
+          "unit": "p-value"
+        },
+        {
+          "label": "Variants removed",
+          "expected": "167",
+          "unit": "variants"
+        },
+        {
+          "label": "Variants that remain",
+          "expected": "238,852",
+          "unit": "variants"
+        }
+      ],
+      "look_at": "Open `results/guided/s4-4_hardy.hardy` in the Files pane. Each row is one variant tested in the controls. `HOM_A1_CT`, `HET_A1_CT` and `TWO_AX_CT` are the three genotype counts, `O(HET_A1)` and `E(HET_A1)` are the observed and expected heterozygote proportions, and `MIDP` is the mid-p value. The list of controls is `results/guided/s4-4_controls.txt` and the removed variants are in `results/guided/s4-4_exclude.txt`.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Check the controls and the cutoff: `sum(psam$Disease == \"1\")` and `range(cutoff)`. Why is the cutoff the same for every variant?",
+          "answer": "920 controls, and the cutoff is 1e-06 for every variant. The rule gives 10⁻⁶ whenever 1,000 controls or fewer have a call, and no variant has more than 920."
+        },
+        {
+          "kind": "run",
+          "question": "Compute the chi-square statistic of Question 4 of the study guide (300 AA, 60 AB, 40 BB): `chisq.test(c(300, 60, 40), p = c(0.825^2, 2 * 0.825 * 0.175, 0.175^2))`. Compare the statistic with 92.4. Why does R report `df = 2`?",
+          "answer": "R prints `X-squared = 92.36`, the value in the guide. R uses 2 degrees of freedom because it does not know that the allele frequency was estimated from the same counts. The Hardy-Weinberg test has 1 degree of freedom: `pchisq(92.36, df = 1, lower.tail = FALSE)` gives about 7.2e-22."
+        },
+        {
+          "kind": "run",
+          "question": "Compute F for the failing variants: `f <- 1 - as.numeric(hwe[[\"O(HET_A1)\"]]) / as.numeric(hwe[[\"E(HET_A1)\"]])`, then `summary(f[!is.na(p) & p < cutoff])`. Are most failures a deficit or an excess of heterozygotes? What causes each?",
+          "answer": "A positive F means fewer heterozygotes than expected: heterozygotes called as homozygotes, or a mixture of populations among the controls. A negative F means an excess of heterozygotes, for example two clusters merged into the heterozygote class or a probe that also binds a similar sequence. Write down how many of the 167 values are positive with `sum(f[!is.na(p) & p < cutoff] > 0)`."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "The step removes a number of variants different from 167, and `controls.txt` does not contain 920 people",
+          "cause": "Cases and controls were swapped. PLINK codes 1 = control and 2 = case; a changed command that keeps `\"2\"` tests the cases.",
+          "fix": "Run `sum(psam$Disease == \"1\")`: it must print 920. Use the command of the lesson exactly, then run the step again."
+        },
+        {
+          "symptom": "`Error: !any(c(\"rs4988235\", \"rs12913832\", \"rs1426654\") %in% retained) is not TRUE`",
+          "cause": "At least one of the three named variants is still in the data, so the Hardy-Weinberg filter did not run as in the course.",
+          "fix": "Check `range(cutoff)` (1e-06) and the controls (920). Run the step again from the beginning of the chunk."
+        },
+        {
+          "symptom": "In a terminal, `plink2 --hwe 1e-10 midp` stops with an error about a threshold that is too strict",
+          "cause": "PLINK 2 refuses `--hwe` cutoffs that are suspiciously strict for the sample size. The course never uses `--hwe`; it filters the `--hardy midp` table in R.",
+          "fix": "Use the R chunk of the lesson. For terminal trials, read the `--hwe` entry of the PLINK 2 manual (value `k` or the modifier `keep-fewhet`)."
+        },
+        {
+          "symptom": "`PLINK stopped. Read results/guided/s4-4_hardy.console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file or a file from another step.",
+          "fix": "Open `results/guided/s4-4_hardy.console.txt` in the Files pane and read the first line that starts with `Error`. Check that step 4.3 finished without errors, then run this step again."
+        },
+        {
+          "symptom": "`Unexpected counts at step 4.4: ...` followed by two numbers that differ from the expected samples and variants",
+          "cause": "The input is not the state of step 4.3 of this data release, or an earlier step ran with a changed command or threshold.",
+          "fix": "Run `check_step(\"4.3\")` to see which earlier state differs. Run the earlier steps of module 4 again in order, without changes, or restart the module with `restore_checkpoint(\"4.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "4.5": {
+      "record": [
+        {
+          "label": "Variants removed for impossible calls on X, Y or MT",
+          "expected": "33",
+          "unit": "variants"
+        },
+        {
+          "label": "Variants that remain after the sex-chromosome check",
+          "expected": "238,819",
+          "unit": "variants"
+        },
+        {
+          "label": "Matching duplicate pairs (one copy kept)",
+          "expected": "280",
+          "unit": "pairs"
+        },
+        {
+          "label": "Disagreeing duplicate pairs (both copies removed)",
+          "expected": "13",
+          "unit": "pairs"
+        },
+        {
+          "label": "Duplicate entries removed",
+          "expected": "306",
+          "unit": "entries"
+        },
+        {
+          "label": "Variants at the end of step 4.5",
+          "expected": "238,513",
+          "unit": "variants"
+        }
+      ],
+      "look_at": "Three files in the Files pane: `results/guided/s4-5_sexchr.raw` (the exported X, Y and MT genotypes, one row per person), `results/guided/s4-5_exclude.txt` (the 33 variants removed) and the duplicate report written by `--rm-dup list` next to `results/guided/s4-5_state.pvar`. Open `results/guided/s4-5_state.pvar` and look at the ID column: every name now has the form chromosome:position:REF:ALT.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Count the removed variants by chromosome: `table(chromosome[wrong > 0.01])`. Do the three numbers add up to the variants removed by the check?",
+          "answer": "Yes: the three counts (X, Y and MT) add up to 33. Write the three numbers on your results sheet. The rule differs by chromosome: men only for non-PAR X, women only for Y, everyone for MT."
+        },
+        {
+          "kind": "interpret",
+          "question": "Explain why the step removes 306 entries from 280 matching pairs and 13 disagreeing pairs. Which copy would you keep if one copy of a disagreeing pair had a strong association p-value?",
+          "answer": "306 = 280 + 2 × 13: one copy of each matching pair and both copies of each disagreeing pair. Neither copy is kept. The genotypes alone do not show which copy is right, and choosing by the p-value would make the QC depend on the result."
+        },
+        {
+          "kind": "predict",
+          "question": "Two probes of the same site were imported with REF and ALT in opposite order. Would `--set-all-var-ids @:#:$r:$a` give them the same name?",
+          "answer": "No. They get names such as `3:1000:A:G` and `3:1000:G:A`, so `--rm-dup` never compares them. Setting REF from the reference genome before the renaming solves this. See the duplicate section of the study guide."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`Error: all(guided_counts(sex_state) == c(1844, 238819)) is not TRUE`",
+          "cause": "The sex-chromosome check removed a different number of variants. The input is not the state of step 4.4, or the recorded sex is missing from the PSAM file.",
+          "fix": "Run `check_step(\"4.4\")`. Check that `results/guided/s4-4_state.psam` has a SEX column with 1 and 2. Run step 4.4 again if needed, then this step."
+        },
+        {
+          "symptom": "In a terminal, the new IDs look like `1:12345::` or the shell reports an error at `--set-all-var-ids`",
+          "cause": "The shell replaced `$r` and `$a` because the template was not in quotes.",
+          "fix": "Write the template in single quotes on macOS and Linux (`'@:#:$r:$a'`) and in double quotes in the Windows command prompt. The R chunk needs no change."
+        },
+        {
+          "symptom": "R stops with a memory error, or the step runs for more than ten minutes",
+          "cause": "The exported table is large, and other programs use the memory of the laptop.",
+          "fix": "Close other programs and run the chunk again. Do not interrupt PLINK while it writes files."
+        },
+        {
+          "symptom": "`PLINK stopped. Read results/guided/s4-5_sexchr.console.txt before continuing.`",
+          "cause": "PLINK found an error, for example a missing input file or a file from another step.",
+          "fix": "Open `results/guided/s4-5_sexchr.console.txt` in the Files pane and read the first line that starts with `Error`. Check that step 4.4 finished without errors, then run this step again."
+        },
+        {
+          "symptom": "`Unexpected counts at step 4.5: ...` followed by two numbers that differ from the expected samples and variants",
+          "cause": "The input is not the state of step 4.4 of this data release, or an earlier step ran with a changed command or threshold.",
+          "fix": "Run `check_step(\"4.4\")` to see which earlier state differs. Run the earlier steps of module 4 again in order, without changes, or restart the module with `restore_checkpoint(\"4.1\")` in an empty work folder."
+        }
+      ]
+    },
+    "4.6": {
+      "record": [
+        {
+          "label": "Samples at the end of module 4",
+          "expected": "1,844",
+          "unit": "samples"
+        },
+        {
+          "label": "Variants at the end of module 4",
+          "expected": "238,513",
+          "unit": "variants"
+        },
+        {
+          "label": "Variants removed in module 4 (296,360 minus the variants that remain)",
+          "expected": "57,847",
+          "unit": "variants"
+        }
+      ],
+      "look_at": "The messages of `check_step(\"4.6\")` in the Console. They must end with `Step 4.6 matches its supplied checkpoint.` The full checkpoint is in the folder `checkpoints/4.6/` inside your results folder, and `step_counts.tsv` lists the samples and variants of every step.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "Add up the variants removed at steps 4.1 to 4.5. Is the total equal to 296,360 minus 238,513? Which filter removed the most variants, and is it the most important one?",
+          "answer": "801 + 120 + 56,420 + 167 + 33 + 306 = 57,847, and 296,360 − 238,513 = 57,847. The MAF filter removed the most, but for lack of information. The call-rate, missingness and Hardy-Weinberg filters removed few variants, and those are the ones most likely to create false associations."
+        },
+        {
+          "kind": "interpret",
+          "question": "Name one source of false associations that module 4 does not address.",
+          "answer": "Differences in ancestry between cases and controls (population structure). Module 5 studies it. Some measurement errors also pass every filter, as the mild Hardy-Weinberg errors at step 4.4 show."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`Some files differ. Check the input checkpoint, software version and command options. Keep your current files for diagnosis.`",
+          "cause": "A file of the checkpoint differs from the course files, for example because a step ran with a changed threshold or another PLINK build.",
+          "fix": "Read which file differs. Compare your PLINK version with the version in `config.R`. Run module 4 again from step 4.1 in an empty work folder, after `restore_checkpoint(\"4.1\")`."
+        },
+        {
+          "symptom": "`Snapshot copy failed.`",
+          "cause": "R could not copy the files of step 4.5, for example because the disk is full or the files are missing.",
+          "fix": "Check the free space and that `results/guided/s4-5_state.pgen`, `.pvar` and `.psam` exist. Then run the step again."
+        }
+      ]
+    }
+  },
+  "lab_report": "Write a lab report of one page on the variant quality control of module 4. Use your results sheet.\n\n1. Draw a flow of the variants, from the 296,360 variants of checkpoint 3.8 to the 238,513 that remain. Give one box for each filter, with the number removed and the number that remain.\n2. For each filter, give the rule in one sentence and its threshold (for example, at most 2% missing calls).\n3. Explain why the Hardy-Weinberg test is run in the 920 controls only, and why its cutoff depends on the number of controls.\n4. Explain the difference between a filter that removes variants for lack of information and a filter that removes measurement errors, with one example of each.\n5. Name one limit of the checks of module 4, for example variants that are not tested (the PAR variants and chromosome X at step 4.4) or errors that pass every filter."
+}

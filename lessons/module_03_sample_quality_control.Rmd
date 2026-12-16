@@ -579,7 +579,7 @@ We look for samples with too many or too few heterozygous calls. We use only the
 
 A heterozygote carries two different alleles at a site. PLINK's F statistic compares the homozygosity that we observe with the homozygosity that we expect from the allele frequencies.
 
-A negative F can mean too much heterozygosity. One possible cause is [contamination](../docs/glossary.md#contamination), which means that the sample is mixed with DNA from another person. A high positive F can come from parents who are related to each other. It can also come from [population structure](../docs/glossary.md#population-stratification) (groups with different ancestry) or from technical effects.
+A negative F can mean too much heterozygosity. One possible cause is [contamination](../docs/glossary.md#contamination), which means that the sample is mixed with DNA from another person. Another cause is mixed ancestry: a person whose ancestors came from different populations can look too heterozygous when the expected values come from the allele frequencies of the whole cohort. In these simulated data, the low-F wells include both kinds. A high positive F can come from parents who are related to each other. It can also come from [population structure](../docs/glossary.md#population-stratification) (groups with different ancestry) or from technical effects.
 
 We remove samples with an F below the mean minus three population [standard deviations](../docs/glossary.md#standard-deviation). The standard deviation (SD) shows how spread out the values are. We flag samples with an F above the mean plus three standard deviations for review.
 
@@ -893,7 +893,7 @@ We compare the call rate of each plate. A plate is a tray of 96 wells. We remove
 
 ### Why
 
-Samples that are processed together can share the same technical faults (artefacts). We call this a batch effect. We compare the laboratory groups with the call rate and with the heterozygosity.
+Samples that are processed together can share the same technical faults (artefacts). We call this a batch effect. We compare the plates by the median call rate of their samples. This step does not compare heterozygosity between plates.
 
 A plate with many cases must not be removed only because it has many cases. Here we remove a plate because its technical measurements are poor.
 
@@ -901,7 +901,7 @@ After you remove any batch, check again how cases and controls are spread across
 
 ### You need
 
-State 3.6 and the sample sheet from step 1.4. You also need the heterozygosity report from step 3.5.
+State 3.6 and the sample sheet from step 1.4.
 
 ### Command
 
