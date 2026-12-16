@@ -6,7 +6,7 @@
   "anchor": "step-a-6",
   "title": "Reading the classic review",
   "source": "lessons/module_A_imputation.Rmd",
-  "source_sha256": "024a7212867c7c5c533f6a6d65bd89817a8b167aeb570611dd0962dfcb49e8ef",
+  "source_sha256": "5618219cf4ff4dfaa6a502ba3e4e247bb7c263183597734ef9b39c923ce840e8",
   "verification": "manual_required",
   "blocks": {
     "what_we_do": "Reading, about 5 minutes. You can come back to it later.\n\nRead Marchini J, Howie B. Genotype imputation for genome-wide association studies. Nat Rev Genet. 2010;11:499-511 ([doi:10.1038/nrg2796](https://doi.org/10.1038/nrg2796)), with the guide below.",

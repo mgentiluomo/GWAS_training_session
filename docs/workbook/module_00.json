@@ -1,0 +1,412 @@
+{
+ "session_plan": {
+  "time": "About 90 minutes. Package installation at step 0.5 and the data download at step 0.7 take the longest.",
+  "you_produce": "A working course project: R, RStudio and PLINK 2 installed, the course data verified in `data/course/` (108 files), the message `Preflight passed.`, and a record of your computer and software versions for every later lab report.",
+  "before_you_start": [
+   "Request the course password early. University of Pisa users use the data access form with an address at `unipi.it` or one of its subdomains. Other readers write to the course author. You need the password only at step 0.7.",
+   "Use a computer on which you may install programs, with a stable internet connection.",
+   "Keep your system language and decimal settings as they are. The course works with them.",
+   "Have a pen ready. Never write the password in this workbook."
+  ]
+ },
+ "steps": {
+  "0.1": {
+   "look_at": "Windows: Settings, System, About, line \"System type\". Mac: Apple menu, About This Mac, line \"Chip\" (Apple M1, M2, M3 or M4 means Apple Silicon) or \"Processor\" (an Intel Mac). After the installation, open R once: its window shows the version and a `>` prompt.",
+   "record": [
+    {
+     "label": "Operating system and its version",
+     "expected": "Your own value (for example Windows 11 or macOS 15)",
+     "unit": "text"
+    },
+    {
+     "label": "Processor type: Intel or AMD (x86-64), or Apple Silicon (arm64)",
+     "expected": "Your own value",
+     "unit": "text"
+    },
+    {
+     "label": "Name of the R installer file that you downloaded",
+     "expected": "Your own value; on a Mac it contains `arm64` for Apple Silicon or `x86_64` for Intel",
+     "unit": "file name"
+    }
+   ],
+   "exercises": [
+    {
+     "kind": "interpret",
+     "question": "About This Mac shows the line \"Chip: Apple M3\". The CRAN page offers two `.pkg` files, one with `arm64` and one with `x86_64` in its name. Which do you choose, and what would you see at step 0.4 if you chose the other one?",
+     "answer": "The `arm64` file, because the M3 is an Apple Silicon chip. With the `x86_64` file, R runs through a translation layer, and at step 0.4 `Sys.info()` reports `x86_64` as the machine. R still works, but the arm64 installer is the one that matches the processor."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "The computer refuses to install R, or asks for an administrator password that you do not have.",
+     "cause": "A managed computer, for example a university or company laptop.",
+     "fix": "Ask the instructor or your institution's support team for an approved installation. Do not change your system language."
+    },
+    {
+     "symptom": "You cannot tell which processor your computer has.",
+     "cause": "Menu names depend on the system and its language.",
+     "fix": "Continue with steps 0.2 to 0.4. The command `Sys.info()` at step 0.4 prints the processor type."
+    }
+   ]
+  },
+  "0.2": {
+   "look_at": "The RStudio window has several panes. Find the pane titled Console: it shows a `>` prompt. Next to its tab is a tab called Terminal. The course runs every R command in the Console, never in the Terminal.",
+   "record": [
+    {
+     "label": "Symbol shown at the start of the empty line in the Console",
+     "expected": "`>`",
+     "unit": "symbol"
+    }
+   ],
+   "exercises": [
+    {
+     "kind": "interpret",
+     "question": "A classmate opens a program that shows a `>` prompt but has no Files pane and no Terminal tab. Which program did they open, and which step installs the one they need?",
+     "answer": "They opened R on its own, not RStudio. RStudio, installed at step 0.2, shows the Console together with the editor, the Files pane and the Terminal tab."
+    },
+    {
+     "kind": "predict",
+     "question": "You type `2 + (3` in the Console and press Enter. What does the Console show, and how do you get back to an empty `>` prompt?",
+     "answer": "The prompt changes to `+`, because the bracket is not closed and R waits for the rest of the command. Pressing Escape cancels the command and brings back `>`."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "RStudio starts with a message that it cannot find R.",
+     "cause": "R is missing, or R was installed for another processor.",
+     "fix": "Install R from step 0.1 with the file for your processor, then restart RStudio."
+    },
+    {
+     "symptom": "The Console shows `+` and nothing runs.",
+     "cause": "An unclosed bracket or quotation mark in the last command.",
+     "fix": "Press Escape, then paste the whole command again."
+    }
+   ]
+  },
+  "0.3": {
+   "look_at": "Open the extracted folder in File Explorer or Finder. It must contain `config.R`, `GWAS_course.Rproj` and the folders `R`, `lessons`, `notebooks` and `scripts`. Look at the full path in the address bar.",
+   "record": [
+    {
+     "label": "Full path of your project folder",
+     "expected": "Your own value; the standard paths are `C:/GWAS_course` (Windows) and `~/GWAS_course` (macOS and Linux)",
+     "unit": "path"
+    },
+    {
+     "label": "Does the path contain OneDrive, iCloud, a space or a non-English letter? (yes or no)",
+     "expected": "No, in the standard paths",
+     "unit": "yes/no"
+    }
+   ],
+   "exercises": [
+    {
+     "kind": "interpret",
+     "question": "Three students extracted the project to `C:/GWAS_course`, to `C:/Users/Ana/OneDrive/Desktop/GWAS_course` and to `C:/GWAS_course-2026.4.1/GWAS_course`. Which folder follows the course standard, and what can go wrong with each of the other two?",
+     "answer": "`C:/GWAS_course` is the standard. The OneDrive folder is synchronised, so the synchronisation can hold large files while PLINK writes them, and the user name may contain accented letters. The third folder works, but the extra outer folder makes the path differ from every example in the course, which makes comparisons harder."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "On Windows the project ends up in `C:\\GWAS_course-2026.4.1\\GWAS_course`.",
+     "cause": "\"Extract All\" proposes a new folder named after the ZIP file, and the ZIP already contains its own `GWAS_course` folder.",
+     "fix": "Extract again and choose `C:\\` as the destination, so that the result is `C:\\GWAS_course`."
+    },
+    {
+     "symptom": "On a Mac the extracted folder is in Downloads.",
+     "cause": "Double-clicking the ZIP extracts it next to the ZIP file.",
+     "fix": "In Finder choose Go, Home, and drag the `GWAS_course` folder there. Avoid Desktop and Documents if iCloud Drive synchronises them."
+    },
+    {
+     "symptom": "`config.R` is missing from the folder.",
+     "cause": "A single notebook or web page was downloaded instead of the project ZIP.",
+     "fix": "Download the project ZIP of step 0.3 and extract the whole folder."
+    }
+   ]
+  },
+  "0.4": {
+   "look_at": "The output in the Console. The first line is the path of the project folder. `stopifnot` prints nothing when the files exist. Then come `sysname`, `release` and `machine`, the R version and `[1] 5`. In the Files pane, the list shows the project folders.",
+   "record": [
+    {
+     "label": "Output of `getwd()`",
+     "expected": "The path of your project folder",
+     "unit": "path"
+    },
+    {
+     "label": "`machine` printed by `Sys.info()`",
+     "expected": "`x86-64` on Windows, `arm64` on an Apple Silicon Mac, `x86_64` on an Intel Mac or on Linux",
+     "unit": "text"
+    },
+    {
+     "label": "R version printed by `R.version.string`",
+     "expected": "Your own value (the Windows validation used R 4.5.2)",
+     "unit": "version"
+    },
+    {
+     "label": "Result of `2 + 3`",
+     "expected": "`[1] 5`",
+     "unit": "output"
+    }
+   ],
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "Predict, then run in the Console: `file.exists(\"R/course.R\")` and `file.exists(\"../R/course.R\")`. Why do the two answers differ?",
+     "answer": "The first gives `TRUE`: the path is read from the project root, which contains `R/course.R`. The second gives `FALSE` (unless the parent folder happens to hold another copy), because `..` means the folder above the project root. The same file name is found or not found depending on the working directory."
+    },
+    {
+     "kind": "interpret",
+     "question": "On a Mac with an Apple M2 chip, `Sys.info()` prints `sysname` \"Darwin\" and `machine` \"x86_64\". What does each value mean, and what should you change?",
+     "answer": "Darwin is the name of the core of macOS, so it is correct. `x86_64` means that the Intel build of R is running through a translation layer. Install the `arm64` R file from step 0.1 and reopen RStudio. The PLINK helper still copies the arm64 build of PLINK, but R itself should match the processor."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: file.exists(\"config.R\") is not TRUE`",
+     "cause": "R was started without the project, so the working directory is another folder, for example Documents.",
+     "fix": "Close RStudio and double-click `GWAS_course.Rproj` in the project folder. Check `getwd()` again."
+    },
+    {
+     "symptom": "`Error: '\\U' used without hex digits in character string`",
+     "cause": "A Windows path with backslashes, such as `\"C:\\Users\\ana\"`, was typed in R.",
+     "fix": "Use forward slashes, as in `\"C:/Users/ana\"`. Course commands need no personal path at all."
+    },
+    {
+     "symptom": "The `.Rproj` file opens in a text editor, not in RStudio.",
+     "cause": "The file extension is not linked to RStudio.",
+     "fix": "Start RStudio and choose File, Open Project, then select `GWAS_course.Rproj`."
+    }
+   ]
+  },
+  "0.5": {
+   "look_at": "The Console while the packages install: red text is often normal progress information. Wait for the `>` prompt. Then open the Packages pane (next to Files) and search for `archive`, `digest` and `getPass`.",
+   "record": [
+    {
+     "label": "Last line printed before the `>` prompt",
+     "expected": "`Course packages are ready.` (or only the `>` prompt if every package was already installed)",
+     "unit": "text"
+    }
+   ],
+   "exercises": [
+    {
+     "kind": "predict",
+     "question": "You run the three lines of step 0.5 a second time. Will R download the packages again? What do you expect to see?",
+     "answer": "No. Packages that are already installed need no download, so the `>` prompt returns quickly. This is why the command can be repeated safely."
+    },
+    {
+     "kind": "interpret",
+     "question": "Which of the five packages is needed for each of these actions at step 0.7: asking for the password without showing it, checking SHA-256 values, opening the encrypted ZIP?",
+     "answer": "`getPass` asks for the password, `digest` computes the SHA-256 values and `archive` opens the encrypted ZIP. `knitr` and `rmarkdown` are used only when a notebook is rendered."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "R asks \"Would you like to use a personal library instead?\"",
+     "cause": "R was installed for all users and its own library folder is read-only.",
+     "fix": "Answer `yes`, then accept the proposed folder."
+    },
+    {
+     "symptom": "A warning that contains \"unable to access index for repository\".",
+     "cause": "No connection to the package server, often because of a proxy on a university network.",
+     "fix": "Try another network, or ask support for the proxy setting. Then run the step again."
+    },
+    {
+     "symptom": "On Linux: `A matching Linux binary package is unavailable, or installation failed.`",
+     "cause": "No ready-made package for your distribution, and the system libraries for a source build are missing.",
+     "fix": "Follow the `apt` command printed by R, or ask your system administrator. See `R/package_setup.R` for the libraries."
+    }
+   ]
+  },
+  "0.6": {
+   "look_at": "The single line that R prints. It names the build in brackets, for example `windows-x86_64` or `macos-arm64`. Then open the `bin` folder in the Files pane: it now holds `plink2.exe` (Windows) or `plink2` (macOS, Linux).",
+   "record": [
+    {
+     "label": "Line printed by `prepare_course_plink()`",
+     "expected": "`PLINK 2 2.0.0-b.1.4 is ready in bin/ (windows-x86_64, from the package).` with the name of your system in brackets",
+     "unit": "text"
+    },
+    {
+     "label": "Build named in brackets",
+     "expected": "`windows-x86_64`, `macos-arm64`, `macos-x86_64` or `linux-x86_64`",
+     "unit": "text"
+    }
+   ],
+   "exercises": [
+    {
+     "kind": "predict",
+     "question": "You run `prepare_course_plink()` a second time. Which line do you expect?",
+     "answer": "`The course PLINK 2 program is already in bin/ and has the expected version.` The helper checks the file and its version, and copies nothing."
+    },
+    {
+     "kind": "interpret",
+     "question": "R prints `A different PLINK 2 program is already in bin/. It was not changed.` What happened, and what do you do if you want the course version?",
+     "answer": "A PLINK 2 file that is not the course build, for example one downloaded by hand, is already in `bin/`. The helper never overwrites it. Move that file out of `bin/` and run the step again."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "macOS shows a warning about `bin/plink2`, or R reports that macOS may have blocked the program.",
+     "cause": "The quarantine mark that macOS adds to files from the internet.",
+     "fix": "Choose \"Done\", not \"Move to Bin\". Open the Terminal tab of RStudio, next to the Console tab. Type `xattr -d com.apple.quarantine bin/plink2` there, then run the step again."
+    },
+    {
+     "symptom": "On Linux: `The Linux system is too old for this PLINK 2 program (message: Kernel too old or missing GLIBC).`",
+     "cause": "The system library glibc is older than version 2.31.",
+     "fix": "Ask the instructor or your system administrator for a newer system."
+    },
+    {
+     "symptom": "Windows shows \"Windows protected your PC\".",
+     "cause": "SmartScreen warns about a program that it does not know.",
+     "fix": "Choose \"More info\" and \"Run anyway\" if your institution permits it. Otherwise ask support."
+    },
+    {
+     "symptom": "`The PLINK 2 program does not match its pinned SHA-256 value. It was not copied.`",
+     "cause": "The file in the project folder is damaged or not the course build.",
+     "fix": "Download and extract the project ZIP of step 0.3 again, then run the step."
+    }
+   ]
+  },
+  "0.7": {
+   "look_at": "The masked prompt: nothing appears while you type the password, not even dots. After Enter, wait for the last line in the Console. Then open `data` and `course` in the Files pane.",
+   "record": [
+    {
+     "label": "Date of your password request",
+     "expected": "Your own value",
+     "unit": "date"
+    },
+    {
+     "label": "Release of the course data",
+     "expected": "`data-2026.1`",
+     "unit": "tag"
+    },
+    {
+     "label": "Last line printed by `download_course_data()`",
+     "expected": "`Course data are ready: 108 files verified.`",
+     "unit": "text"
+    },
+    {
+     "label": "Number of files verified",
+     "expected": "108",
+     "unit": "files"
+    }
+   ],
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "Run `digest::digest(\"AG\", algo = \"sha256\", serialize = FALSE)` and then the same command with `\"GA\"`. Write down the first eight characters of each result. What would a checksum made by adding the character codes give for the two texts?",
+     "answer": "The digests start with `9af9eef3` for AG and `0fbc2648` for GA, and nothing else in them matches. Adding the codes gives 65 + 71 = 136 for both texts, so a simple sum cannot see the swap."
+    },
+    {
+     "kind": "interpret",
+     "question": "Which of these may you send to a classmate by email: the project ZIP of step 0.3, the file `config.R`, the report files of the setup check, the password?",
+     "answer": "The project ZIP and `config.R` are public course code, so they may be shared. The setup check reports are made from the course data, which are not public, so keep them on your computer. The password is never shared, written down or sent: each student requests their own."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "The password prompt seems frozen: nothing appears while typing.",
+     "cause": "The masked prompt hides every character.",
+     "fix": "Type the password carefully and press Enter."
+    },
+    {
+     "symptom": "`The password is wrong. Check it for typing errors. If it still fails, ask the instructor.`",
+     "cause": "A typing error, or a password of another academic year.",
+     "fix": "Run the command again and type the password carefully. The password changes every academic year."
+    },
+    {
+     "symptom": "`A course download failed its SHA-256 check. Download again; ask the instructor if it still fails.`",
+     "cause": "A damaged or incomplete download.",
+     "fix": "Run `download_course_data()` again. Never bypass a checksum failure."
+    },
+    {
+     "symptom": "`The download stopped before the end.`",
+     "cause": "A slow or unstable connection.",
+     "fix": "Run the command again on a stable network, or use the local fallback with `download_course_data(zip_path = file.choose())` described below."
+    },
+    {
+     "symptom": "No email with the password arrives.",
+     "cause": "The form accepts only addresses at `unipi.it` and its subdomains.",
+     "fix": "Readers outside the University of Pisa write to the course author."
+    },
+    {
+     "symptom": "`Existing course data at ... could not be verified.`",
+     "cause": "Files in `data/course/` are missing or were changed, for example by saving them from a spreadsheet.",
+     "fix": "Run `download_course_data(overwrite = TRUE)`. The old folder is kept as a dated backup."
+    }
+   ]
+  },
+  "0.8": {
+   "look_at": "One line per check: `PASS: Session locale`, `PASS: R packages`, `PASS: PLINK executable and configuration`, `PASS: Matching genotype files` and `PASS: PLINK path read/write probe`, then `Preflight passed.` Open `results` and `guided` in the Files pane, then `software_versions.txt` and `preflight.txt`.",
+   "record": [
+    {
+     "label": "Tested PLINK version printed before the checks",
+     "expected": "`PLINK v2.0.0-b.1.4 (7 Nov 2026)`",
+     "unit": "text"
+    },
+    {
+     "label": "Number of lines that start with `PASS`",
+     "expected": "5",
+     "unit": "lines"
+    },
+    {
+     "label": "Final message",
+     "expected": "`Preflight passed.`",
+     "unit": "text"
+    },
+    {
+     "label": "Sample wells and variants in the starting data",
+     "expected": "2,016 sample wells and 299,523 variants",
+     "unit": "count"
+    },
+    {
+     "label": "Numeric locale line in `results/guided/software_versions.txt`",
+     "expected": "Your own value",
+     "unit": "text"
+    }
+   ],
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "Run `format(1234.5)` and `as.numeric(\"0,5\")` in the Console. What does each print, and what does this tell you about typing numbers in R on a computer set to Italian or Spanish?",
+     "answer": "`format(1234.5)` prints `\"1234.5\"` with a point, whatever the system language. `as.numeric(\"0,5\")` gives `NA` with a warning, because R does not read a comma as a decimal mark. In R, decimals are always typed with a point."
+    },
+    {
+     "kind": "predict",
+     "question": "A classmate runs the setup check before finishing step 0.7. Which checks still run, and which final message do they see?",
+     "answer": "The session locale, the R packages and the PLINK program are checked. The genotype check and the PLINK probe are skipped, and the final message is `Preflight passed with a warning: course data are missing.`"
+    },
+    {
+     "kind": "interpret",
+     "question": "Open `results/guided/software_versions.txt`. Which lines would you copy into a methods section so that another person could repeat your analysis, and which rule of reproducible research do they serve?",
+     "answer": "The PLINK version line, the R version and the locale lines. They serve the rule to archive the exact versions of external programs (Sandve and colleagues, rule 3), and together with each `.command.txt` file the rule to keep track of how every result was produced (rule 1)."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Preflight passed with a warning: course data are missing.`",
+     "cause": "Step 0.7 is not finished.",
+     "fix": "Finish step 0.7, then run the setup check again."
+    },
+    {
+     "symptom": "`Windows could not provide an ASCII path for PLINK. Use a simple project and output folder, such as C:/GWAS_course.`",
+     "cause": "The project path has non-English letters, and short names are switched off for the drive.",
+     "fix": "Move the project to `C:/GWAS_course` and open `GWAS_course.Rproj` from there."
+    },
+    {
+     "symptom": "`Your PLINK 2 version differs from the tested version: PLINK v2.0.0-b.1.4 (7 Nov 2026).`",
+     "cause": "A PLINK 2 file other than the course build is in `bin/`.",
+     "fix": "You can continue, but results may differ. To use the course build, move the file out of `bin/` and repeat step 0.6."
+    },
+    {
+     "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+     "cause": "PLINK could not read the input or write the report.",
+     "fix": "Open the `.console.txt` file named in the message and read its first error line. Check that the data of step 0.7 are complete."
+    },
+    {
+     "symptom": "R messages appear in Italian or Spanish, for example \"Avviso\" or \"Advertencia\".",
+     "cause": "R follows the system language for its own messages.",
+     "fix": "This is normal. To compare with this workbook, run `Sys.setenv(LANGUAGE = \"en\")`: R messages are then in English for the session. Course messages are always in English."
+    }
+   ]
+  }
+ },
+ "lab_report": "Write a lab report of one page on the preparation of your computer. Use your results sheet.\n\n1. Describe your computer: operating system, processor type and the value of `machine` printed at step 0.4.\n2. List the software and versions: R, RStudio and the PLINK 2 version line from `results/guided/software_versions.txt`.\n3. Give the path of your project folder and say why it is, or is not, outside synchronised folders.\n4. Report the line that confirmed the data (`Course data are ready: 108 files verified.`) and the final message of the setup check.\n5. Describe one problem that you met, or one from the troubleshooting tables, with its cause and the fix.\n6. Name two rules of Sandve and colleagues (study guide, module 0) and the course file that serves each of them.\n\nDo not write the password in the report."
+}

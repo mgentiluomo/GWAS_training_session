@@ -173,7 +173,7 @@ L2 has four genome-wide significant variants and L3 has three. Are these several
 How to read the result:
 
 - A new signal needs the same standard as the first one: a p-value below 5e-8 after conditioning.
-- A locus has about 40 to 90 variants, and we test three loci. With about 200 tests, a smallest p-value near 1e-3 or 1e-4 is expected by chance alone.
+- A locus has about 40 to 90 variants, and we test three loci. With about 200 tests, a smallest p-value near 1e-3 arises by chance alone in about one analysis in five, and one near 1e-4 in about one in fifty.
 - The lead variant itself cannot be tested in its own conditional model. PLINK writes NA for it, with the code `CORR_TOO_HIGH`.
 
 The last part of the chunk is a contrast. At L3 we condition on the second strongest variant, `12:120987058:A:G`, instead of the lead. If the lead then keeps only a weak signal, the two variants describe the same signal, and conditional analysis cannot say which of them is the better candidate. Step P.3 answers that question.
@@ -253,7 +253,7 @@ The contrast prints: "Adjusted for 12:120987058:A:G - the lead 12:120965921:G:A 
 How to read it:
 
 - Each locus holds one signal. The other significant variants of L2 and L3 lose their signal once the lead is in the model: they were significant only because they are in LD with it.
-- The smallest p-value left, 0.000205 at L3, is far from 5e-8. Among about 200 tests, a value like this is expected by chance.
+- The smallest p-value left, 0.000205 at L3, is far from 5e-8. Among about 200 tests, a value this small arises by chance in about one analysis in 25: uncommon, but not evidence of a second signal.
 - In the contrast, the lead of L3 keeps only a weak signal (p 0.0089). The two variants carry almost the same information. Conditional analysis cannot choose between them.
 
 <!-- verification_note:start -->
@@ -462,7 +462,7 @@ An association tells us where in the genome a signal is. It does not tell us wha
 
 VEP, the Variant Effect Predictor, answers this question for every variant in one call ([McLaren et al. 2016](https://pubmed.ncbi.nlm.nih.gov/27268795/)). It is run by Ensembl, a public genome database. For each variant we ask for:
 
-- **The gene and the consequence.** For example, a missense variant changes one amino acid in a protein. An intron variant sits inside a gene but outside the part that codes for the protein. Most GWAS variants are not in coding sequence ([Maurano et al. 2012](https://pubmed.ncbi.nlm.nih.gov/22955828/)). VEP gives the consequence on the [canonical transcript](../docs/glossary.md#canonical-transcript) of the gene.
+- **The gene and the consequence.** For example, a missense variant changes one amino acid in a protein. An intron variant sits in an intron, a part of the gene that is removed from the RNA before the protein is made. A variant in an untranslated part of an exon is a UTR variant instead. Most GWAS variants are not in coding sequence ([Maurano et al. 2012](https://pubmed.ncbi.nlm.nih.gov/22955828/)). VEP gives the consequence on the [canonical transcript](../docs/glossary.md#canonical-transcript) of the gene.
 - **The impact.** VEP sorts consequences into HIGH, MODERATE, LOW and MODIFIER. HIGH means, for example, a variant that stops the protein early. MODIFIER means a variant outside coding sequence, whose effect cannot be predicted from the sequence alone.
 - **[CADD](../docs/glossary.md#cadd).** A score of how harmful a variant may be, built from many annotations ([Schubach et al. 2024](https://pubmed.ncbi.nlm.nih.gov/38183205/)). It is given on the phred scale: 10 means the variant is in the top 10% of all possible variants, 20 in the top 1%, 30 in the top 0.1%. CADD scores are free for non-commercial use ([CADD terms](https://cadd.gs.washington.edu/)).
 - **[AlphaMissense](../docs/glossary.md#alphamissense).** A prediction of whether a missense variant damages the protein, from 0 to 1, with a class: likely benign, ambiguous or likely pathogenic ([Cheng et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37733863/)). It exists only for missense variants.
@@ -518,9 +518,9 @@ The helper prints "Read 4 variant(s)", checks the reference alleles, sends the l
 
 The AlphaMissense and REVEL columns are empty: none of the four variants is missense. R prints an empty value as NA.
 
-How to read one row. `12:120987058:A:G` (rs7310409) lies in an intron of the gene HNF1A, on its canonical transcript. It does not change the protein, so its impact is MODIFIER. Its CADD score is 0.239, far below 10: nothing in the sequence marks it as harmful. The G allele has a frequency of 0.61 in gnomAD genomes, so it is common. ClinVar does not list it.
+How to read one row. `12:120987058:A:G` (rs7310409) lies in an intron of the gene *HNF1A*, on its canonical transcript. It does not change the protein, so its impact is MODIFIER. Its CADD score is 0.239, far below 10: nothing in the sequence marks it as harmful. The G allele has a frequency of 0.61 in gnomAD genomes, so it is common. ClinVar does not list it.
 
-What the table shows. All four variants are common and lie outside coding sequence. This is typical of GWAS signals. VEP cannot say what they do: that needs evidence on gene regulation. Remember that the course signals are simulated. HNF1A is a real gene with a real biology, but the simulated association at L3 says nothing about it.
+What the table shows. All four variants are common and lie outside coding sequence. This is typical of GWAS signals. VEP cannot say what they do: that needs evidence on gene regulation. Remember that the course signals are simulated. *HNF1A* is a real gene with a real biology, but the simulated association at L3 says nothing about it.
 
 **The example file of the box.** If you annotate the three lines of `my_variants.txt` shown under "What we do", you get rows that show the other columns at work:
 
@@ -530,7 +530,7 @@ What the table shows. All four variants are common and lie outside coding sequen
 | `rs7903146` | T | TCF7L2 | intron_variant | MODIFIER | 4.102 | none | none | 0.2740 | risk_factor |
 | `19:44908684:T:C` | C | APOE | missense_variant | MODERATE | 16.6 | likely_benign (0.0365) | 0.229 | 0.1574 | pathogenic, drug_response, not_provided (+7 more) |
 
-The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of APOE (C/R: cysteine to arginine), so it has a CADD score, an AlphaMissense prediction and a REVEL score. Both missense scores are low: AlphaMissense calls the change likely benign, and REVEL gives 0.229. The link between APOE and disease comes from population studies, not from these predictions. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
+The first and the third line are the same variant, written as an rsID and as a position, so they give the same row. rs429358 changes one amino acid of the APOE protein (C/R: cysteine to arginine), so it has a CADD score, an AlphaMissense prediction and a REVEL score. Both missense scores are low: AlphaMissense calls the change likely benign, and REVEL gives 0.229. The link between *APOE* and disease comes from population studies, not from these predictions. ClinVar lists ten classes for it, because different submitters classified it for different conditions. rs7903146 has two alternative alleles: the helper says so, describes T, the most common one, and names G in the column `other_alleles`. These are public variants with real effects. They are not course data.
 
 Annotations change between Ensembl releases: new transcripts, new scores and new ClinVar entries. If you run this step months later, some values can differ. The release you used is in `sP-4_vep_release.txt`. Always report it.
 
@@ -675,11 +675,11 @@ RegulomeDB ranked 4 of 4 variant(s). GTEx returned 104 significant eQTL(s) for 4
 How to read it:
 
 - All four variants have rank 1f: each is an eQTL and lies in open DNA or where a transcription factor binds. This rank is common for common variants, because many of them are eQTLs somewhere.
-- The two L3 variants lie in HNF1A and in HNF1A-AS1 (step P.4), but their eQTL genes are others: C12orf43, SPPL3 and MLEC. The nearest gene and the gene whose expression changes need not be the same.
+- The two L3 variants lie in *HNF1A* and in *HNF1A-AS1* (step P.4), but their eQTL genes are others: *C12orf43*, *SPPL3* and *MLEC*. The nearest gene and the gene whose expression changes need not be the same.
 - GTEx names each tissue with a short code. `Skin_Sun_Exposed_Lower_leg` is skin from the lower leg, exposed to the sun.
 - `sP-5_gtex.tsv` has one row per eQTL, with the tissue, the effect size and the p-value.
 
-**The example of step P.4.** rs429358 has rank 1f, score 0.55436 and 4 eQTLs (APOC1, ZNF227 and APOE). rs7903146 has rank 1f, score 0.55436 and 2 eQTLs, both for TCF7L2.
+**The example of step P.4.** rs429358 has rank 1f, score 0.55436 and 4 eQTLs (*APOC1*, *ZNF227* and *APOE*). rs7903146 has rank 1f, score 0.55436 and 2 eQTLs, both for *TCF7L2*.
 
 **ENCODE-rE2G links.** The helper prints "ENCODE-rE2G links: 1 for 1 of 4 variant(s)." For the course variants:
 
@@ -690,10 +690,10 @@ How to read it:
 | `12:120965921:G:A` | rs7953249 | HNF1A-AS1 | 1 | HNF1A-AS1 | hepatocyte | HNF1A-AS1 in hepatocyte (score 0.64) |
 | `12:120987058:A:G` | rs7310409 | HNF1A | 0 | none | none | none |
 
-- rs7953249 lies in an element that ENCODE-rE2G links to HNF1A-AS1 in hepatocytes, 6.2 kb from its start, with score 0.64. HNF1A-AS1 is a non-coding RNA gene next to HNF1A.
+- rs7953249 lies in an element that ENCODE-rE2G links to *HNF1A-AS1* in hepatocytes, 6.2 kb from its start, with score 0.64. *HNF1A-AS1* is a non-coding RNA gene next to *HNF1A*.
 - The other three variants lie in no linked element of these five biosamples. That does not mean that they regulate nothing: the link may exist in another cell type, or below the threshold of the model.
 
-For the public example, rs429358 lies in an element linked to APOE in pancreatic beta cells (score 0.84) and in liver (0.71), and to APOC1 in liver (0.75): one element, two possible target genes. rs7903146 lies in no linked element of the five biosamples, although Hi-C loops join its element to the promoter of TCF7L2 in other tissues (see the screenshots of ENCODE SCREEN). A missing prediction is not evidence against a link.
+For the public example, rs429358 lies in an element linked to *APOE* in pancreatic beta cells (score 0.84) and in liver (0.71), and to *APOC1* in liver (0.75): one element, two possible target genes. rs7903146 lies in no linked element of the five biosamples, although Hi-C loops join its element to the promoter of *TCF7L2* in other tissues (see the screenshots of ENCODE SCREEN). A missing prediction is not evidence against a link.
 
 `sP-5_encode_e2g_sources.tsv` records the ENCODE annotation and file of each biosample, and `sP-5_encode_e2g_release.txt` the date.
 
@@ -830,12 +830,12 @@ The GWAS Catalog lists 52 association(s) at 2 of 4 variant(s). The Open Targets 
 
 How to read it:
 
-- The two L3 variants have many published associations. The smallest p-value at rs7310409 is 3e-299, for C-reactive protein ([Ligthart et al. 2018](https://pubmed.ncbi.nlm.nih.gov/30388399/)). The Open Targets credible sets that contain them point to HNF1A.
-- rs10820598 (L2) has no association of its own, but it sits in 116 published credible sets, which point mostly to ZNF367.
+- The two L3 variants have many published associations. The smallest p-value at rs7310409 is 3e-299, for C-reactive protein ([Ligthart et al. 2018](https://pubmed.ncbi.nlm.nih.gov/30388399/)). The Open Targets credible sets that contain them point to *HNF1A*.
+- rs10820598 (L2) has no association of its own, but it sits in 116 published credible sets, which point mostly to *ZNF367*.
 - rs1994750 (L1) has none, and only 3 catalogued variants nearby. A real study may find nothing at a position.
 - Remember: these are real studies of other traits. They do not confirm the simulated disease.
 
-**The example of step P.4.** rs429358 has 1,468 associations in the GWAS Catalog (the strongest for Alzheimer disease) and 1,833 credible sets, which point to APOE. rs7903146 has 353 associations (the strongest for type 2 diabetes) and 879 credible sets, which point to TCF7L2.
+**The example of step P.4.** rs429358 has 1,468 associations in the GWAS Catalog (the strongest for Alzheimer disease) and 1,833 credible sets, which point to *APOE*. rs7903146 has 353 associations (the strongest for type 2 diabetes) and 879 credible sets, which point to *TCF7L2*.
 
 `sP-6_gwas_catalog.tsv` has one row per association, with the trait, the p-value, the effect allele, the study accession (GCST) and the PubMed ID. An effect allele written with `?` means that the study did not report it. `sP-6_open_targets.tsv` has one row per credible set. The files `sP-6_gwas_catalog_release.txt` and `sP-6_open_targets_release.txt` record the GWAS Catalog data release (8 December 2026) and the Open Targets Platform release (26.12).
 
@@ -1039,7 +1039,7 @@ A GWAS and the steps of this module find loci and describe their variants. Other
 
 **[Mendelian randomisation](../docs/glossary.md#mendelian-randomisation).**
 
-- *Question.* Does an exposure, for example body mass, cause a disease? Variants that change the exposure act as a natural experiment, because alleles are given out at random at conception.
+- *Question.* Does an exposure, for example body mass, cause a disease? Variants that change the exposure can act as a natural experiment, because within a family alleles are given out at random at conception. Across a population this holds only approximately.
 - *Input.* Strong variants for the exposure, with their effects on the exposure and on the disease, usually from two large GWAS.
 - *Why not here.* The course has no exposure GWAS, and the disease is simulated. The method also rests on assumptions that need large studies to check, for example that the variants act on the disease only through the exposure.
 - *References.* [Davey Smith and Hemani 2014](https://pubmed.ncbi.nlm.nih.gov/25064373/); [Burgess et al. 2013](https://pubmed.ncbi.nlm.nih.gov/24114802/); [Skrivankova et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34698778/), the reporting guideline STROBE-MR.
@@ -1115,7 +1115,7 @@ Find the nearest protein-coding gene of each lead variant. Build one table with 
 
 A paper reports each locus in one row of a table. A reader must find there the lead variant, the allele that the effect refers to, the size of the effect with its uncertainty, the p-value and what is known about the region. Every value in the row must come from a saved file, so that anyone can repeat the table.
 
-The **odds ratio** of a variant comes from its effect size (beta) in the logistic model of step 6.4: odds ratio = exp(beta). Its **95% [confidence interval](../docs/glossary.md#confidence-interval)** is exp(beta - 1.96 × SE) to exp(beta + 1.96 × SE), where SE is the [standard error](../docs/glossary.md#standard-error) of beta. An odds ratio always refers to the **effect allele**. Without the effect allele, a reader cannot know whether the allele raises or lowers the risk.
+The **odds ratio** of a variant comes from its effect size (beta) in the logistic model of step 6.4: odds ratio = exp(beta). Its **95% [confidence interval](../docs/glossary.md#confidence-interval)** is exp(beta - 1.96 × SE) to exp(beta + 1.96 × SE), where SE is the [standard error](../docs/glossary.md#standard-error) of beta. An odds ratio always refers to the **effect allele**. Without the effect allele, a reader cannot know whether the allele raises or lowers the odds of disease.
 
 **The nearest gene.** Papers often name a locus after its nearest gene. Step P.4 gives the gene that the lead variant lies in, but nothing for a variant between genes. So we ask the Ensembl overlap service for the protein-coding genes within 500 kb on each side of each lead variant, the window of step P.1. The distance is 0 when the variant lies inside a gene. Otherwise it is the number of base pairs to the nearest end of the gene. The nearest gene is a label, not a conclusion: the gene that a signal acts through can be farther away, as the eQTLs of step P.5 showed.
 
@@ -1203,8 +1203,8 @@ How to read it:
 
 - At L1 and L2 the effect allele raises the odds of disease: the whole confidence interval is above 1. At L3 the effect allele A lowers them: the whole interval is below 1.
 - At L1 no protein-coding gene lies within 500 kb. The lead variant lies in a non-coding RNA gene (step P.4). Such a region is often called a "gene desert".
-- At L2 the lead variant lies between genes. The nearest protein-coding gene is ZNF367, 8,503 bp away. The eQTLs of step P.5 point to HABP4 as well, and the credible sets of step P.6 to ZNF367.
-- At L3 the lead variant lies in HNF1A-AS1, a non-coding RNA gene. The nearest protein-coding gene is HNF1A, 12,622 bp away. The eQTLs of step P.5 point to other genes, such as MLEC. The nearest gene and the gene that changes expression need not be the same.
+- At L2 the lead variant lies between genes. The nearest protein-coding gene is *ZNF367*, 8,503 bp away. The eQTLs of step P.5 point to *HABP4* as well, and the credible sets of step P.6 to *ZNF367*.
+- At L3 the lead variant lies in *HNF1A-AS1*, a non-coding RNA gene. The nearest protein-coding gene is *HNF1A*, 12,622 bp away. The eQTLs of step P.5 point to other genes, such as *MLEC*. The nearest gene and the gene that changes expression need not be the same.
 - The last two columns describe real public data at real positions. In a paper on real data they support the interpretation. Here they cannot, because the signals are simulated.
 
 A table for a paper also needs a footnote. It gives the genome build (GRCh38), the model and its covariates (step 6.4) and the threshold (5e-8). It also gives the release of every public resource, from the release files of steps P.4 to P.6 and of the nearest genes.
@@ -1245,7 +1245,7 @@ The effect allele, the 95% confidence interval and the genome build. Without the
 - A posterior probability holds only under the assumptions of the method: one causal variant, which was tested, and the chosen prior.
 - VEP annotates any variant list, with or without the course data. All four course variants are common and outside coding sequence.
 - RegulomeDB and GTEx show that all four course variants lie in regulatory DNA and are eQTLs. An eQTL is not proof of a shared cause: that needs colocalisation.
-- The GWAS Catalog and the Open Targets Platform show what real studies found at the same positions. At L3 they point to HNF1A.
+- The GWAS Catalog and the Open Targets Platform show what real studies found at the same positions. At L3 they point to *HNF1A*.
 - Web platforms such as SNPnexus are a quick cross-check. Compare their releases with yours.
 - Colocalisation, Mendelian randomisation, polygenic scores, LD score regression and gene-based tests need larger or other data.
 - The locus table reports each locus with its effect allele, odds ratio, 95% confidence interval, nearest protein-coding gene and evidence. The STREGA items list what else a paper must report.

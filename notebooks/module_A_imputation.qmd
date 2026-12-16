@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "024a7212867c7c5c533f6a6d65bd89817a8b167aeb570611dd0962dfcb49e8ef"
+course_source_sha256: "5618219cf4ff4dfaa6a502ba3e4e247bb7c263183597734ef9b39c923ce840e8"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.
@@ -340,7 +340,7 @@ print(imputation_l4(assoc))  # <3>
 | Option or modifier | What it does |
 | --- | --- |
 | `--vcf` | Reads the imputed output of chromosome 18 from the module A data. |
-| &nbsp;&nbsp;&rarr; `dosage` | With DS, reads the dosage field: the expected number of copies of the alternate allele, from 0 to 2. |
+| &nbsp;&nbsp;&rarr; `dosage` | With DS, reads the dosage field: the expected number of copies of the alternative allele, from 0 to 2. |
 | `--double-id` | Uses the sample name of the VCF file as both family ID and individual ID, so that the rows match the covariate file. |
 | `--extract-if-info` | Keeps the variants whose imputation quality R2, in the INFO column, is at least 0.3. |
 | `--update-sex` | Takes the recorded sex of each sample from s5-7_state.psam, because a VCF file has no sex. |

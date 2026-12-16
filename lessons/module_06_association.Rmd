@@ -340,7 +340,7 @@ Find the effect allele, the sample count, the uncertainty, the type of test and 
 
 ### Why
 
-A1 is the [effect allele](../docs/glossary.md#effect-allele): the allele whose dosage is tested. It is not automatically the ALT allele, the minor allele or the harmful allele. OR is the odds ratio. It shows how much each copy of A1 multiplies the odds of disease. OBS_CT is the number of samples used at that variant. It can change from variant to variant because of missing calls. ERRCODE describes model failures. A missing p-value must stay missing. A 95% [confidence interval](../docs/glossary.md#ci) is exp(log(OR) +/- 1.96 * SE), where SE is the standard error. This formula is an approximation. The interval shows how uncertain the estimate is, if the assumptions hold. It does not give the chance that this one interval contains the true value.
+A1 is the [effect allele](../docs/glossary.md#effect-allele): the allele whose dosage is tested. By default PLINK 2 counts the minor allele of the analysed samples, which can be the REF or the ALT allele. It is not necessarily the harmful allele. OR is the odds ratio. It shows how much each copy of A1 multiplies the odds of disease. OBS_CT is the number of samples used at that variant. It can change from variant to variant because of missing calls. ERRCODE describes model failures. A missing p-value must stay missing. A 95% [confidence interval](../docs/glossary.md#ci) is exp(log(OR) +/- 1.96 * SE), where SE is the standard error. This formula is an approximation. The interval shows how uncertain the estimate is, if the assumptions hold. It does not give the chance that this one interval contains the true value.
 
 ### You need
 
@@ -583,7 +583,7 @@ Each column has one clear meaning. Read the table before you use the file.
 | `chromosome` | The chromosome of the variant. | `1` to `22`, then `X`, `Y` or `MT`. | Treating it as a number. `X` is text. |
 | `base_pair_location` | The position on the chromosome, in base pairs, on genome build [GRCh38](../docs/glossary.md#grch38). | A whole number such as `96426973`. | Comparing it with positions from another genome build. |
 | `variant_id` | The name of the variant in this course. | `9:96426973:A:G`: chromosome, position and the two alleles. | Expecting an rs number. This course does not use rs numbers as identifiers. |
-| `effect_allele` | The allele whose copies the model counted. PLINK calls it A1. | One letter, such as `A`. | Assuming it is the minor allele or the ALT allele. By definition it is neither. |
+| `effect_allele` | The allele whose copies the model counted. PLINK calls it A1. | One letter, such as `A`. | Assuming it is always the ALT allele or always the harmful allele. By default PLINK 2 counts the minor allele, which can be the REF or the ALT allele. |
 | `other_allele` | The other allele of the variant. | One letter, such as `G`. | Swapping the two alleles. The odds ratio then points the other way. |
 | `effect_allele_frequency` | How common the effect allele is in the analysed samples. | A number from 0 to 1, such as `0.2`. | Reading it as the minor allele frequency ([MAF](../docs/glossary.md#maf)). It can be above 0.5. |
 | `odds_ratio` | The odds ratio per copy of the effect allele. | A positive number. Above 1 means higher odds of disease with each copy. | Reading it as a risk ratio. |

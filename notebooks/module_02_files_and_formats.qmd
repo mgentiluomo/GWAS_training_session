@@ -22,7 +22,7 @@ format:
 editor: visual
 editor_options:
   chunk_output_type: console
-course_source_sha256: "22e61b2de30b562dfdc664dc3052ce53497d1c2876c1be2e00c6418136c94992"
+course_source_sha256: "bc0725e26824b76a392059c399c69ba99be5308810526ef3d1ac78e451705bde"
 ---
 
 Open `GWAS_course.Rproj` and work from the project root. Run the chunks in order in a fresh R session.

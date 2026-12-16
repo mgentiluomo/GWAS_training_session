@@ -1,0 +1,388 @@
+{
+ "session_plan": {
+  "time": "About 90 minutes. Steps 1.1 to 1.7 run short R commands; steps 1.8 to 1.11 are reading only and can be done at home.",
+  "you_produce": "A results sheet with the counts of the starting data (299,523 array entries, 21 plates, 2,016 wells, 16 technical replicates), a hand-drawn map of one plate, and the check that the genotype files of step 1.7 are complete.",
+  "before_you_start": [
+   "Open the course project, `GWAS_course.Rproj`, in RStudio.",
+   "Finish module 0. The course data of step 0.7 must be in `data/course/`, and the preflight check of step 0.8 must pass.",
+   "Have the study guide of module 1 at hand. Its sections on calling and on laboratory problems explain the counts that you record here.",
+   "Have a pen ready, and a blank sheet for the plate map of step 1.6."
+  ]
+ },
+ "steps": {
+  "1.1": {
+   "record": [
+    {
+     "label": "Rows in the annotation",
+     "expected": "299,523",
+     "unit": "rows"
+    },
+    {
+     "label": "Columns shown by `head()`",
+     "expected": "Name, Chr, Position_GRCh38, Ref_Plus, Alt_Plus",
+     "unit": ""
+    },
+    {
+     "label": "Name, chromosome, position, `Ref_Plus` and `Alt_Plus` of the first site",
+     "expected": "Read from your screen; every student sees the same first row.",
+     "unit": ""
+    },
+    {
+     "label": "Ambiguous (A/T or C/G) sites in the annotation, from exercise E1.2",
+     "expected": "Read from your screen; keep it for step 2.5.",
+     "unit": "sites"
+    }
+   ],
+   "look_at": "The Console prints `299523 rows in the annotation`, then a table of six sites. `Ref_Plus` and `Alt_Plus` are the two alleles on the plus strand of GRCh38. The file itself is `array/sim2026_array_annotation.tsv` inside the data folder (`data/course/` unless you chose another one at step 0.7). It is large, so do not open it in a spreadsheet.",
+   "exercises": [
+    {
+     "kind": "interpret",
+     "question": "Look at the six sites printed by `head()`. Mark every site whose two alleles are A and T, or C and G. Why will these sites need special care at step 2.5?",
+     "answer": "A/T and C/G sites are ambiguous (palindromic). Their reverse complement has the same two letters, so a strand error cannot be seen from the alleles. Step 2.5 checks such sites with allele frequencies. The exact sites depend on the six rows on your screen."
+    },
+    {
+     "kind": "run",
+     "question": "Count all ambiguous sites of the annotation:\n\n```r\nsum((ann$Ref_Plus %in% c(\"A\", \"T\") & ann$Alt_Plus %in% c(\"A\", \"T\")) |\n    (ann$Ref_Plus %in% c(\"C\", \"G\") & ann$Alt_Plus %in% c(\"C\", \"G\")))\n```\n\nWrite the number in your results sheet.",
+     "answer": "R prints one number: the array entries whose alleles are A/T or C/G. These are the sites that step 2.5 examines for strand problems. Keep the number and compare it with the step 2.5 output."
+    },
+    {
+     "kind": "predict",
+     "question": "Three people have the genotypes C/C, C/T and T/T at one site. Write their codes when T is the counted allele, then when C is the counted allele. What happens to the sign of an effect reported per copy?",
+     "answer": "Counting T: 0, 1, 2. Counting C: 2, 1, 0. An effect per copy of T becomes its inverse per copy of C: an odds ratio of 1.5 becomes 1 / 1.5, about 0.67."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`Error in file(path, \"rt\") : cannot open the connection`, with a warning that names `sim2026_array_annotation.tsv`",
+     "cause": "The course data are not in the data folder, or the project was opened without `GWAS_course.Rproj`.",
+     "fix": "Open `GWAS_course.Rproj`, then run `where_am_i()`. If the data are missing, repeat step 0.7 with `download_course_data()`."
+    },
+    {
+     "symptom": "`A table header was not found`",
+     "cause": "The annotation file is empty or was replaced by another file.",
+     "fix": "Extract the course data again with `download_course_data()` and do not edit the file."
+    }
+   ]
+  },
+  "1.2": {
+   "record": [
+    {
+     "label": "Final Report files in the folder",
+     "expected": "3",
+     "unit": "files"
+    },
+    {
+     "label": "First line of the report",
+     "expected": "`[Header]`",
+     "unit": ""
+    },
+    {
+     "label": "Line that starts the data section",
+     "expected": "`[Data]`",
+     "unit": ""
+    }
+   ],
+   "look_at": "The Console shows the first 12 lines of the first report, each in quotes. Find the `[Header]` section, which describes the software and the export, and the line `[Data]`, after which the table begins. The three reports are in the folder `final_report/` of the data folder. You can open one with a double click in the Files pane of RStudio: it opens as text.",
+   "exercises": [
+    {
+     "kind": "interpret",
+     "question": "Which columns would a Final Report need for you to redraw a cluster plot? Are they in the course reports?",
+     "answer": "The normalised intensities X and Y of each sample at each SNP. The course reports do not contain them: they hold only calls and GC scores, so cluster plots cannot be redrawn from them."
+    },
+    {
+     "kind": "predict",
+     "question": "A Final Report in the standard format has one row for every SNP in every sample. How many rows would a full report of the course data have?",
+     "answer": "2,016 × 299,523 = 603,838,368 rows. This is why the analysis uses binary PLINK files and not the Final Report."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`Error: length(reports) == 3L is not TRUE`",
+     "cause": "The `final_report/` folder holds more or fewer than three files, for example a copy saved from a spreadsheet or a text editor.",
+     "fix": "Remove any file that you added to the folder, or extract the course data again with `download_course_data()`."
+    }
+   ]
+  },
+  "1.3": {
+   "record": [
+    {
+     "label": "Chromosome labels in the table",
+     "expected": "25 (1 to 22, X, Y and MT)",
+     "unit": "labels"
+    },
+    {
+     "label": "Array entries in total",
+     "expected": "299,523",
+     "unit": "entries"
+    },
+    {
+     "label": "Entries on Y and on MT",
+     "expected": "Read from your screen.",
+     "unit": "entries"
+    }
+   ],
+   "look_at": "The Console prints one count under each chromosome label. R sorts the labels as text, so 10 comes before 2 and X, Y and MT come at the end. The `stopifnot()` line prints nothing when the checks pass: silence means success.",
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "Show the share of entries on each chromosome, in per cent:\n\n```r\nround(100 * prop.table(table(ann$Chr)), 2)\n```\n\nWhich chromosomes carry less than 1% of the entries?",
+     "answer": "R prints one percentage per chromosome label, and the values add up to 100. Y and MT carry far less than 1% of the entries. Few sites on these chromosomes limit the checks of steps 3.3 and 4.5."
+    },
+    {
+     "kind": "interpret",
+     "question": "A colleague says: \"Variant rs12345 is not on our array, so nobody in our study carries it.\" What is wrong with this statement?",
+     "answer": "A site absent from the array was not measured. Nothing is known about it from the array data. Its genotype can only be predicted by imputation, with some uncertainty."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`Error: object 'ann' not found`",
+     "cause": "Step 1.1 was not run in this R session.",
+     "fix": "Run the command of step 1.1 first, then step 1.3."
+    },
+    {
+     "symptom": "`Error: nrow(ann) == 299523L is not TRUE`",
+     "cause": "The annotation comes from another data release, or it was read incompletely.",
+     "fix": "Run step 1.1 again. If the count is still wrong, extract the course data again with `download_course_data()`."
+    }
+   ]
+  },
+  "1.4": {
+   "record": [
+    {
+     "label": "Plates",
+     "expected": "21",
+     "unit": "plates"
+    },
+    {
+     "label": "Wells on each plate",
+     "expected": "96",
+     "unit": "wells"
+    },
+    {
+     "label": "Rows of the sample sheet",
+     "expected": "2,016",
+     "unit": "wells"
+    },
+    {
+     "label": "Wells labelled as technical replicates",
+     "expected": "16",
+     "unit": "wells"
+    },
+    {
+     "label": "People in the simulation",
+     "expected": "2,000",
+     "unit": "people"
+    }
+   ],
+   "look_at": "Two outputs in the Console: a table with 96 under each plate name, and one number, the count of non-empty `Replicate_of` labels. The sheet is `lab_export/sample_sheet.csv` in the data folder. You can open it from the Files pane with View File, but do not save it from a spreadsheet.",
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "Find on which plates the replicate wells lie:\n\n```r\ntable(sheet$Plate, nzchar(sheet$Replicate_of))\n```\n\nThe column `TRUE` counts replicate wells. Is there a plate without any replicate?",
+     "answer": "R prints one row per plate: `FALSE` counts ordinary wells and `TRUE` counts replicate wells. The `TRUE` column adds up to 16. On a plate without a replicate, the agreement of repeated measurements cannot be checked, so a plate-specific error rate cannot be estimated there."
+    },
+    {
+     "kind": "interpret",
+     "question": "Why does the sheet have 2,016 rows when the simulation started from 2,000 people?",
+     "answer": "Each row is one well, that is one measurement. Sixteen wells hold a second measurement of a person already measured elsewhere, so 2,000 people give 2,016 wells."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`table(sheet$Plate)` prints `< table of extent 0 >`",
+     "cause": "The sheet was opened and saved again in a spreadsheet, which may change the separator, so R reads a single column and finds no `Plate` column.",
+     "fix": "Extract the original `sample_sheet.csv` again with `download_course_data()`. Look at the sheet in RStudio without saving it."
+    },
+    {
+     "symptom": "`Error: nrow(sheet) == 2016L is not TRUE`",
+     "cause": "The sheet is from another data release, or rows were added or removed.",
+     "fix": "Extract the original sheet again and repeat the step."
+    }
+   ]
+  },
+  "1.5": {
+   "record": [
+    {
+     "label": "Column names of the report",
+     "expected": "SNP Name, Sample ID, GC Score, Allele1 - Plus and Allele2 - Plus",
+     "unit": ""
+    },
+    {
+     "label": "Delimiter of the report",
+     "expected": "semicolon (`;`)",
+     "unit": ""
+    },
+    {
+     "label": "Smallest, median and largest GC score",
+     "expected": "Read from the `summary()` line on your screen.",
+     "unit": ""
+    }
+   ],
+   "look_at": "First the first six rows of the table, then the line printed by `summary()`: Min., 1st Qu., Median, Mean, 3rd Qu. and Max. of the GC scores. All GC scores lie between 0 and 1. The alleles are on the plus strand, as the column names say.",
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "Compute θ for a sample with normalised intensities X = 1.00 and Y = 0.05, and for one with X = 0.30 and Y = 0.10:\n\n```r\n2 / pi * atan(0.05 / 1.00)\n2 / pi * atan(0.10 / 0.30)\n```\n\nWhich cluster does each point belong to, if AA lies near θ = 0, AB near 0.5 and BB near 1?",
+     "answer": "0.0318 and 0.2048. The first sample lies in the AA cluster. The second lies between AA and AB; with a total signal of only 0.40 it fits no cluster well and is likely to be left uncalled."
+    },
+    {
+     "kind": "run",
+     "question": "Count the calls of this report with a GC score below 0.15, the no-call threshold that Illumina's project managers typically use:\n\n```r\nsum(as.numeric(example[[\"GC Score\"]]) < 0.15, na.rm = TRUE)\n```",
+     "answer": "R prints one number. A call below 0.15 would normally be set to missing by the calling software. Compare the number with the smallest GC score of the `summary()` line."
+    },
+    {
+     "kind": "predict",
+     "question": "A classmate reads the data section of the report with `read.csv()`, which expects commas between columns. What will the table look like?",
+     "answer": "One single column, because the file has no commas between its columns. The delimiter must be declared, here `sep = \";\"`, and the system language does not need to change."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`Error in (start + 1L):length(lines) : NA/NaN argument`",
+     "cause": "The line `[Data]` was not found, because the report was edited or replaced.",
+     "fix": "Extract the course data again with `download_course_data()` and never save a report from a spreadsheet or editor."
+    },
+    {
+     "symptom": "`Warning message: NAs introduced by coercion` after `summary()`",
+     "cause": "Some GC scores are not plain numbers, for example `0,9231` with a decimal comma after the file was re-saved.",
+     "fix": "Use the original file. The course files use decimal points, and R reads them correctly whatever the language of your computer."
+    },
+    {
+     "symptom": "`Error: object 'reports' not found`",
+     "cause": "Step 1.2 was not run in this R session.",
+     "fix": "Run step 1.2 first, then step 1.5."
+    }
+   ]
+  },
+  "1.6": {
+   "record": [
+    {
+     "label": "Laboratory columns checked",
+     "expected": "Plate, Well, Sample_ID, Replicate_of",
+     "unit": ""
+    },
+    {
+     "label": "People removed in module 1",
+     "expected": "0",
+     "unit": "people"
+    }
+   ],
+   "look_at": "The `stopifnot()` line prints nothing when the four columns exist. Then `head(sheet)` shows the first six wells. Find the plate name, the well position (a row letter from A to H and a column number from 1 to 12), the sample name and the replicate label, which is empty for ordinary wells.",
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "List the wells of plate P14, the plate that step 3.7 examines:\n\n```r\nsheet[sheet$Plate == \"P14\", c(\"Well\", \"Sample_ID\", \"Replicate_of\")]\n```\n\nDraw an empty grid of 8 rows (A to H) and 12 columns (1 to 12) and mark the replicate wells, if any. Keep the sketch for steps 3.3, 3.5 and 3.7.",
+     "answer": "R prints 96 rows, one for each well of P14. Wells with a non-empty `Replicate_of` are replicates. At step 3.7 you will see whether the wells removed from P14 form a block on this map."
+    },
+    {
+     "kind": "interpret",
+     "question": "During transfer to a new plate, a plate is turned by 180°, so that well A1 receives the DNA meant for H12. Which later checks could reveal the error, and how would the evidence look?",
+     "answer": "The sex check of step 3.3 and the duplicate check of step 3.6. Several sex discordances and replicates that do not match their expected partner would gather on one plate. Without laboratory confirmation, the affected wells are excluded, not relabelled."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`Error: object 'sheet' not found`",
+     "cause": "Step 1.4 was not run in this R session.",
+     "fix": "Run step 1.4 first, then step 1.6."
+    },
+    {
+     "symptom": "`Error: all(c(\"Plate\", \"Well\", \"Sample_ID\", \"Replicate_of\") %in% names(sheet)) is not TRUE`",
+     "cause": "The sheet was changed, or read with the wrong separator, and a column is missing.",
+     "fix": "Extract the original sheet again with `download_course_data()` and repeat step 1.4."
+    }
+   ]
+  },
+  "1.7": {
+   "record": [
+    {
+     "label": "Samples (wells) in the FAM file",
+     "expected": "2,016",
+     "unit": "wells"
+    },
+    {
+     "label": "Variants in the BIM file",
+     "expected": "299,523",
+     "unit": "variants"
+    },
+    {
+     "label": "BED size computed by hand: 3 + 299,523 × 504",
+     "expected": "150,959,595",
+     "unit": "bytes"
+    }
+   ],
+   "look_at": "The Console prints a small table with two columns, `samples` and `variants`. The three files are in `lab_export/` of the data folder: `sim2026_lab.bed`, `sim2026_lab.bim` and `sim2026_lab.fam`. The Files pane of RStudio shows their sizes.",
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "Read the size of the BED file in bytes and compare it with your hand calculation:\n\n```r\nfile.size(paste0(cfg$input, \".bed\"))\n```",
+     "answer": "150959595. Each genotype takes 2 bits, so a variant of 2,016 samples takes 2,016 / 4 = 504 bytes, and the file adds a header of 3 bytes: 3 + 299,523 × 504 = 150,959,595."
+    },
+    {
+     "kind": "predict",
+     "question": "If the sample sheet had 2,017 wells instead of 2,016, how many bytes would each variant take in the BED file?",
+     "answer": "505 bytes. 2,017 genotypes need 4,034 bits, which do not fit in 504 bytes, and PLINK starts each variant on a new byte."
+    },
+    {
+     "kind": "interpret",
+     "question": "The FAM file of step 1.7 has no case/control phenotype. Why does this not stop the check of this step?",
+     "answer": "The check compares counts and file sizes only. The phenotype is added at step 2.7, from the phenotype table of the course data."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`BED size does not match BIM/FAM. Use the three files from the same release.`",
+     "cause": "The BED file is incomplete, or the three files come from different releases.",
+     "fix": "Extract the course data again with `download_course_data()`, which checks every file with its SHA-256 checksum."
+    },
+    {
+     "symptom": "`Invalid SNP-major BED header; check the download.`",
+     "cause": "The file is not a PLINK BED file, or it is damaged.",
+     "fix": "Extract the course data again. Do not open the BED file in a text editor or a spreadsheet."
+    },
+    {
+     "symptom": "`Required files are missing:` followed by a path ending in `sim2026_lab.bed`",
+     "cause": "The laboratory export is not in the data folder.",
+     "fix": "Repeat step 0.7, then run `where_am_i()`."
+    }
+   ]
+  }
+ },
+ "lab_report": "Write a lab report of one page on the starting data of the course. Use your results sheet.\n\n1. Describe the data in three numbers: array entries, wells and people. Explain in one sentence why the number of wells differs from the number of people.\n2. Give the delimiter and the columns of the Final Report, and say why the analysis uses the binary PLINK files instead.\n3. Show your hand calculation of the BED file size and the size that R reported.\n4. Attach your map of plate P14 and say which later step could reveal a fault on that plate.\n5. Name two laboratory problems from the study guide and, for each one, the step of modules 3 or 4 that should detect it."
+}

@@ -190,7 +190,7 @@ With many variants, some small p-values appear by chance. So we use a screening 
 
 ### You need
 
-The dataset from step 4.1, which we call state 4.1. You also need the Disease column, which you joined in step 2.7.
+The dataset from step 4.1, which we call state 4.1. You also need the Disease column, which you joined in step 2.7. In this column 1 means a control and 2 means a case (the PLINK convention).
 
 ### Command
 
@@ -417,7 +417,7 @@ This rule is a clear teaching choice. It is not a universal recommended threshol
 
 ### You need
 
-The dataset from step 4.3, which we call state 4.3, and its PSAM file. The PSAM file lists the samples and their phenotype. We do not use any association results to choose the cutoff.
+The dataset from step 4.3, which we call state 4.3, and its PSAM file. The PSAM file lists the samples and their phenotype. In the Disease column 1 means a control and 2 means a case (the PLINK convention), so the command keeps the people with the value 1. We do not use any association results to choose the cutoff.
 
 ### Command
 
@@ -548,7 +548,7 @@ The expected result of the trials:
 
 How to read it. At 1e-3 the number removed is 700, and at 1e-4 it is 273. At 1e-6 it is 167, and at 1e-10 it is 127. The number falls slowly after 1e-6. The variants that fail even at 1e-10 show the strongest departures. The variants removed only at the looser cutoffs are less clear, and some of them may be sound.
 
-Expected plot. For `HWE p-value cutoff`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. A red diamond marks the course value (course rule), where 167 variants are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
+Expected plot. For `HWE p-value cutoff`, the horizontal axis shows the threshold and the vertical axis shows the number of variants removed. The plot shows the fixed cutoffs only, so no red diamond is drawn: the course rule has no single fixed cutoff. With 920 controls the course rule equals the point at 1e-6, where 167 variants are removed. The line joins the points in the order of the thresholds, so you can see how fast the count changes. The same plot with ggplot2 looks the same and has a light grid.
 
 </details>
 

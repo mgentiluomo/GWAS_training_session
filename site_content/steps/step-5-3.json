@@ -6,7 +6,7 @@
   "anchor": "step-5-3",
   "title": "Match build, position and alleles",
   "source": "lessons/module_05_population_structure.Rmd",
-  "source_sha256": "d05bfb7c1da0c242947b857b66826fa0fba2f4854cad8444c210c7be353341d8",
+  "source_sha256": "6cb8e9d95bc0873f29f185dbfbfe42073c3a712746d81e13cca25a0457bd87c5",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Check that the shared variants are really the same variants in both files, before the projection.",

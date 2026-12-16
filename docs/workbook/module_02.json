@@ -1,0 +1,472 @@
+{
+ "session_plan": {
+  "time": "About 60 minutes. Steps 2.5 and 2.6 take the longest.",
+  "you_produce": "The checkpoint of step 2.8 with 2,016 samples and 296,510 variants, the strand lists of step 2.5, the separate GRCh38 copy of the lift-over exercise, and a results sheet with the counts of every step.",
+  "before_you_start": [
+   "Open the course project, `GWAS_course.Rproj`, in RStudio.",
+   "Finish module 0. The course data of step 0.7 must be in `data/course/`: the laboratory export, the array annotation, the GRCh37 exercise with its chain file, the sample sheet and the phenotype table.",
+   "Read section 3 (the BED byte) and section 7 (alleles and strands) of the module 2 study guide before steps 2.1 and 2.5.",
+   "Have a pen ready. You write your results in the boxes of this workbook."
+  ]
+ },
+ "steps": {
+  "2.1": {
+   "record": [
+    {
+     "label": "Sample wells in the export",
+     "expected": "2,016",
+     "unit": "wells"
+    },
+    {
+     "label": "Variant entries in the export",
+     "expected": "299,523",
+     "unit": "variants"
+    }
+   ],
+   "look_at": "The Console shows a small table with two numbers, `samples` and `variants`, and then the first six rows of the FAM file. The three laboratory files are in `data/course/lab_export/`: open the folder in the Files pane of RStudio and compare the sizes of `sim2026_lab.bed`, `.bim` and `.fam`. Do not open the BED file in a text editor: it is binary.",
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "Read the first three bytes of the BED file and its size: `readBin(paste0(cfg$input, \".bed\"), \"raw\", n = 3)` and `file.size(paste0(cfg$input, \".bed\"))`. Do they match the study guide?",
+     "answer": "R prints `6c 1b 01` and 150959595. The first two bytes identify a PLINK BED file, and `01` means variant by variant. The size is 3 + 504 × 299,523 bytes, because each variant needs ⌈2,016 / 4⌉ = 504 bytes."
+    },
+    {
+     "kind": "predict",
+     "question": "The laboratory sends one more well, 2,017 in all, with the same variants. How large is the new BED file?",
+     "answer": "3 + 505 × 299,523 = 151,259,118 bytes. Each variant now needs ⌈2,017 / 4⌉ = 505 bytes, and the extra sample fills only two bits of the last byte."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`Required files are missing:` followed by a path in `data/course/lab_export/`",
+     "cause": "The course data of step 0.7 are not in place, or the project was opened from another folder.",
+     "fix": "Open `GWAS_course.Rproj` and run `where_am_i()`. If the data are missing, repeat step 0.7."
+    },
+    {
+     "symptom": "`BED size does not match BIM/FAM. Use the three files from the same release.`",
+     "cause": "The BED file is incomplete, for example after an interrupted download, or one file comes from another release.",
+     "fix": "Download and extract the course data again with `download_course_data()`, which checks every SHA-256 value."
+    },
+    {
+     "symptom": "`Invalid SNP-major BED header; check the download.`",
+     "cause": "The file does not start with `6c 1b 01`: it is damaged or it is not a PLINK BED file.",
+     "fix": "Extract the course data again. Never open and save a BED file in another program."
+    }
+   ]
+  },
+  "2.2": {
+   "record": [
+    {
+     "label": "Samples after conversion",
+     "expected": "2,016",
+     "unit": "samples"
+    },
+    {
+     "label": "Variants after conversion",
+     "expected": "299,523",
+     "unit": "variants"
+    }
+   ],
+   "look_at": "The Console prints the PLINK command and the last lines of its messages. The full messages are in `results/guided/s2-2_state.console.txt`; open it from the Files pane and find the lines that report the samples and variants loaded and written. Then open `results/guided/s2-2_state.pvar` and look at its header line, `#CHROM POS ID REF ALT`.",
+   "exercises": [
+    {
+     "kind": "interpret",
+     "question": "Compare the first line of `data/course/lab_export/sim2026_lab.bim` with the first line of `results/guided/s2-2_state.pvar`. Which BIM column became REF and which became ALT?",
+     "answer": "The sixth BIM column (A2) became REF and the fifth (A1) became ALT. PLINK 2 marks this REF as provisional, because a BIM file does not say which allele is on the reference genome."
+    },
+    {
+     "kind": "predict",
+     "question": "Does the conversion change the genome build of the positions?",
+     "answer": "No. The positions in the PVAR file are the same numbers as in the BIM file. A change of format never converts coordinates."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+     "cause": "PLINK found an error, for example a missing input file.",
+     "fix": "Open the `.console.txt` file named in the message and read the first line that starts with `Error`. Check that the previous step finished."
+    },
+    {
+     "symptom": "`Error: all(guided_counts(out) == c(2016, 299523)) is not TRUE`",
+     "cause": "The converted files do not contain all samples and variants, usually because the input files are from another data release.",
+     "fix": "Run step 2.1 again and check its two counts. Then run step 2.2 again without changes."
+    }
+   ]
+  },
+  "2.3": {
+   "record": [
+    {
+     "label": "Last line printed by the ID check",
+     "expected": "`Laboratory samples: no ID problems found.`",
+     "unit": "message"
+    },
+    {
+     "label": "Rows in the PSAM file",
+     "expected": "2,016",
+     "unit": "rows"
+    },
+    {
+     "label": "Rows in the PVAR file",
+     "expected": "299,523",
+     "unit": "rows"
+    }
+   ],
+   "look_at": "The two `head()` tables in the Console: the sample table (`FID`, `IID`, `SEX`) and the variant table (`CHROM`, `POS`, `ID`, `REF`, `ALT`). Note that the IDs are Illumina-style assay names, not rs identifiers. The last line is the message of `check_ids()`.",
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "Type `class(samples$IID)`. Why is it important that the answer is not `numeric`?",
+     "answer": "R prints `\"character\"`. The course helpers read every column as text. Read as numbers, an identifier such as `007` would become 7, and a join with another table would fail or match the wrong sample."
+    },
+    {
+     "kind": "predict",
+     "question": "A BIM file is read with plain `read.table()` and default settings. One of its allele columns contains only the letter T. What does R store in that column?",
+     "answer": "The logical value `TRUE`, because R reads T as an abbreviation of true. Reading every column as text (`colClasses = \"character\"`), as the course helpers do, prevents it."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`Laboratory samples: duplicate FID/IID pairs. Resolve them before joining.`",
+     "cause": "Two rows share the same FID and IID, so a join by identifier would be ambiguous.",
+     "fix": "In the course data this does not happen: check that you read the files of step 2.2. In your own data, give each well a unique identifier before any join."
+    },
+    {
+     "symptom": "`cannot open file ... s2-2_state.psam`",
+     "cause": "Step 2.2 has not run in this results folder.",
+     "fix": "Run step 2.2 first."
+    }
+   ]
+  },
+  "2.4": {
+   "record": [
+    {
+     "label": "Samples removed at this step",
+     "expected": "0",
+     "unit": "samples"
+    },
+    {
+     "label": "Variants removed at this step",
+     "expected": "0",
+     "unit": "variants"
+    },
+    {
+     "label": "Maximum sample F_MISS (from the first `summary()`)",
+     "expected": "The lesson gives no fixed value. Write the number that you see.",
+     "unit": "fraction"
+    },
+    {
+     "label": "Maximum variant F_MISS (from the second `summary()`)",
+     "expected": "The lesson gives no fixed value. Write the number that you see.",
+     "unit": "fraction"
+    }
+   ],
+   "look_at": "The two `summary()` lines: minimum, quartiles, median, mean and maximum of F_MISS, first for the 2,016 wells and then for the 299,523 variants. Compare the median with the maximum. The reports themselves are `results/guided/s2-4_missing.smiss` and `results/guided/s2-4_missing.vmiss`; open one from the Files pane to see the columns `MISSING_CT`, `OBS_CT` and `F_MISS`.",
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "Count the wells with more than 10% missing calls: `sum(as.numeric(smiss$F_MISS) > 0.10)`. Which later step removes these wells?",
+     "answer": "3 wells. Step 3.1 removes them with `--mind 0.10`. Their missingness is so high that any limit between 0.05 and 0.20 removes the same three."
+    },
+    {
+     "kind": "run",
+     "question": "Draw the distribution of sample missingness: `hist(as.numeric(smiss$F_MISS), breaks = 50)`. Describe the shape in one sentence.",
+     "answer": "Most wells are in one tall bar close to 0, and a few wells lie far to the right. A threshold is chosen to separate this small group from the main group; it does not explain why the wells failed."
+    },
+    {
+     "kind": "interpret",
+     "question": "All the wells of one plate have F_MISS between 0.04 and 0.06, and almost all other wells are below 0.01. What would you check next?",
+     "answer": "The plate. A shift shared by all the wells of one plate points to processing, not to single samples. Step 3.7 compares missingness between plates with the plate column of `sample_sheet.csv`."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+     "cause": "PLINK found an error, for example a missing input file.",
+     "fix": "Open the `.console.txt` file named in the message and read the first line that starts with `Error`. Check that the previous step finished."
+    },
+    {
+     "symptom": "`Error: object 'smiss' not found` when you run an exercise",
+     "cause": "The step did not finish, or R was restarted after it.",
+     "fix": "Run the whole chunk of step 2.4 again, then the exercise."
+    }
+   ]
+  },
+  "2.5": {
+   "record": [
+    {
+     "label": "Variants flipped",
+     "expected": "400",
+     "unit": "variants"
+    },
+    {
+     "label": "Variants excluded (palindromic or incompatible)",
+     "expected": "3,013",
+     "unit": "variants"
+    },
+    {
+     "label": "Samples that remain",
+     "expected": "2,016",
+     "unit": "samples"
+    },
+    {
+     "label": "Variants that remain",
+     "expected": "296,510",
+     "unit": "variants"
+    }
+   ],
+   "look_at": "The two lists that the step writes: `results/guided/s2-5_flip.txt` (400 IDs) and `results/guided/s2-5_exclude.txt` (3,013 IDs). Open them from the Files pane. The last lines that R prints give the counts of the corrected files `results/guided/s2-5_state`.",
+   "exercises": [
+    {
+     "kind": "predict",
+     "question": "Classify each pair (laboratory pair, then annotation pair) as match, flip, palindromic or incompatible: (a) G/T and A/C; (b) C/G and C/G; (c) G/A and A/G; (d) A/C and A/G; (e) A/G and T/C.",
+     "answer": "(a) flip: the complement of G/T is C/A, the same pair as A/C. (b) palindromic, excluded. (c) match: the order of the two alleles does not matter. (d) incompatible, excluded: no strand of A/C reads A/G. (e) flip: the complement of A/G is T/C."
+    },
+    {
+     "kind": "run",
+     "question": "Split the 3,013 excluded variants into their two classes: `sum(palindromic)` and `sum(exclude & !palindromic)`. Do the two numbers add up to 3,013?",
+     "answer": "Yes. The first number counts the palindromic variants and the second the incompatible ones; every excluded variant is in exactly one of the two groups. Write both numbers on your results sheet."
+    },
+    {
+     "kind": "interpret",
+     "question": "On another dataset the same code puts about half of the non-palindromic variants in the flip class. What does that tell you about the export?",
+     "answer": "The alleles are not written on the plus strand of the annotation, for example because the export uses Illumina TOP/BOT notation. Use the plus-strand alleles of the manifest of the same array version and build, and run the classification again."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+     "cause": "PLINK found an error, for example a missing input file.",
+     "fix": "Open the `.console.txt` file named in the message and read the first line that starts with `Error`. Check that the previous step finished."
+    },
+    {
+     "symptom": "`Error: !anyNA(k) is not TRUE`",
+     "cause": "Some laboratory variant names are not in the array annotation, so the annotation belongs to another release or array.",
+     "fix": "Use the annotation of the same data release, `data/course/array/sim2026_array_annotation.tsv`, downloaded at step 0.7."
+    },
+    {
+     "symptom": "`Error: sum(flip) == 400L, sum(exclude) == 3013L are not all TRUE`",
+     "cause": "The input files are not the original export of this release, or the code of the step was changed.",
+     "fix": "Run steps 2.1 and 2.2 again from the original files, then paste step 2.5 again without changes."
+    },
+    {
+     "symptom": "On your own data, many more variants are excluded than expected",
+     "cause": "Real exports often contain monomorphic sites written with allele `0` in the BIM file. The pair then never matches the annotation and the site is classed as incompatible.",
+     "fix": "Count the sites with allele `0` before the comparison and treat them as a separate class. Fill the missing allele from the annotation only after checking the remaining allele."
+    }
+   ]
+  },
+  "2.6": {
+   "record": [
+    {
+     "label": "Sites in the GRCh37 exercise",
+     "expected": "10,000",
+     "unit": "sites"
+    },
+    {
+     "label": "Sites mapped to the same chromosome",
+     "expected": "9,970",
+     "unit": "sites"
+    },
+    {
+     "label": "Sites mapped to the reverse strand",
+     "expected": "8",
+     "unit": "sites"
+    },
+    {
+     "label": "Sites excluded (unmapped or on another chromosome)",
+     "expected": "30",
+     "unit": "sites"
+    },
+    {
+     "label": "Warning printed by PLINK (copy the key words)",
+     "expected": "base-pair positions are now unsorted",
+     "unit": "message"
+    }
+   ],
+   "look_at": "The last line that R prints: `input_sites`, `mapped_same_chromosome` and `reverse_strand`. The PLINK warning about unsorted positions is in the Console and in `results/guided/s2-6_grch38.console.txt`. The new positions are in `results/guided/s2-6_update_map.tsv` (identifier and GRCh38 position) and the reverse-strand sites in `results/guided/s2-6_reverse.txt`.",
+   "exercises": [
+    {
+     "kind": "interpret",
+     "question": "Use Figure 8 of the study guide (the invented chain with blocks [100, 200) to [150, 250) and [220, 400) to [280, 460)). Convert the one-based positions 151, 210 and 301.",
+     "answer": "151 becomes 201 (block 1, offset 50). 210 lies in the gap between the blocks and is unmapped. 301 becomes 361 (block 2, offset 60). The offset grows by 10 because the gap is 20 bases long in the old assembly and 30 in the new one."
+    },
+    {
+     "kind": "run",
+     "question": "Find rs4988235 before and after the conversion: `bim37[bim37[[2]] == \"rs4988235\", ]` and `map[map$ID == \"rs4988235\", ]`. Compare the two positions with the study guide.",
+     "answer": "GRCh37 position 136,608,646 in `bim37` and GRCh38 position 135,851,076 in `map`, 757,570 bases apart, as in the study guide (Ensembl)."
+    },
+    {
+     "kind": "predict",
+     "question": "Suppose the code forgot to subtract 1 before the lookup in the zero-based chain file. What would happen to the converted positions?",
+     "answer": "Most positions would come out one base too high, because each lookup would start from the next base. A site just before a gap or block boundary could also fall into the wrong block or be reported as unmapped."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+     "cause": "PLINK found an error, for example a missing input file.",
+     "fix": "Open the `.console.txt` file named in the message and read the first line that starts with `Error`. Check that the previous step finished."
+    },
+    {
+     "symptom": "`Required files are missing:` followed by `hg19ToHg38.over.chain.gz`",
+     "cause": "The chain file of the course data is not in `data/course/grch37_exercise/`.",
+     "fix": "Repeat step 0.7. The chain file is part of the course data, so it does not need a separate download."
+    },
+    {
+     "symptom": "PLINK warns that the base-pair positions are now unsorted",
+     "cause": "Expected: a lift-over keeps the variants in their old order, and the new positions are not in that order.",
+     "fix": "Nothing to do in the course. Before any operation that needs sorted input, write the files again with `--sort-vars` added to `--make-pgen`."
+    },
+    {
+     "symptom": "Error from `stopifnot()` in point 7 of the chunk",
+     "cause": "A converted position differs from the GRCh38 position of the course annotation: the wrong chain file, or a changed command.",
+     "fix": "Use the chain file supplied in `data/course/grch37_exercise/` and paste the step again without changes."
+    },
+    {
+     "symptom": "On your own data, PLINK `--update-map` reports a position such as `1e+05`",
+     "cause": "R wrote round numbers in scientific notation with `write.table()`.",
+     "fix": "Write the positions with `format(POS, scientific = FALSE)` before saving the table."
+    }
+   ]
+  },
+  "2.7": {
+   "record": [
+    {
+     "label": "Wells matched to a person",
+     "expected": "2,016",
+     "unit": "wells"
+    },
+    {
+     "label": "People behind these wells",
+     "expected": "2,000",
+     "unit": "people"
+    },
+    {
+     "label": "Variants that remain",
+     "expected": "296,510",
+     "unit": "variants"
+    }
+   ],
+   "look_at": "The table `results/guided/s2-7_phenotypes.tsv`: open it from the Files pane and check the columns `#FID`, `IID`, `SEX`, `Age` and `Disease`. In `results/guided/s2-7_state.console.txt`, find the line that reports the phenotype loaded and its numbers of cases and controls.",
+   "exercises": [
+    {
+     "kind": "run",
+     "question": "Count the wells whose person already appeared in an earlier well: `sum(duplicated(metadata$Original))`. How does this number relate to the counts of the step?",
+     "answer": "16. There are 2,016 wells for 2,000 people, so 16 wells are labelled technical replicates. They receive the disease status, age and sex of their original person and stay separate wells until module 3."
+    },
+    {
+     "kind": "run",
+     "question": "Type `table(pheno$Disease)`. What do the values 1 and 2 mean?",
+     "answer": "1 is a control and 2 is a case, the PLINK coding. The counts are wells, including the replicates, before any quality control. Copy them to your results sheet; the final numbers of cases and controls are fixed only after modules 3 to 5."
+    },
+    {
+     "kind": "predict",
+     "question": "A colleague's phenotype file codes controls as 0 and cases as 1 and is loaded without `--1`. What will PLINK report?",
+     "answer": "No cases. The controls (0) become missing and the cases (1) become controls. The case and control counts in the PLINK messages reveal the error."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+     "cause": "PLINK found an error, for example a missing input file.",
+     "fix": "Open the `.console.txt` file named in the message and read the first line that starts with `Error`. Check that the previous step finished."
+    },
+    {
+     "symptom": "`Unmatched or duplicate laboratory sample IDs.`",
+     "cause": "A well of `sample_sheet.csv` has no person in the phenotype table, or a `Sample_ID` occurs twice.",
+     "fix": "Use the sample sheet and phenotype table of the same data release (step 0.7). Never edit these files by hand."
+    },
+    {
+     "symptom": "PLINK reports 0 cases, or a quantitative phenotype, on your own data",
+     "cause": "The disease column is coded 0/1, or contains a value other than 1, 2 or a missing code.",
+     "fix": "Recode to 1 (control) and 2 (case), or use `--1` for a 0/1 file. Check the counts that PLINK prints after loading."
+    }
+   ]
+  },
+  "2.8": {
+   "record": [
+    {
+     "label": "Samples in the 2.8 checkpoint",
+     "expected": "2,016",
+     "unit": "samples"
+    },
+    {
+     "label": "Variants in the 2.8 checkpoint",
+     "expected": "296,510",
+     "unit": "variants"
+    },
+    {
+     "label": "Message of `check_step(\"2.8\")`",
+     "expected": "`Step 2.8 matches its supplied checkpoint.`",
+     "unit": "message"
+    }
+   ],
+   "look_at": "The counts printed by R and the message of `check_step(\"2.8\")`. The checkpoint files are in `results/guided/checkpoints/2.8/`, and `results/guided/checkpoints/index.tsv` lists every recorded state with its counts.",
+   "exercises": [
+    {
+     "kind": "interpret",
+     "question": "Your SHA-256 values match those recorded for the checkpoint. What does this prove, and what does it not prove?",
+     "answer": "It proves that your files are identical, byte for byte, to the course checkpoint. It does not prove that the analysis choices were right, and it is not a replication of any result."
+    },
+    {
+     "kind": "interpret",
+     "question": "Open `results/guided/checkpoints/index.tsv`. Which rows are full checkpoints and which are replay states?",
+     "answer": "Step 2.2 is the source state, 2.5 and 2.7 are replay states (lists of operations), and 2.8 is the first full checkpoint, with complete PGEN, PVAR and PSAM files."
+    }
+   ],
+   "troubleshooting": [
+    {
+     "symptom": "`Error: object 'cfg' not found`",
+     "cause": "You opened a new R session, so the course helpers are not loaded.",
+     "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+    },
+    {
+     "symptom": "`Snapshot copy failed.`",
+     "cause": "R could not copy the files of step 2.7, for example because the disk is full or the files are missing.",
+     "fix": "Check the free space and that `results/guided/s2-7_state.pgen`, `.pvar` and `.psam` exist. Then run the step again."
+    },
+    {
+     "symptom": "`Some files differ. Check the input checkpoint, software version and command options. Keep your current files for diagnosis.`",
+     "cause": "A file of your 2.8 state differs from the course checkpoint, often because a command of module 2 was changed.",
+     "fix": "Read which file differs. Run module 2 again from step 2.1 in order, without changes, and compare the PLINK version with `config.R`."
+    }
+   ]
+  }
+ },
+ "lab_report": "Write a lab report of one page on module 2. Use your results sheet.\n\n1. Draw the flow of the data from the export (2,016 wells, 299,523 variants) to the 2.8 checkpoint (2,016 wells, 296,510 variants). Give the number flipped and the number excluded at step 2.5, with the palindromic and incompatible variants counted separately.\n2. Explain in two sentences why palindromic variants are removed and not flipped.\n3. Report the lift-over exercise: sites read, mapped to the same chromosome, mapped to the reverse strand and excluded. Name the chain file and the direction of the conversion.\n4. State the genome build of the main dataset and how you know it.\n5. Give the coding of the disease variable and the numbers of cases and controls that PLINK reported at step 2.7.\n6. Write one sentence on what the module does not check yet (sample and variant quality control follow in modules 3 and 4)."
+}

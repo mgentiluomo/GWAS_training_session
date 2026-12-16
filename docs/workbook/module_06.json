@@ -1,0 +1,483 @@
+{
+  "session_plan": {
+    "time": "About 60 minutes. Step 6.4 is the slowest, because PLINK tests every variant.",
+    "you_produce": "The association scan of 1,811 samples with 236,815 valid tests, the table of the 20 strongest results, the checkpoint of step 6.7 and the summary statistics file `results/guided/s6-8_gwas_summary_statistics.tsv` with its column dictionary. You also have a results sheet with the counts of each step and your hand calculations for one variant.",
+    "before_you_start": [
+      "Open the course project, `GWAS_course.Rproj`, in RStudio.",
+      "Finish module 5. The files of step 5.7 (`results/guided/s5-7_state.pgen`, `.pvar`, `.psam` and `results/guided/s5-7_pca.eigenvec`) must be in your results folder. If they are missing, run `restore_checkpoint(\"6.1\")` in an empty work folder.",
+      "Check that the course data of step 0.7 are in place. Step 6.3 reads the age of each sample from the course metadata.",
+      "Read sections 2 to 4 of the module 6 study guide (the genotype table, genetic models and logistic regression) before step 6.1.",
+      "Have a pen and a calculator ready, or use the R Console as a calculator. Steps 6.1 and 6.2 ask for short calculations by hand."
+    ]
+  },
+  "steps": {
+    "6.1": {
+      "record": [
+        {
+          "label": "Counted allele column printed by R (`counted_allele_column`)",
+          "expected": "Not stated in the lesson. The name is the variant ID followed by `_` and the counted allele.",
+          "unit": "column name"
+        },
+        {
+          "label": "Carriers among cases / non-carriers among cases",
+          "expected": "Not stated in the lesson. Read the row `TRUE` of the printed table.",
+          "unit": "people"
+        },
+        {
+          "label": "Carriers among controls / non-carriers among controls",
+          "expected": "Not stated in the lesson. Read the row `FALSE` of the printed table.",
+          "unit": "people"
+        },
+        {
+          "label": "Carrier odds ratio (`carrier_odds_ratio`)",
+          "expected": "A finite odds ratio. The lesson does not state its value.",
+          "unit": "odds ratio"
+        }
+      ],
+      "look_at": "The Console shows the PLINK messages, then a 2 × 2 table with `case` in the rows and `carrier` in the columns. `TRUE` in the rows means a case, and `TRUE` in the columns means at least one copy of the counted allele. The last line gives two values: the name of the exported column and the carrier odds ratio. The exported genotypes are in `results/guided/s6-1_example.raw`. Open it from the Files pane of RStudio: the seventh column holds 0, 1 or 2 copies for each person.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `table(case = case, dose = dose)` in the Console. It shows the 2 × 3 genotype table of the variant. Copy the six counts. From them, compute by hand the allele counts of cases and controls, the allelic odds ratio, its standard error, the 95% confidence interval and z, with the formulas of the study guide (section 2).",
+          "answer": "The columns `0`, `1` and `2` give the people with 0, 1 and 2 copies of the counted allele. Cases carry 2 × (column 2) + (column 1) counted alleles, and the other alleles are 2 × (column 0) + (column 1). SE = √(1/a + 1/b + 1/c + 1/d), the interval is exp(ln(OR) ± 1.96 × SE), and z = ln(OR) / SE. In R, `2 * pnorm(-abs(z))` gives the two-sided p-value. Compare your table with a classmate: the course data are identical for everyone, so the counts must match exactly."
+        },
+        {
+          "kind": "interpret",
+          "question": "The carrier odds ratio and the allelic odds ratio of the same table are different numbers. Which genetic model does each of them correspond to?",
+          "answer": "The carrier comparison (1 or 2 copies against 0) is the dominant coding. The allelic odds ratio compares alleles, and under the additive model with Hardy-Weinberg proportions it estimates the odds ratio per copy. The two agree only by chance, because they answer different questions."
+        },
+        {
+          "kind": "predict",
+          "question": "Suppose PLINK had counted the other allele of the variant. Would the new carrier odds ratio be the reciprocal of the old one?",
+          "answer": "No. Carriers of the other allele are the people with 0 or 1 copy of the old allele. The new carrier comparison is the old recessive comparison turned upside down, so its odds ratio is the reciprocal of the recessive odds ratio. Only the allelic and per-allele odds ratios simply become their reciprocals."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Error: object 'cfg' not found`",
+          "cause": "You opened a new R session, so the course helpers are not loaded.",
+          "fix": "Paste the setup code (`source(\"R/guided.R\")` and `cfg <- guided_init()`), then the step again."
+        },
+        {
+          "symptom": "`Some saved files from step 5.7 are missing: ...`",
+          "cause": "Module 5 is not finished in this results folder.",
+          "fix": "Finish module 5, or run `restore_checkpoint(\"6.1\")` in an empty work folder, as the message says."
+        },
+        {
+          "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+          "cause": "PLINK found an error, for example the variant ID typed differently or a missing input file.",
+          "fix": "Open `results/guided/s6-1_example.console.txt` and read the first error line. The ID must be exactly `9:96426973:A:G`."
+        },
+        {
+          "symptom": "The printed odds ratio is the reciprocal of a classmate's value.",
+          "cause": "One of you counted the other allele, for example after typing the PLINK command by hand with other options.",
+          "fix": "Compare the column names printed by R. Use the course command without changes."
+        }
+      ]
+    },
+    "6.2": {
+      "record": [
+        {
+          "label": "Coefficient of `dosage` (beta) and its standard error",
+          "expected": "Not stated in the lesson. Read the row `dosage` of `summary(fit)`.",
+          "unit": "log odds"
+        },
+        {
+          "label": "Odds ratio per allele, `exp(coef(fit)[\"dosage\"])`",
+          "expected": "Not stated in the lesson. It need not equal the carrier odds ratio of step 6.1.",
+          "unit": "odds ratio"
+        },
+        {
+          "label": "p-value of `dosage` (`Pr(>|z|)`)",
+          "expected": "Not stated in the lesson.",
+          "unit": "p-value"
+        }
+      ],
+      "look_at": "The table `Coefficients` printed by `summary(fit)`. It has two rows, `(Intercept)` and `dosage`, and four columns: `Estimate`, `Std. Error`, `z value` and `Pr(>|z|)`. The last line printed by the step is the odds ratio per copy of the counted allele.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `exp(confint.default(fit)[\"dosage\", ])` to get the 95% confidence interval of the odds ratio per allele. Check that it equals exp(beta ± 1.96 × SE) computed from the `summary(fit)` table.",
+          "answer": "The two intervals agree. `confint.default` builds the Wald interval on the log odds scale, estimate ± 1.96 × standard error, and `exp()` converts the limits to the odds ratio scale. The interval is not symmetrical around the odds ratio."
+        },
+        {
+          "kind": "interpret",
+          "question": "Compare the odds ratio per allele from `glm()` with the allelic odds ratio that you computed by hand at step 6.1. Why are they close but not necessarily equal?",
+          "answer": "Both estimate the effect of one copy of the counted allele. The allelic test counts alleles and treats them as independent, whereas the logistic model counts people and models each person's status given the genotype. With many people, Hardy-Weinberg proportions and a modest effect, the two estimates and their standard errors are close."
+        },
+        {
+          "kind": "run",
+          "question": "Type `summary(glm(case ~ factor(dosage), data = example, family = binomial()))`. Why does the output now have two genotype coefficients?",
+          "answer": "`factor()` turns the dosage into three categories. The model then estimates one coefficient for 1 copy and one for 2 copies, both against 0 copies. This is the genotypic model with two degrees of freedom, not the additive model."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`object 'x' not found` or `cannot open file ... s6-1_example.raw`",
+          "cause": "Step 6.1 did not run in this results folder.",
+          "fix": "Run step 6.1 first, then step 6.2."
+        },
+        {
+          "symptom": "The output shows two `dosage` coefficients.",
+          "cause": "The dosage was read as text or as a factor.",
+          "fix": "Run the step again without changes. The course code converts the dosage with `as.numeric()`."
+        }
+      ]
+    },
+    "6.3": {
+      "record": [
+        {
+          "label": "Complete covariate rows written",
+          "expected": "1,811",
+          "unit": "rows"
+        },
+        {
+          "label": "Covariates in the table",
+          "expected": "Age and PC1 to PC10",
+          "unit": "columns"
+        }
+      ],
+      "look_at": "The Console line `1811 complete covariate rows written`. Then open `results/guided/s6-3_covariates.tsv` from the Files pane. The header is `#FID`, `IID`, `Age`, `PC1` to `PC10`, separated by tabs. Sex is not in this file: PLINK reads it from the sample file at step 6.4.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Describe the cohort by case status. Type `tapply(covar$Age, psam$Disease, mean)` and `table(sex = psam$SEX, disease = psam$Disease)`. Write the mean age and the number of women (`SEX` 2) among cases (`Disease` 2) and controls (`Disease` 1).",
+          "answer": "R prints the mean age of controls and cases and a 2 × 2 table of sex by disease status. The rows of `covar` follow the order of `psam`, because the step builds `covar` from `psam`, so the two can be combined directly. These values form the descriptive table that every case-control report gives. Record your values; the lesson does not state them."
+        },
+        {
+          "kind": "interpret",
+          "question": "The covariate table has exactly 1,811 rows. Why is that not enough to show that it is correct?",
+          "answer": "The rows must also belong to the right people. A table shifted by one row has the right length but gives every person someone else's age and PCs. The step matches rows by sample ID with `match()` and stops if any ID is missing."
+        },
+        {
+          "kind": "predict",
+          "question": "Suppose a twelfth column, `PC1_copy`, were an exact copy of `PC1`. Which check of the step would stop, and why?",
+          "answer": "The rank check, `qr(design)$rank == ncol(design)`. A column that repeats another adds no new information, so the rank is one less than the number of columns. The model would have no single solution."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`!anyNA(a) is not TRUE` or `!anyNA(b) is not TRUE`",
+          "cause": "Some sample IDs of the state of step 5.7 are missing from the course metadata (`a`) or from the PCA file (`b`).",
+          "fix": "Check that the metadata of step 0.7 and the files of step 5.7 come from the same data release. Run module 5 again, or `restore_checkpoint(\"6.1\")` in an empty work folder."
+        },
+        {
+          "symptom": "`!anyNA(covar) is not TRUE`",
+          "cause": "An age or a PC value is missing or could not be read as a number.",
+          "fix": "Do not edit the metadata by hand. Download and extract the course data again (step 0.7)."
+        },
+        {
+          "symptom": "`qr(design)$rank == ncol(design) is not TRUE`",
+          "cause": "One column of the design repeats information from the others, for example after an edit of the PCA file.",
+          "fix": "Run step 5.7 and step 6.3 again without changes."
+        }
+      ]
+    },
+    "6.4": {
+      "record": [
+        {
+          "label": "Variants removed by the frequency check (`--maf 0.01`)",
+          "expected": "1,698",
+          "unit": "variants"
+        },
+        {
+          "label": "Additive p-values that are finite numbers",
+          "expected": "236,815",
+          "unit": "tests"
+        },
+        {
+          "label": "p-values below 0.00000005 (5 × 10⁻⁸)",
+          "expected": "8",
+          "unit": "variants"
+        },
+        {
+          "label": "Name of the PLINK output file",
+          "expected": "`s6-4_association.Disease.glm.logistic.hybrid`",
+          "unit": "file"
+        }
+      ],
+      "look_at": "The PLINK messages in the Console, or in full in `results/guided/s6-4_association.console.txt` and `results/guided/s6-4_association.log` (Files pane). Find the line that reports the variants removed by the allele frequency threshold. The results are in `results/guided/s6-4_association.Disease.glm.logistic.hybrid`, and the cleaned copy is `results/guided/s6-4_results.tsv`. The step prints nothing else when all checks pass.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `table(results[[\"FIRTH?\"]])`. How many rows were fitted with Firth regression?",
+          "answer": "None: every row reads `N`. The lesson states that the main scan did not need the Firth fallback, so the ordinary fit worked at every variant. This is why step 6.6 forces Firth at one variant."
+        },
+        {
+          "kind": "interpret",
+          "question": "Module 4 already removed variants with a minor allele frequency below 1%. Why does `--maf 0.01` remove another 1,698 variants here?",
+          "answer": "Module 5 removed ancestry outliers, so the cohort changed between module 4 and step 6.4. Allele frequencies depend on who is in the cohort, and some variants fell below 1% in the final 1,811 samples."
+        },
+        {
+          "kind": "predict",
+          "question": "Module 7 repeats this scan without the ten PCs. Predict the change in the number of variants below 5 × 10⁻⁸ and in lambda.",
+          "answer": "Both rise. Step 7.7 reports 15 hits and a lambda of about 1.546 without PCs, against 8 hits and about 1.016 with them. Without PCs, differences in ancestry between cases and controls inflate many test statistics."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`sum(valid) == 236815L is not TRUE`",
+          "cause": "The scan used other inputs or options: another state than 5.7, a changed covariate file or a changed command.",
+          "fix": "Run step 6.3 again, then step 6.4 without changes. `check_step(\"6.4\")` explains which file differs."
+        },
+        {
+          "symptom": "`Expected one association output for prefix: ...`",
+          "cause": "Two PLINK outputs with the same prefix are in the results folder, for example a `.glm.logistic` file from a run typed by hand in the terminal.",
+          "fix": "Move the extra file out of `results/guided/`. Keep only `s6-4_association.Disease.glm.logistic.hybrid`, then run the step again."
+        },
+        {
+          "symptom": "A file ending in `.glm.logistic` cannot be found.",
+          "cause": "With `firth-fallback` PLINK adds `.hybrid` to the name.",
+          "fix": "Use `s6-4_association.Disease.glm.logistic.hybrid`, the name that the step uses."
+        },
+        {
+          "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+          "cause": "PLINK could not read the covariate file, for example because its header lost `#FID`, or an input file is missing.",
+          "fix": "Open `results/guided/s6-4_association.console.txt` and read the first error line. Run step 6.3 again to rewrite the covariate file."
+        }
+      ]
+    },
+    "6.5": {
+      "record": [
+        {
+          "label": "Chromosomes of the leading regions",
+          "expected": "9, 3 and 12",
+          "unit": "chromosomes"
+        },
+        {
+          "label": "Error codes in the table of `ERRCODE` values",
+          "expected": "Not stated in the lesson. Record each code and its count.",
+          "unit": "codes"
+        }
+      ],
+      "look_at": "First the table of `ERRCODE` values: `.` means that the fit worked. Then the ten strongest results, with `CHROM`, `POS`, `ID`, `A1`, `OBS_CT`, `OR`, `CI_LOW`, `CI_HIGH` and `P`. Open `results/guided/s6-5_top20.tsv` from the Files pane to see all 20 rows.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Recompute the interval of the strongest result by hand. Type `top[1, ]`, then\n\n```r\nr  <- valid[valid$ID == top$ID[1], ]\nse <- as.numeric(r[[\"LOG(OR)_SE\"]])\nexp(log(as.numeric(r$OR)) + c(-1.96, 1.96) * se)\n```\n\nThe columns are read as text, so `as.numeric()` turns them into numbers first. Does your result match `CI_LOW` and `CI_HIGH`?",
+          "answer": "Yes, up to rounding: the standard error is 0.092 and the interval runs from 1.790 to 2.568, as in `top`. The standard error belongs to ln(OR), so the interval is built on the log scale and converted back with `exp()`. An interval built as OR ± 1.96 × SE would be wrong."
+        },
+        {
+          "kind": "interpret",
+          "question": "Take the first row of `top`. Suppose that the other allele had been counted. Give its odds ratio, its interval and its p-value.",
+          "answer": "The odds ratio becomes 1 / OR. The limits become 1 / `CI_HIGH` and 1 / `CI_LOW`, so they swap places. The p-value does not change, because only the sign of beta changes."
+        },
+        {
+          "kind": "interpret",
+          "question": "Look at the `ID` and `A1` of the first ten rows. Is A1 always the last allele of the variant ID?",
+          "answer": "Not necessarily. The ID is chromosome, position, REF and ALT. By default PLINK 2 counts the minor allele, which can be the REF or the ALT allele. Always read the direction of an effect from `A1`."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Expected one association output for prefix: ...`",
+          "cause": "Two PLINK outputs with the prefix `s6-4_association` are in the results folder.",
+          "fix": "Keep only `s6-4_association.Disease.glm.logistic.hybrid` in `results/guided/`, then run the step again."
+        },
+        {
+          "symptom": "`CI_LOW` or `CI_HIGH` is `NA` in some rows.",
+          "cause": "The odds ratio or its standard error is missing for that variant because the fit failed.",
+          "fix": "Read the `ERRCODE` of that row. Keep the missing values; never replace them with numbers."
+        },
+        {
+          "symptom": "Numbers look wrong after opening `s6-5_top20.tsv` in a spreadsheet.",
+          "cause": "A spreadsheet with a decimal comma reads `0.034` as text or as another number.",
+          "fix": "Read the file in R with `read.delim()`. Never save the file again from a spreadsheet."
+        }
+      ]
+    },
+    "6.6": {
+      "record": [
+        {
+          "label": "Chosen variant ID (`results/guided/s6-6_variant.txt`)",
+          "expected": "Not stated in the lesson.",
+          "unit": "variant"
+        },
+        {
+          "label": "A1, ordinary OR and P from the main scan",
+          "expected": "Not stated in the lesson. Read the first printed row.",
+          "unit": "values"
+        },
+        {
+          "label": "A1, Firth OR and P from the forced fit",
+          "expected": "One finite result. The lesson does not state its value.",
+          "unit": "values"
+        }
+      ],
+      "look_at": "The two rows printed at the end of the step. The first comes from the main scan (ordinary fit) and the second from the forced Firth fit (file `results/guided/s6-6_firth.Disease.glm.firth`). Both refer to the same A1 allele. The chosen ID is saved in `results/guided/s6-6_variant.txt`.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Type `results[results$ID == chosen, c(\"A1\", \"A1_FREQ\", \"OBS_CT\")]`. Compute the minor allele count as 2 × `OBS_CT` × `A1_FREQ` (use 1 − `A1_FREQ` if `A1_FREQ` is above 0.5). Is it below 400 copies?",
+          "answer": "Yes. The 1% frequency filter keeps at least about 36 copies of the minor allele in 3,622 alleles, and the least frequent variant of the scan has a count not far above that limit. Ma and colleagues (2013) treat counts below about 400 copies as low-count variants, where the Wald test needs caution."
+        },
+        {
+          "kind": "interpret",
+          "question": "Compare the ordinary and the Firth results. Did the conclusion change? Why is a small difference expected at this variant?",
+          "answer": "The two estimates are close, as the lesson expects. The ordinary fit did not fail at this variant: even the rarest variant of the scan has enough carriers in cases and controls. Firth regression mainly changes results when one genotype group has very few cases or controls."
+        },
+        {
+          "kind": "predict",
+          "question": "Would the Firth p-value at this variant be a better answer than the ordinary one for the whole genome? Would you rerun the scan with `--glm firth` everywhere?",
+          "answer": "No. Firth correction gives finite and less biased estimates when counts are sparse, but it adds no information. PLINK 2 still reports a Wald p-value for Firth fits. The course keeps `firth-fallback`, which uses Firth only where the ordinary fit fails."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`nrow(comparison) == 1L is not TRUE`",
+          "cause": "The Firth run produced no row or several rows, for example because `s6-6_variant.txt` is empty or another variant ID was typed by hand.",
+          "fix": "Run the whole step again from the R chunk, so that R chooses and saves the variant."
+        },
+        {
+          "symptom": "`Expected one association output for prefix: ...`",
+          "cause": "An old Firth output with the prefix `s6-6_firth` is still in the folder, for example from a run typed in the terminal.",
+          "fix": "Move the old file out of `results/guided/` and run the step again."
+        },
+        {
+          "symptom": "`PLINK stopped. Read ... .console.txt before continuing.`",
+          "cause": "PLINK could not read an input file.",
+          "fix": "Open `results/guided/s6-6_firth.console.txt` and read the first error line. Check that steps 6.3 and 6.4 finished."
+        }
+      ]
+    },
+    "6.7": {
+      "record": [
+        {
+          "label": "Retained samples",
+          "expected": "1,811",
+          "unit": "samples"
+        },
+        {
+          "label": "Retained variants",
+          "expected": "238,513",
+          "unit": "variants"
+        },
+        {
+          "label": "Tests with finite p-values",
+          "expected": "236,815",
+          "unit": "tests"
+        },
+        {
+          "label": "Genome-wide significant variants",
+          "expected": "8",
+          "unit": "variants"
+        },
+        {
+          "label": "Autosomal lambda",
+          "expected": "about 1.016",
+          "unit": ""
+        }
+      ],
+      "look_at": "The one-row table printed by R, with the columns `samples`, `retained_variants`, `finite_tests`, `genome_wide` and `lambda_autosomes`. The same table is saved in `results/guided/s6-7_summary.tsv`. Then read the result of `check_step(\"6.7\")` and the manifest `results/guided/checkpoints/6.7/MANIFEST.tsv`, which lists each saved file with its SHA-256 checksum.",
+      "exercises": [
+        {
+          "kind": "interpret",
+          "question": "Eight variants are below 5 × 10⁻⁸. Does this mean eight independent findings?",
+          "answer": "No. Nearby variants in linkage disequilibrium share one signal. The leading regions lie on chromosomes 9, 3 and 12, and step 7.5 groups the correlated results by clumping."
+        },
+        {
+          "kind": "predict",
+          "question": "If no variant had any effect, how many of the 236,815 tests would you expect below 0.05, and how many below 5 × 10⁻⁸?",
+          "answer": "About 0.05 × 236,815 ≈ 11,841 below 0.05, and about 236,815 × 5 × 10⁻⁸ ≈ 0.012 below 5 × 10⁻⁸. The genome-wide threshold makes a false positive in the whole scan unlikely."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`Some files differ. Check the input checkpoint, software version and command options. Keep your current files for diagnosis.`",
+          "cause": "A file of your step 6.4 or 6.5 differs from the course files, for example after a change of command or a different PLINK version.",
+          "fix": "Read which file differs. Run steps 6.3 to 6.5 again without changes, and check the PLINK version recorded in `software_versions.txt`."
+        },
+        {
+          "symptom": "`Some expected files are missing. Run the step or restore a complete matching checkpoint.`",
+          "cause": "Step 6.3, 6.4 or 6.5 did not finish in this results folder.",
+          "fix": "Run the missing step, then step 6.7 again."
+        },
+        {
+          "symptom": "`The artifact checkpoint parent is unavailable.`",
+          "cause": "The checkpoint index has no entry for step 5.7, for example after files were copied by hand into a new folder.",
+          "fix": "Restart with `restore_checkpoint(\"6.1\")` in an empty work folder and run module 6 again."
+        }
+      ]
+    },
+    "6.8": {
+      "record": [
+        {
+          "label": "Rows in the summary statistics file",
+          "expected": "236,815",
+          "unit": "rows"
+        },
+        {
+          "label": "Columns in the file",
+          "expected": "11",
+          "unit": "columns"
+        },
+        {
+          "label": "First row: variant, effect allele, other allele",
+          "expected": "`1:858952:G:A`, `A`, `G`",
+          "unit": ""
+        },
+        {
+          "label": "First row: odds ratio, beta, n",
+          "expected": "1.03471, about 0.034, 1807",
+          "unit": ""
+        },
+        {
+          "label": "Missing p-values",
+          "expected": "0",
+          "unit": "p-values"
+        },
+        {
+          "label": "p-values below 0.00000005",
+          "expected": "8",
+          "unit": "variants"
+        },
+        {
+          "label": "File size",
+          "expected": "about 22 MB",
+          "unit": "MB"
+        }
+      ],
+      "look_at": "The first five rows printed by `head(saved, 5)`, then the line with `rows`, `finite_tests`, `missing_p_values` and `genome_wide`. Open `results/guided/s6-8_gwas_summary_statistics_columns.tsv` from the Files pane: it explains each column in words. Do not open the large summary file in a spreadsheet.",
+      "exercises": [
+        {
+          "kind": "run",
+          "question": "Compute the 95% confidence interval of the first row: type `exp(saved$beta[1] + c(-1.96, 1.96) * saved$standard_error[1])`. Does the interval contain 1? What does that say about its p-value?",
+          "answer": "The interval is computed on the log scale from `beta` and converted back with `exp()`. If it contains 1, the two-sided p-value of the Wald test is above 0.05, and if it excludes 1, the p-value is below 0.05. Compare with `saved$p_value[1]`."
+        },
+        {
+          "kind": "interpret",
+          "question": "A colleague wants to combine your file with a study that reports the effect of allele G at `1:858952:G:A`. What must be done before the two estimates are combined?",
+          "answer": "Your file reports the effect of A, the other study the effect of G. One of the two must be flipped: change the sign of `beta`, invert `odds_ratio` and replace `effect_allele_frequency` by 1 minus its value. The standard error and the p-value stay the same."
+        },
+        {
+          "kind": "interpret",
+          "question": "Suppose the data were real. Could this file be published openly, given that it contains no genotypes and no sample IDs? What would you check first?",
+          "answer": "Summary statistics hold no individual data, but aggregate allele frequencies can still reveal participation in small studies (module 0). The consent of the participants and the policy of the data owner decide. The course file stays in your `results` folder."
+        }
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "`The summary statistics file is missing. Run step 6.8 first: ...`",
+          "cause": "The file was not written, for example because an earlier check stopped the step.",
+          "fix": "Read the first error of the step and run it again from the start of the R chunk."
+        },
+        {
+          "symptom": "`The summary statistics file has unexpected columns. Run step 6.8 again.`",
+          "cause": "The file was opened and saved again in another program, which changed its header.",
+          "fix": "Do not edit the file by hand. Run step 6.8 again."
+        },
+        {
+          "symptom": "`beta must be the natural log of odds_ratio, and NA only when odds_ratio is NA.`",
+          "cause": "A value was changed after R wrote it, for example a decimal comma introduced by a spreadsheet.",
+          "fix": "Never save the file from a spreadsheet. Run step 6.8 again to regenerate it from the scan."
+        },
+        {
+          "symptom": "`The number of rows differs from the number of tests in the scan.`",
+          "cause": "The file comes from another scan or was cut, for example when copied while R was still writing.",
+          "fix": "Run step 6.4 and step 6.8 again without changes."
+        }
+      ]
+    }
+  },
+  "lab_report": "Write a lab report of one page on the association analysis of module 6. Use your results sheet.\n\n1. Methods in four sentences: the cohort (samples, cases and controls), the model (additive logistic regression with age, sex and ten PCs, fixed before the scan), the frequency filter and the threshold of 5 × 10⁻⁸.\n2. The variant of step 6.1: give its 2 × 3 genotype table, the carrier odds ratio and your hand calculation of the allelic odds ratio with its 95% confidence interval. Explain in two sentences why the carrier odds ratio and the odds ratio per allele of step 6.2 differ.\n3. A table of the descriptive characteristics of cases and controls from exercise 6.3: mean age and number of women.\n4. The counts of the scan: variants removed by the frequency check, valid tests, genome-wide significant variants and lambda. Name the chromosomes of the leading regions.\n5. The Firth comparison of step 6.6 in one sentence: the variant, its minor allele count and whether the conclusion changed.\n6. One sentence on what the scan cannot show yet: which significant variants form one signal, and whether any of them is causal (modules 7 and P)."
+}

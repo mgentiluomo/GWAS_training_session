@@ -6,7 +6,7 @@
   "anchor": "step-p-3",
   "title": "Fine-mapping and credible sets",
   "source": "lessons/module_P_post_gwas.Rmd",
-  "source_sha256": "92c823dac8b3426668e6c42d784c56dc7f64e2655e01fa61d21ca12ec0326869",
+  "source_sha256": "99fdd91f1b9ebb00e789b480a6fc300634618d4b0c9605c44120c9ac4a8b05b2",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Compute, for each variant of a locus, the probability that it is the cause of the signal. Keep the smallest group of variants that together reach a probability of 95%. Write the list of variants to annotate in step P.4.",

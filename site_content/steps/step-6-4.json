@@ -6,7 +6,7 @@
   "anchor": "step-6-4",
   "title": "Run the association scan",
   "source": "lessons/module_06_association.Rmd",
-  "source_sha256": "86bdb612c2915895bfc4226bd1893ca3bda3dccd704a3b520e895a64f9bea2a8",
+  "source_sha256": "4974845d18210bbc6e9b5e73d7f493c2831c7ed55741d6994a3898b706a1a710",
   "verification": "windows_executed",
   "blocks": {
     "what_we_do": "Fit the additive logistic model, planned in advance, at every retained variant that PLINK can analyse. The model includes age, sex and ten PCs.",
